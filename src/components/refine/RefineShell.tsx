@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -10,6 +10,8 @@ import {
   Gift,
   HandCoins,
   LogOut,
+  Moon,
+  Sun,
   PanelLeftClose,
   PanelLeftOpen,
   Package,
@@ -81,6 +83,21 @@ export function RefineShell({
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
 
+  // Same preference the Old design uses (`savdo_theme` + `data-theme` on <html>), so both designs stay in sync.
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const saved = localStorage.getItem("savdo_theme");
+    const initial = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    setDark(initial);
+    document.documentElement.setAttribute("data-theme", initial ? "dark" : "light");
+  }, []);
+  function toggleTheme() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.setAttribute("data-theme", next ? "dark" : "light");
+    localStorage.setItem("savdo_theme", next ? "dark" : "light");
+  }
+
   // Kassa is a full-bleed work area: no page padding and no shell top bar, so it fills the whole content column.
   const bleed = pathname === "/admin/yangi-dizayn";
 
@@ -102,7 +119,7 @@ export function RefineShell({
   }
 
   return (
-    <div className="refine-ds rf-root">
+    <div className={`refine-ds rf-root${dark ? " theme-dark" : ""}`}>
       <div className={`shell rf-shell${bleed ? " is-bleed" : ""}`}>
         <aside className={`sb${collapsed ? " is-collapsed" : ""}`} aria-label="Asosiy navigatsiya">
           <div className="sb-brand">
@@ -209,6 +226,16 @@ export function RefineShell({
                 <ChevronRight className="ic" size={14} />
               </Link>
             </div>
+            <button
+              type="button"
+              className="sb-item"
+              onClick={toggleTheme}
+              title={dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}
+              aria-label="Mavzuni almashtirish"
+            >
+              {dark ? <Sun className="ic" size={20} /> : <Moon className="ic" size={20} />}
+              <span className="hide-c">{dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}</span>
+            </button>
             <div className="sb-user" title={userName}>
               <span className="av av-sm av-1">{initials(userName)}</span>
               <span className="hide-c" style={{ minWidth: 0 }}>

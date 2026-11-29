@@ -74,8 +74,11 @@
 .refine-ds .btn-danger-soft.is-hover {color: var(--danger-hover); background: #FADDE1;}
 .refine-ds .btn-danger-soft:active,
 .refine-ds .btn-danger-soft.is-pressed {color: var(--danger-hover); background: #F7D0D6;}
+.refine-ds.theme-dark .btn-danger-soft:hover,
 .refine-ds .theme-dark .btn-danger-soft:hover,
+.refine-ds.theme-dark .btn-danger-soft.is-hover,
 .refine-ds .theme-dark .btn-danger-soft.is-hover,
+.refine-ds.theme-dark .btn-danger-soft:active ,
 .refine-ds .theme-dark .btn-danger-soft:active {color: #FFA3AE; background: rgba(255, 92, 112, .22);}
 .refine-ds .btn-link {height: auto; padding: 0; color: var(--primary-text); background: none; border: 0; font-weight: var(--fw-semibold);}
 .refine-ds .btn-link:hover {text-decoration: underline;}
@@ -451,11 +454,17 @@ a.btn:focus-visible:where(.refine-ds *) {box-shadow: var(--ring);}
 .refine-ds .av-4 {color: #5B3FC4; background: #E7DFFF;}
 .refine-ds .av-5 {color: #9D2A4C; background: #FBDDE6;}
 .refine-ds .av-6 {color: #3F4A5E; background: #E3E8F0;}
+.refine-ds.theme-dark .av-1 ,
 .refine-ds .theme-dark .av-1 {color: #A9C1FF; background: rgba(76,125,255,.22);}
+.refine-ds.theme-dark .av-2 ,
 .refine-ds .theme-dark .av-2 {color: #FFC08C; background: rgba(255,154,69,.2);}
+.refine-ds.theme-dark .av-3 ,
 .refine-ds .theme-dark .av-3 {color: #7BE3CC; background: rgba(46,196,168,.2);}
+.refine-ds.theme-dark .av-4 ,
 .refine-ds .theme-dark .av-4 {color: #C9B8FF; background: rgba(165,139,255,.2);}
+.refine-ds.theme-dark .av-5 ,
 .refine-ds .theme-dark .av-5 {color: #FFA7BD; background: rgba(255,92,140,.2);}
+.refine-ds.theme-dark .av-6 ,
 .refine-ds .theme-dark .av-6 {color: #C3CBDA; background: rgba(255,255,255,.1);}
 .refine-ds .av .st {position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--surface); background: var(--success);}
 .refine-ds .av-lg .st {width: 13px; height: 13px;}
@@ -523,6 +532,7 @@ a.btn:focus-visible:where(.refine-ds *) {box-shadow: var(--ring);}
 .refine-ds .sk {display: block; border-radius: var(--r-sm); background: linear-gradient(90deg, var(--bg-subtle) 0%, var(--line-soft) 40%, var(--bg-subtle) 80%); background-size: 300% 100%; animation: rf-shimmer 1.6s linear infinite;}
 @keyframes rf-shimmer { from { background-position: 100% 0; } to { background-position: -200% 0; } }
 .refine-ds .tip {position: relative; padding: 7px 10px; display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-sm); color: #fff; background: #0F1830; box-shadow: var(--sh-md); font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: 1.2; white-space: nowrap;}
+.refine-ds.theme-dark .tip ,
 .refine-ds .theme-dark .tip {background: #2A3550;}
 .refine-ds .tip::after {content: ''; position: absolute; width: 8px; height: 8px; background: inherit; border-radius: 2px 0 0 0; left: 50%; bottom: -4px; transform: translateX(-50%) rotate(225deg);}
 .refine-ds .tip.top::after {top: -4px; bottom: auto; transform: translateX(-50%) rotate(45deg);}
