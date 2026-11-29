@@ -12,6 +12,7 @@ import { formatSom } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 type Period = "today" | "week" | "month";
+const PERIOD_LABELS: Record<Period, string> = { today: "Bugun", week: "Shu hafta", month: "Shu oy" };
 
 type Row = {
   id: string;
@@ -28,6 +29,9 @@ type Row = {
   paid: number;
   remaining: number;
   bonus: number;
+  salesCount: number;
+  salesTotal: number;
+  salesProfit: number;
 };
 
 type PayKind = "SALARY" | "BONUS";
@@ -189,6 +193,7 @@ export function OylikTab({ employees }: { employees: { id: string; name: string 
       <PaySalaryModal
         row={payTarget?.row ?? null}
         kind={payTarget?.kind ?? "SALARY"}
+        periodLabel={PERIOD_LABELS[period]}
         onClose={() => setPayTarget(null)}
         onPaid={() => {
           setPayTarget(null);
@@ -202,20 +207,34 @@ export function OylikTab({ employees }: { employees: { id: string; name: string 
 function PaySalaryModal({
   row,
   kind,
+  periodLabel,
   onClose,
   onPaid,
 }: {
   row: Row | null;
   kind: PayKind;
+  periodLabel: string;
   onClose: () => void;
   onPaid: () => void;
 }) {
   // Mounted per row so the form starts fresh each time it opens.
   if (!row) return null;
-  return <PaySalaryForm key={`${row.id}:${kind}`} row={row} kind={kind} onClose={onClose} onPaid={onPaid} />;
+  return <PaySalaryForm key={`${row.id}:${kind}`} row={row} kind={kind} periodLabel={periodLabel} onClose={onClose} onPaid={onPaid} />;
 }
 
-function PaySalaryForm({ row, kind, onClose, onPaid }: { row: Row; kind: PayKind; onClose: () => void; onPaid: () => void }) {
+function PaySalaryForm({
+  row,
+  kind,
+  periodLabel,
+  onClose,
+  onPaid,
+}: {
+  row: Row;
+  kind: PayKind;
+  periodLabel: string;
+  onClose: () => void;
+  onPaid: () => void;
+}) {
   const bonus = kind === "BONUS";
   const [amount, setAmount] = useState(!bonus && row.remaining > 0 ? String(row.remaining) : "");
   const [method, setMethod] = useState<"CASH" | "CARD">("CASH");
@@ -251,6 +270,32 @@ function PaySalaryForm({ row, kind, onClose, onPaid }: { row: Row; kind: PayKind
   return (
     <Modal open onClose={onClose} title={`${bonus ? "Mukofot berish" : "Oylik to'lash"} — ${row.name}`}>
       <div className="flex flex-col gap-3">
+        {bonus && (
+          <div className="rounded-lg border border-border p-3">
+            <p className="text-xs font-medium text-muted">Ko&apos;rsatkichlar — {periodLabel.toLowerCase()}</p>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-center text-xs">
+              <div className="rounded-lg bg-surface-muted p-2">
+                <p className="text-muted">Savdolar</p>
+                <p className="mt-0.5 font-semibold">{row.salesCount} ta</p>
+              </div>
+              <div className="rounded-lg bg-surface-muted p-2">
+                <p className="text-muted">Savdo summasi</p>
+                <p className="mt-0.5 font-semibold">{formatSom(row.salesTotal)}</p>
+              </div>
+              <div className="rounded-lg bg-surface-muted p-2">
+                <p className="text-muted">Foyda</p>
+                <p className="mt-0.5 font-semibold">{formatSom(row.salesProfit)}</p>
+              </div>
+              <div className="rounded-lg bg-surface-muted p-2">
+                <p className="text-muted">Davomat</p>
+                <p className="mt-0.5 font-semibold">
+                  {row.presentDays} kun
+                  <span className={row.absentDays > 0 ? " text-danger" : " text-muted"}> · {row.absentDays} kelmagan</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
         {bonus ? (
           <p className="rounded-lg bg-surface-muted p-3 text-xs text-muted">
             Mukofot hisoblangan oylikka qo&apos;shimcha to&apos;lov hisoblanadi va oylik qoldig&apos;ini kamaytirmaydi.

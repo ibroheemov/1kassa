@@ -73,6 +73,21 @@ export async function GET(req: NextRequest) {
     (a.kind === "BONUS" ? bonusMap : paidMap).set(a.employeeId, a._sum.amount ?? 0);
   }
 
+  // Sales rung up by each employee in the period (canceled sales excluded) — shown as performance context
+  // when deciding a bonus.
+  const salesAgg = await prisma.sale.groupBy({
+    by: ["soldById"],
+    where: {
+      storeId: session.storeId,
+      soldById: { in: employees.map((e) => e.id) },
+      canceled: false,
+      createdAt: { gte: periodStart },
+    },
+    _count: { _all: true },
+    _sum: { total: true, profit: true },
+  });
+  const salesMap = new Map(salesAgg.map((a) => [a.soldById, a]));
+
   const rows = employees.map((e) => {
     const rangeStart = startOfDay(e.createdAt) > periodStart ? startOfDay(e.createdAt) : periodStart;
     const elapsedDays = Math.max(0, Math.round((today.getTime() - rangeStart.getTime()) / 86400000) + 1);
@@ -123,6 +138,9 @@ export async function GET(req: NextRequest) {
       paid,
       remaining: Math.max(0, pay - paid),
       bonus: bonusMap.get(e.id) ?? 0,
+      salesCount: salesMap.get(e.id)?._count._all ?? 0,
+      salesTotal: salesMap.get(e.id)?._sum.total ?? 0,
+      salesProfit: salesMap.get(e.id)?._sum.profit ?? 0,
       ...(totalHours != null ? { totalHours: Math.round(totalHours * 100) / 100 } : {}),
     };
   });
