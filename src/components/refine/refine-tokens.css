@@ -3,7 +3,8 @@
    Source: "Refine Dashboard Design System" (claude.ai Design artifact). Keep names identical to the
    design system so other New design sections can reuse this file. Scoped (not :root) because
    globals.css already defines --surface/--accent/--danger/... for the Old design with other values.
-   Dark values live under .figma-pos.theme-dark; nothing toggles that class yet. */
+   Dark values live under .theme-dark (set on .refine-ds by RefineShell/RefineEmbed; nested .figma-pos and
+   .refine-legacy re-declare the light tokens, so they are listed again as descendants). */
 
 .figma-pos,
 .refine-ds,
@@ -107,7 +108,9 @@
 
 .figma-pos.theme-dark,
 .refine-ds.theme-dark,
-.refine-legacy.theme-dark {
+.refine-legacy.theme-dark,
+.theme-dark .figma-pos,
+.theme-dark .refine-legacy {
   --bg-app: #0A0F1D; --bg-subtle: #0F1628; --bg-sidebar: #070B16; --bg-sidebar-2: #111A30;
   --bg-header: #0D1324; --surface: #111A2D; --surface-2: #162036; --surface-raised: #18223A;
   --field: #172137; --field-hover: #1C2741; --overlay: rgba(2, 5, 12, .66);
