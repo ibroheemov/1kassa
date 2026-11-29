@@ -1,0 +1,298 @@
+/* New design -> Sotuvlar. Scoped under .refine-ds; uses only Refine tokens. */
+
+.refine-ds .sv-period {
+  flex-wrap: wrap;
+}
+
+.refine-ds .sv-date {
+  width: 168px;
+}
+
+.refine-ds .sv-date input {
+  min-width: 0;
+  flex: 1;
+}
+
+.refine-ds .sv-dash {
+  color: var(--text-3);
+}
+
+.refine-ds .sv-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--sp-4);
+}
+
+.refine-ds .sv-kpi {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+}
+
+.refine-ds .sv-kpi-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.refine-ds .sv-card {
+  overflow: visible;
+}
+
+.refine-ds .sv-pay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-6);
+  padding: var(--sp-4) var(--sp-6);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.refine-ds .sv-pay-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-6);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.refine-ds .sv-pay-items span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.refine-ds .sv-pay-items b {
+  color: var(--text-strong);
+  font-weight: var(--fw-semibold);
+}
+
+.refine-ds .sv-bar {
+  flex-wrap: wrap;
+}
+
+.refine-ds .sv-search {
+  width: 340px;
+  max-width: 100%;
+}
+
+.refine-ds .sv-select {
+  width: 190px;
+}
+
+.refine-ds .sv-select select {
+  padding-right: var(--sp-5);
+}
+
+.refine-ds .sv-select .ic {
+  margin-left: calc(-1 * var(--sp-6));
+  pointer-events: none;
+}
+
+.refine-ds .sv-error {
+  margin: var(--sp-4) var(--sp-6) 0;
+}
+
+.refine-ds .sv-loading {
+  opacity: 0.55;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.refine-ds .sv-row {
+  cursor: pointer;
+}
+
+.refine-ds .sv-row:hover td,
+.refine-ds .sv-row:focus-visible td {
+  background: var(--hover);
+}
+
+.refine-ds .sv-row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.refine-ds .sv-row.is-canceled td {
+  color: var(--text-3);
+}
+
+.refine-ds .sv-row.is-canceled .sv-amount b {
+  text-decoration: line-through;
+}
+
+.refine-ds .sv-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.refine-ds .sv-cell b {
+  color: var(--text-strong);
+  font-weight: var(--fw-semibold);
+}
+
+.refine-ds .sv-cell > span {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.refine-ds .sv-items {
+  max-width: 280px;
+}
+
+.refine-ds .sv-items em {
+  color: var(--text-3);
+  font-style: normal;
+  font-weight: var(--fw-regular);
+}
+
+.refine-ds .sv-amount {
+  align-items: flex-end;
+}
+
+.refine-ds .sv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-6);
+  border-top: 1px solid var(--line-soft);
+}
+
+.refine-ds .sv-spin {
+  margin-left: var(--sp-2);
+  vertical-align: -2px;
+  animation: sv-rotate 0.8s linear infinite;
+}
+
+@keyframes sv-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Detail drawer */
+.refine-ds .sv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  background: var(--overlay);
+}
+
+.refine-ds .sv-drawer-title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.refine-ds .sv-drawer-title b {
+  color: var(--text-strong);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+}
+
+.refine-ds .sv-total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+
+.refine-ds .sv-total-val {
+  color: var(--text-strong);
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-bold);
+}
+
+.refine-ds .sv-total-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+
+.refine-ds .sv-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+  margin: var(--sp-5) 0 0;
+}
+
+.refine-ds .sv-facts dt {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.refine-ds .sv-facts dd {
+  margin: 2px 0 0;
+  color: var(--text-strong);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+}
+
+.refine-ds .sv-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-5);
+}
+
+.refine-ds .sv-section-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.refine-ds .sv-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.refine-ds .sv-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.refine-ds .sv-line > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.refine-ds .sv-line b {
+  color: var(--text-strong);
+  font-weight: var(--fw-semibold);
+}
+
+@media (max-width: 900px) {
+  .refine-ds .sv-col-seller {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .refine-ds .sv-col-profit {
+    display: none;
+  }
+
+  .refine-ds .sv-search,
+  .refine-ds .sv-select {
+    width: 100%;
+  }
+}

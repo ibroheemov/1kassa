@@ -139,8 +139,6 @@
 .figma-pos .sd-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
 .figma-pos .sd-chips .chip { cursor: pointer; }
 .figma-pos .sd-note { height: auto; min-height: 104px; padding: var(--sp-3); resize: vertical; font: inherit; color: var(--text); }
-.figma-pos .sd-check { display: flex; align-items: center; gap: var(--sp-2); color: var(--text); font-size: var(--fs-md); cursor: pointer; }
-.figma-pos .sd-check input { width: 18px; height: 18px; accent-color: var(--primary); }
 .figma-pos .sd-error { margin: 0; color: var(--danger-text); font-size: var(--fs-sm); }
 .figma-pos .sd-hint { margin: 0; font-size: var(--fs-xs); text-align: center; }
 
@@ -151,3 +149,10 @@
   .figma-pos .sd-foot-actions { grid-template-columns: 1fr; }
   .figma-pos .sd-pagesize span { display: none; }
 }
+
+.figma-pos .nc-error { margin: 0; color: var(--danger-text); font-size: var(--fs-sm); }
+.figma-pos .nc-phone { display: flex; align-items: center; gap: var(--sp-2); }
+.figma-pos .nc-prefix { flex: none; color: var(--text); font-size: var(--fs-lg); font-weight: 500; }
+.figma-pos .nc-phone input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
+.figma-pos .nc-phone input::placeholder { color: var(--text-placeholder); }
+.figma-pos .nc-phone.is-invalid { border-color: var(--danger-text); }

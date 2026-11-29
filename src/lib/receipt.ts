@@ -20,7 +20,16 @@ export type ReceiptSale = {
   method: string;
   customerName: string | null;
   createdAt: Date | string;
+  /** Receipt number shown on the slip and in its barcode (see receiptNumber). */
+  number?: string;
+  soldByName?: string | null;
+  cashierName?: string | null;
 };
+
+/** Short receipt number for a sale id: its last 6 characters, upper case. */
+export function receiptNumber(id: string) {
+  return id.slice(-6).toUpperCase();
+}
 
 export const METHOD_LABEL: Record<string, string> = {
   CASH: "Naqd",

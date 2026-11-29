@@ -329,7 +329,7 @@
 
 .figma-pos .figma-empty-state h2 { margin: 0 0 var(--sp-2); color: var(--text-2); font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -0.01em; line-height: var(--lh-snug, 1.3); }
 
-.figma-pos .figma-empty-state p { max-width: 300px; margin: 0; color: var(--text-placeholder); font-size: var(--fs-md); font-weight: 500; line-height: 1.45; }
+.figma-pos .figma-empty-state p { max-width: 400px; margin: 0; color: var(--text-placeholder); font-size: var(--fs-xl); font-weight: 500; line-height: 1.45; }
 
 /* Empty cart: a dashed outline inset from the edges of the cart area.
    Drawn as SVG because a CSS dashed border can't set dash length or gap. */
@@ -1031,20 +1031,7 @@
   flex: 0 0 auto;
   padding: 10px 23px var(--sp-4);
   background: var(--surface);
-  /* drop-shadow (not box-shadow) so the shadow follows the torn edge below */
-  filter: drop-shadow(0 -2px 4px rgba(28, 41, 69, 0.06));
-}
-
-/* Receipt torn edge: a row of teeth (16px wide, 8px tall) along the top, the same sawtooth as the 1kassa mark. */
-.figma-pos .figma-checkout-footer::before {
-  content: "";
-  position: absolute;
-  top: -8px;
-  right: 0;
-  left: 0;
-  height: 8px;
-  background: conic-gradient(from 135deg at 50% 0, var(--surface) 0 90deg, transparent 0) 0 0 / 16px 8px repeat-x;
-  pointer-events: none;
+  box-shadow: 0 -2px 4px rgba(28, 41, 69, 0.06);
 }
 
 .figma-pos .figma-summary-row {
@@ -1165,6 +1152,7 @@
 /* Refine POS Checkout alignment: search shortcut, heading shortcut, scan hint */
 .figma-pos .figma-search .figma-kbd { min-width: 25px; height: 22px; padding: 0 6px; border-color: var(--line); border-bottom-color: var(--line-strong); border-radius: var(--r-xs); color: var(--text-3); font-size: var(--fs-xs); }
 .figma-pos .figma-heading-label .figma-kbd, .figma-pos .figma-discount-toggle .figma-kbd { min-width: 29px; height: 27px; padding: 0 7px; font-size: var(--fs-sm); }
+.figma-pos .figma-empty-state p .figma-kbd { min-width: 30px; height: 28px; margin: 0 4px; padding: 0 7px; vertical-align: middle; font-size: var(--fs-md); }
 .figma-pos .figma-scan-prompt small .figma-kbd { min-width: 31px; height: 28px; padding: 0 6px; font-size: var(--fs-md); }
 
 /* Refine Dashboard Design System: Button / Primary / large (52px) */
@@ -1449,6 +1437,12 @@
 
 .figma-pos .figma-toggle-section { border-bottom: 1px solid var(--line-soft); }
 
+/* Collapsed rows (Chegirma, Ulgurji, Yetkazib berish) share one height; open content just grows past it. */
+.figma-pos .figma-discount-section,
+.figma-pos .figma-toggle-section { min-height: 58px; }
+
+.figma-pos .figma-toggle-section { display: flex; flex-direction: column; justify-content: center; }
+
 /* The delivery section is the last one in the sidebar body. */
 .figma-pos .figma-toggle-section:last-child { border-bottom: 0; }
 
@@ -1466,3 +1460,34 @@
 .figma-pos .figma-delivery-datetime .control select { cursor: pointer; }
 
 .figma-pos .figma-time-sep { color: var(--text-3); }
+
+/* New client: summary card in the sidebar once the drawer is closed. */
+.figma-pos .figma-new-customer-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: 14px;
+  padding: 10px var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft, var(--surface));
+}
+.figma-pos .figma-new-customer-info { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.figma-pos .figma-new-customer-info strong { color: var(--text-strong, var(--text)); font-size: var(--fs-md); font-weight: 600; }
+.figma-pos .figma-new-customer-info span { color: var(--text-3); font-size: var(--fs-xs); }
+.figma-pos .figma-new-customer-card .figma-text-action { font-size: var(--fs-sm); }
+
+/* New client drawer: large fields. */
+.figma-pos .nc-form { gap: var(--sp-5); }
+.figma-pos .nc-form .label { font-size: var(--fs-md); }
+.figma-pos .nc-form .field { gap: var(--sp-2); }
+.figma-pos .nc-input.control { width: 100%; height: 56px; padding: 0 var(--sp-4); border-radius: var(--r-lg); }
+.figma-pos .nc-input.control { font-size: var(--fs-lg); }
+.figma-pos .nc-note { min-height: 128px; padding: var(--sp-4); font-size: var(--fs-lg); line-height: 1.45; }
+.figma-pos .nc-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--sp-3); margin-top: auto; padding-top: var(--sp-2); }
+
+/* Overpayment: the change due is its own red row under the total, which stays visible. */
+.figma-pos .figma-summary-row.is-change { height: 30px; margin-top: var(--sp-1); }
+.figma-pos .figma-summary-row.is-change > span,
+.figma-pos .figma-summary-row.is-change > strong { color: var(--danger-text); font-weight: var(--fw-semibold); }
+.figma-pos .figma-summary-row.is-change > strong { font-size: var(--fs-lg); }
