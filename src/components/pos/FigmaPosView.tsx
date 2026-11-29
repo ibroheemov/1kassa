@@ -4,12 +4,13 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Customer } from "@prisma/client";
-import { Banknote, CalendarDays, Check, ChevronDown, Clock, Command, CreditCard, MapPin, Minus, Pause, Plus, ScanBarcode, Tag, Trash2, Wallet, X } from "lucide-react";
-import type { ReceiptSale, ReceiptSettings } from "@/lib/receipt";
-import { formatSom } from "@/lib/format";
+import { Banknote, CalendarDays, Check, ChevronDown, Clock, Command, CreditCard, MapPin, Minus, Pause, Plus, ScanBarcode, Search, Tag, Trash2, Wallet, X } from "lucide-react";
+import { printDraftSlip, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
+import { formatDraftNumber, type SaleDraftDto } from "@/lib/saleDrafts";
 import type { CartLine, PaymentMethod, PriceAdjustment, ProductWithCategory } from "./PosView";
 import { KassaMark, KassaWordmark } from "../refine/KassaMark";
 import "../refine/refine-tokens.css";
+import { PostponeDrawer, SaleDraftsDrawer } from "./SaleDraftsDrawers";
 import "./FigmaPosView.css";
 
 const iconFiles = [
@@ -50,8 +51,6 @@ const iconFiles = [
   "9da5f.svg",
   "73481.svg",
 ] as const;
-
-type DeferredCart = { id: number; items: CartLine[] };
 
 type FigmaPosViewProps = {
   products: ProductWithCategory[];
@@ -140,6 +139,13 @@ type FigmaPosViewProps = {
   checkout: () => void;
   setScannerOpen: (open: boolean) => void;
   setReceiptPreviewOpen: (open: boolean) => void;
+  drafts: SaleDraftDto[];
+  draftsLoading: boolean;
+  activeDraftId: string | null;
+  refreshDrafts: () => void;
+  postponeSale: (expiresAt: string, note: string) => Promise<SaleDraftDto | null>;
+  resumeDraft: (draft: SaleDraftDto) => void | Promise<void>;
+  deleteDraft: (id: string) => void | Promise<void>;
   onSearchSubmit: (value: string) => void;
 };
 
@@ -213,9 +219,9 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   const [discountOpen, setDiscountOpen] = useState(false);
   const [priceEditorId, setPriceEditorId] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState(0);
-  const [deferredCarts, setDeferredCarts] = useState<DeferredCart[]>([]);
   const [paymentLineMethods, setPaymentLineMethods] = useState(["Naqd"]);
-  const [deferredOpen, setDeferredOpen] = useState(false);
+  const [draftsOpen, setDraftsOpen] = useState(false);
+  const [postponeOpen, setPostponeOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
 
@@ -228,16 +234,19 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [clearConfirmOpen]);
 
-  const postponeCart = useCallback(() => {
-    if (!props.cart.length) {
-      setDeferredOpen(true);
-      return;
-    }
-    setDeferredCarts((current) => [...current, { id: Date.now(), items: props.cart }]);
-    props.clearCart();
-    setFeedback("Savat kechiktirildi");
-    setTimeout(() => setFeedback(""), 2500);
+  // Number on the toolbar button: drafts and postponed sales waiting in the list (the cart on screen is excluded).
+  const waitingDrafts = props.drafts.filter((draft) => draft.id !== props.activeDraftId).length;
+
+  const openDrafts = useCallback(() => {
+    props.refreshDrafts();
+    setDraftsOpen(true);
   }, [props]);
+
+  // "Kechiktirish": postpone the cart on screen (asks for the return date); with an empty cart it shows the list instead.
+  const openPostpone = useCallback(() => {
+    if (props.cart.length) setPostponeOpen(true);
+    else openDrafts();
+  }, [props.cart.length, openDrafts]);
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
@@ -262,15 +271,15 @@ export function FigmaPosView(props: FigmaPosViewProps) {
         event.preventDefault();
         setDiscountOpen(true);
         window.setTimeout(() => discountRef.current?.focus(), 0);
-      } else if (event.key === "F6") {
+      } else if (event.key === "F6" || event.key === "F8") {
         event.preventDefault();
-        setDeferredOpen(true);
-      } else if (event.key === "F7" || event.key === "F8") {
+        openDrafts();
+      } else if (event.key === "F7") {
         event.preventDefault();
         router.push("/admin/moliya");
       } else if (event.key === "F9") {
         event.preventDefault();
-        if (!props.submitting && (props.cart.length > 0 || deferredCarts.length > 0)) postponeCart();
+        if (!props.submitting) openPostpone();
       } else if (event.key === "F10") {
         event.preventDefault();
         props.checkout();
@@ -295,7 +304,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
 
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [props, postponeCart, router, selectedRow, deferredCarts.length]);
+  }, [props, openDrafts, openPostpone, router, selectedRow]);
 
   function paymentAmount(method: string) {
     if (props.method !== "MIXED" || props.standaloneCustomMethod) {
@@ -380,15 +389,28 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     }
   }
 
-  function restoreDeferred(index: number) {
-    const deferred = deferredCarts[index];
-    if (!deferred) return;
-    if (props.cart.length) {
-      setDeferredCarts((current) => [...current, { id: Date.now(), items: props.cart }]);
-    }
-    props.setCart(deferred.items);
-    setDeferredCarts((current) => current.filter((_, currentIndex) => currentIndex !== index));
-    setDeferredOpen(false);
+  function printDraft(draft: SaleDraftDto) {
+    printDraftSlip(
+      {
+        title: draft.kind === "POSTPONED" ? "Kechiktirish" : "Qoralama",
+        number: formatDraftNumber(draft.number),
+        items: draft.lines.map((line) => ({ name: line.product.name, qty: line.qty, price: props.unitPrice(line) })),
+        total: draft.total,
+        customerName: draft.customerName,
+        note: draft.note,
+        createdAt: draft.createdAt,
+        expiresAt: draft.expiresAt,
+      },
+      { storeName: props.receipt?.storeName ?? "", phone: props.receipt?.phone ?? null }
+    );
+  }
+
+  async function submitPostpone(expiresAt: string, note: string, print: boolean) {
+    const postponed = await props.postponeSale(expiresAt, note);
+    setPostponeOpen(false);
+    setFeedback("Savdo kechiktirildi");
+    setTimeout(() => setFeedback(""), 2500);
+    if (print && postponed) printDraft(postponed);
   }
 
   const amountValue = props.discountValue;
@@ -458,7 +480,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
             <div className="figma-toolbar">
               <div className="figma-search-wrap">
                 <label className="figma-search control control-soft control-lg">
-                  <FigmaIcon index={12} size={24} />
+                  <Search size={24} strokeWidth={1.6} aria-hidden="true" />
                   <input
                     ref={searchRef}
                     value={props.query}
@@ -526,12 +548,12 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               <button
                 type="button"
                 className="figma-toolbar-button figma-icon-button figma-deferred-button"
-                onClick={() => setDeferredOpen(true)}
-                aria-label={`Kechiktirilgan savatlar, ${deferredCarts.length}`}
+                onClick={openDrafts}
+                aria-label={`Qoralamalar va kechiktirilganlar, ${waitingDrafts}`}
               >
-                <FigmaIcon index={13} size={24} />
-                <b>{deferredCarts.length}</b>
-                <span className="figma-toolbar-tooltip">Kechiktirilgan<Shortcut>F6</Shortcut></span>
+                <Clock size={24} strokeWidth={1.6} aria-hidden="true" />
+                {waitingDrafts > 0 && <b>{waitingDrafts}</b>}
+                <span className="figma-toolbar-tooltip">Qoralamalar / Kechiktirilganlar<Shortcut>F6</Shortcut></span>
               </button>
               <button
                 type="button"
@@ -541,15 +563,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               >
                 <FigmaIcon index={14} size={24} />
                 <span className="figma-toolbar-tooltip">Qaytarish<Shortcut>F7</Shortcut></span>
-              </button>
-              <button
-                type="button"
-                className="figma-toolbar-button figma-icon-button figma-history-button"
-                onClick={() => router.push("/admin/moliya")}
-                aria-label="Tarix"
-              >
-                <FigmaIcon index={15} size={24} />
-                <span className="figma-toolbar-tooltip">Tarix<Shortcut>F8</Shortcut></span>
               </button>
             </div>
           </div>
@@ -1288,8 +1301,8 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               <button
                 type="button"
                 className="figma-postpone-button"
-                onClick={postponeCart}
-                disabled={props.submitting || (props.cart.length === 0 && deferredCarts.length === 0)}
+                onClick={openPostpone}
+                disabled={props.submitting || props.cart.length === 0}
               >
                 <Pause className="figma-button-icon" size={20} strokeWidth={1.8} aria-hidden="true" />
                 <span>Kechiktirish</span>
@@ -1300,32 +1313,20 @@ export function FigmaPosView(props: FigmaPosViewProps) {
         </div>
       </div>
 
-      {deferredOpen && (
-        <div className="figma-modal-backdrop" role="presentation" onMouseDown={() => setDeferredOpen(false)}>
-          <section
-            className="figma-deferred-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="figma-deferred-title"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="figma-deferred-modal-header">
-              <h2 id="figma-deferred-title">Kechiktirilgan savatlar</h2>
-              <button type="button" onClick={() => setDeferredOpen(false)} aria-label="Yopish">×</button>
-            </div>
-            {deferredCarts.length ? (
-              deferredCarts.map((deferred, index) => (
-                <button type="button" className="figma-deferred-item" key={deferred.id} onClick={() => restoreDeferred(index)}>
-                  <span>Savat {index + 1} · {deferred.items.length} pozitsiya</span>
-                  <strong>{formatSom(deferred.items.reduce((sum, line) => sum + props.unitPrice(line) * line.qty, 0))}</strong>
-                </button>
-              ))
-            ) : (
-              <p className="figma-deferred-empty">Kechiktirilgan savatlar yo&apos;q.</p>
-            )}
-          </section>
-        </div>
-      )}
+      <SaleDraftsDrawer
+        open={draftsOpen}
+        onClose={() => setDraftsOpen(false)}
+        drafts={props.drafts}
+        loading={props.draftsLoading}
+        activeDraftId={props.activeDraftId}
+        customers={props.customers}
+        storeName={props.receipt?.storeName ?? ""}
+        unitPrice={props.unitPrice}
+        onResume={props.resumeDraft}
+        onDelete={props.deleteDraft}
+        onPrint={printDraft}
+      />
+      <PostponeDrawer open={postponeOpen} onClose={() => setPostponeOpen(false)} onSubmit={submitPostpone} />
     </div>
   );
 }

@@ -112,7 +112,7 @@
   display: grid;
   min-height: 52px;
   flex: 0 0 52px;
-  grid-template-columns: minmax(0, 1fr) repeat(4, 52px);
+  grid-template-columns: minmax(0, 1fr) repeat(3, 52px);
   gap: 9px;
 }
 
@@ -172,25 +172,21 @@
   transition-delay: 120ms;
 }
 
-.figma-pos .figma-deferred-button {
-  grid-column: auto;
-}
-
 .figma-pos .figma-return-button {
   grid-column: auto;
 }
 
-.figma-pos .figma-history-button {
+.figma-pos .figma-deferred-button {
   grid-column: auto;
 }
+
+.figma-pos .figma-deferred-button b { position: absolute; top: -7px; right: -7px; display: grid; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: content-box; border: 2px solid var(--line-soft); place-items: center; border-radius: var(--r-md); background: var(--warning-soft); color: var(--warning-text); font-size: var(--fs-2xs); font-weight: 700; line-height: 1; }
 
 .figma-pos .figma-toolbar-button:hover { border-color: var(--primary-border); background: var(--surface); color: var(--primary-text); }
 
 .figma-pos .figma-toolbar-button span {
   min-width: 0;
 }
-
-.figma-pos .figma-deferred-button b { position: absolute; top: -7px; right: -7px; display: grid; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: content-box; border: 2px solid var(--line-soft); place-items: center; border-radius: var(--r-md); background: var(--warning-soft); color: var(--warning-text); font-size: var(--fs-2xs); font-weight: 700; line-height: 1; }
 
 .figma-pos .figma-search-results,
 .figma-pos .figma-customer-results {
@@ -1164,69 +1160,6 @@
   background: var(--overlay);
 }
 
-.figma-pos .figma-deferred-modal {
-  width: min(460px, 100%);
-  max-height: min(620px, 90vh);
-  overflow: auto;
-  padding: var(--sp-5);
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  box-shadow: var(--sh-xl);
-}
-
-.figma-pos .figma-deferred-modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--sp-3);
-}
-
-.figma-pos .figma-deferred-modal-header h2 {
-  margin: 0;
-  color: var(--text-strong);
-  font-size: var(--fs-lg);
-  font-weight: 700;
-}
-
-.figma-pos .figma-deferred-modal-header button {
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: var(--r-xs);
-  background: var(--field);
-  color: var(--text-2);
-  font-size: var(--fs-2xl);
-  cursor: pointer;
-}
-
-.figma-pos .figma-deferred-item {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  padding: var(--sp-3) 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--text-2);
-  text-align: left;
-  cursor: pointer;
-}
-
-.figma-pos .figma-deferred-item strong {
-  color: var(--text-strong);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-}
-
-.figma-pos .figma-deferred-empty {
-  margin: 0;
-  padding: 18px 0 var(--sp-2);
-  color: var(--text-disabled);
-  font-size: var(--fs-sm);
-}
-
 .figma-pos .figma-payment-status { color: var(--text-disabled); }
 
 /* Refine POS Checkout alignment: search shortcut, heading shortcut, scan hint */
@@ -1260,7 +1193,7 @@
   }
 
   .figma-pos .figma-toolbar {
-    grid-template-columns: minmax(0, 1fr) repeat(4, 44px);
+    grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
     gap: 7px;
   }
 
@@ -1357,7 +1290,7 @@
   }
 
   .figma-pos .figma-toolbar {
-    grid-template-columns: minmax(0, 1fr) repeat(4, 40px);
+    grid-template-columns: minmax(0, 1fr) repeat(3, 40px);
     gap: 5px;
   }
 

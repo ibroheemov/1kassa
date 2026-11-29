@@ -28,6 +28,8 @@ import { DeliveryDatePicker, DeliveryTimePicker } from "./DeliveryDateTimeFields
 import { ReceiptModal } from "./ReceiptModal";
 import { MixedPaymentModal } from "./MixedPaymentModal";
 import { FigmaPosView } from "./FigmaPosView";
+import { useSaleDrafts } from "./useSaleDrafts";
+import type { SaleDraftDto } from "@/lib/saleDrafts";
 import { printReceipt, type ReceiptSettings, type ReceiptSale } from "@/lib/receipt";
 
 export type ProductWithCategory = Product & { category: Category | null };
@@ -253,6 +255,20 @@ export function PosView({
   const total = Math.max(0, subtotal - discountAmount);
   const totalQty = useMemo(() => cart.reduce((sum, l) => sum + l.qty, 0), [cart]);
 
+  // New design only: the active cart is autosaved as a draft; see useSaleDrafts.
+  const draftSnapshot = useMemo(
+    () => ({
+      items: cart.map((l) => ({ productId: l.product.id, qty: l.qty, adjustment: l.adjustment })),
+      total,
+      discountValue,
+      discountUnit,
+      customerId: customerMode === "existing" && customerId ? customerId : null,
+      employeeId: employeeId || null,
+    }),
+    [cart, total, discountValue, discountUnit, customerMode, customerId, employeeId]
+  );
+  const saleDrafts = useSaleDrafts(design === "figma", draftSnapshot);
+
   const mixedCustomTotal = useMemo(
     () => Object.values(mixedCustomAmounts).reduce((s, v) => s + v, 0),
     [mixedCustomAmounts]
@@ -279,6 +295,68 @@ export function PosView({
       .filter((c) => c.name.toLowerCase().includes(q) || c.phone?.toLowerCase().includes(q))
       .slice(0, 8);
   }, [customers, customerSearch]);
+
+  // Back to an empty sale: cart, customer, discount, delivery and payment choices.
+  function resetSale() {
+    setCart([]);
+    setDiscountValue(0);
+    setDiscountUnit("percent");
+    setCustomerMode("existing");
+    setCustomerId("");
+    setCustomerSearch("");
+    setNewCustomerName("");
+    setNewCustomerPhone("");
+    setNewCustomerAddress("");
+    setNewCustomerNote("");
+    setNeedsDelivery(false);
+    setDeliveryAddress("");
+    setDeliveryDate("");
+    setDeliveryTime("");
+    setMethod("CASH");
+    setPaymentChosen(design !== "figma");
+    setMixedCash(0);
+    setMixedCard(0);
+    setMixedCredit(0);
+    setMixedCustomAmounts({});
+    setStandaloneCustomMethod(null);
+    setSettlementDate("");
+    setDueDate(defaultDueDate());
+    setSettlementNote("");
+  }
+
+  async function resumeDraft(draft: SaleDraftDto) {
+    // Keep what is in the cart now: it stays in the list as a draft.
+    await saleDrafts.save();
+    const lines = draft.lines
+      .map((line) => ({ ...line, qty: Math.min(line.qty, line.product.stock) }))
+      .filter((line) => line.qty > 0);
+    resetSale();
+    setError(
+      lines.length < draft.lines.length || draft.lines.length < draft.itemCount
+        ? "Ayrim tovarlar omborda qolmagan yoki o'chirilgan, ular savatga qo'shilmadi"
+        : ""
+    );
+    setCart(lines);
+    setDiscountValue(draft.discountValue);
+    setDiscountUnit(draft.discountUnit);
+    setCustomerMode("existing");
+    setCustomerId(draft.customerId ?? "");
+    setEmployeeId(draft.employeeId ?? "");
+    await saleDrafts.markResumed(draft.id, {
+      items: lines.map((l) => ({ productId: l.product.id, qty: l.qty, adjustment: l.adjustment })),
+      total: draft.total,
+      discountValue: draft.discountValue,
+      discountUnit: draft.discountUnit,
+      customerId: draft.customerId,
+      employeeId: draft.employeeId,
+    });
+  }
+
+  async function postponeSale(expiresAt: string, note: string) {
+    const postponed = await saleDrafts.postpone(expiresAt, note);
+    resetSale();
+    return postponed;
+  }
 
   async function checkout() {
     setError("");
@@ -386,30 +464,7 @@ export function PosView({
     setLastSale(completedSale);
     if (receipt?.autoPrint) void printReceipt(completedSale, receipt);
 
-    setCart([]);
-    setDiscountValue(0);
-    setDiscountUnit("percent");
-    setCustomerMode("existing");
-    setCustomerId("");
-    setCustomerSearch("");
-    setNewCustomerName("");
-    setNewCustomerPhone("");
-    setNewCustomerAddress("");
-    setNewCustomerNote("");
-    setNeedsDelivery(false);
-    setDeliveryAddress("");
-    setDeliveryDate("");
-    setDeliveryTime("");
-    setMethod("CASH");
-    setPaymentChosen(design !== "figma");
-    setMixedCash(0);
-    setMixedCard(0);
-    setMixedCredit(0);
-    setMixedCustomAmounts({});
-    setStandaloneCustomMethod(null);
-    setSettlementDate("");
-    setDueDate(defaultDueDate());
-    setSettlementNote("");
+    resetSale();
     setSuccess(true);
     setTimeout(() => setSuccess(false), 15000);
     router.refresh();
@@ -556,6 +611,13 @@ export function PosView({
           checkout={checkout}
           setScannerOpen={setScannerOpen}
           setReceiptPreviewOpen={setReceiptPreviewOpen}
+          drafts={saleDrafts.drafts}
+          draftsLoading={saleDrafts.loading}
+          activeDraftId={saleDrafts.activeId}
+          refreshDrafts={() => void saleDrafts.refresh()}
+          postponeSale={postponeSale}
+          resumeDraft={resumeDraft}
+          deleteDraft={saleDrafts.remove}
           onSearchSubmit={(value) => {
             void handleScanned(value);
             setQuery("");
