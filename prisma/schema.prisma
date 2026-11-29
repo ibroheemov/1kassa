@@ -583,6 +583,11 @@ model Attendance {
 
 // A salary payout to an employee. Also recorded as a LedgerEntry (OUT,
 // category "Oylik") so it shows up in Moliya.
+enum SalaryPaymentKind {
+  SALARY
+  BONUS
+}
+
 model SalaryPayment {
   id            String        @id @default(cuid())
   storeId       String
@@ -590,6 +595,7 @@ model SalaryPayment {
   employeeId    String
   employee      Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   amount        Int
+  kind          SalaryPaymentKind @default(SALARY)
   method        PaymentMethod @default(CASH)
   note          String?
   ledgerEntryId String?

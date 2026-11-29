@@ -9,6 +9,7 @@ import { formatDate } from "./format";
 // double-count it against profit.
 export const SUPPLIER_PAYMENT_CATEGORY = "Tovar xaridi";
 export const SALARY_CATEGORY = "Oylik";
+export const BONUS_CATEGORY = "Mukofot";
 export const LAYAWAY_PAYMENT_CATEGORY = "Xaqdorlik to'lovi";
 
 // Ledger entries tagged with this category are the cash reversal created
