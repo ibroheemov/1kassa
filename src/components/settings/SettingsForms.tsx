@@ -14,6 +14,7 @@ import {
   FileSpreadsheet,
   Send,
   MapPin,
+  ShieldAlert,
 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Field";
@@ -871,6 +872,115 @@ export function DataExportCard() {
         {exporting ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />}
         Ma&apos;lumotlarni eksport qilish
       </Button>
+    </Card>
+  );
+}
+
+export function WipeStoreCard({ storeName }: { storeName: string }) {
+  const router = useRouter();
+  const [step, setStep] = useState<"idle" | "form" | "confirm" | "done">("idle");
+  const [password, setPassword] = useState("");
+  const [typedName, setTypedName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [summary, setSummary] = useState("");
+
+  function reset() {
+    setStep("idle");
+    setPassword("");
+    setTypedName("");
+    setError("");
+  }
+
+  async function wipe() {
+    setBusy(true);
+    setError("");
+    const res = await fetch("/api/store/wipe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password, storeName: typedName }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) {
+      setError(data.error ?? "Xatolik yuz berdi");
+      setStep("form");
+      return;
+    }
+    setPassword("");
+    setTypedName("");
+    setSummary(`${data.products} ta mahsulot, ${data.sales} ta savdo va ${data.customers} ta mijoz o'chirildi.`);
+    setStep("done");
+    router.refresh();
+  }
+
+  return (
+    <Card className="border-danger/40 p-5">
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-danger">
+        <ShieldAlert size={16} /> Xavfli hudud: barcha ma&apos;lumotlarni o&apos;chirish
+      </h2>
+      <p className="mt-1 text-xs text-muted">
+        Mahsulotlar, kategoriyalar, savdolar, moliya (kirim-chiqim, qarzlar, nasiya, yetkazib beruvchilar), buyurtmalar va
+        mijozlar butunlay o&apos;chiriladi. Do&apos;kon sozlamalari, kirish loginlari, xodimlar hisobi va Telegram bot
+        sozlamalari saqlanadi. Buni qaytarib bo&apos;lmaydi. Avval ma&apos;lumotlarni eksport qilib oling.
+      </p>
+
+      {step === "idle" && (
+        <Button variant="danger" size="sm" className="mt-3" onClick={() => setStep("form")}>
+          <Trash2 size={14} /> Ma&apos;lumotlarni o&apos;chirishni boshlash
+        </Button>
+      )}
+
+      {step === "form" && (
+        <div className="mt-4 flex flex-col gap-3 sm:max-w-sm">
+          <Field label="Parolingizni kiriting">
+            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+          </Field>
+          <Field label={`Do'kon nomini yozing — ${storeName}`}>
+            <Input value={typedName} onChange={(e) => setTypedName(e.target.value)} placeholder={storeName} />
+          </Field>
+          {error && <p className="text-sm text-danger">{error}</p>}
+          <div className="flex gap-2">
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={!password || typedName.trim() !== storeName.trim()}
+              onClick={() => {
+                setError("");
+                setStep("confirm");
+              }}
+            >
+              Davom etish
+            </Button>
+            <Button variant="secondary" size="sm" onClick={reset}>Bekor qilish</Button>
+          </div>
+        </div>
+      )}
+
+      {step === "confirm" && (
+        <div className="mt-4 flex flex-col gap-3 rounded-lg border border-danger/40 bg-danger/5 p-4 sm:max-w-sm">
+          <p className="text-sm font-medium text-danger">
+            Aniq ishonchingiz komilmi? &quot;{storeName}&quot; do&apos;konining barcha ma&apos;lumotlari butunlay
+            o&apos;chiriladi va qayta tiklanmaydi.
+          </p>
+          <div className="flex gap-2">
+            <Button variant="danger" size="sm" disabled={busy} onClick={wipe}>
+              {busy && <Loader2 size={14} className="animate-spin" />}
+              <Trash2 size={14} /> Ha, hammasini o&apos;chirish
+            </Button>
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => setStep("form")}>Yo&apos;q, ortga</Button>
+          </div>
+        </div>
+      )}
+
+      {step === "done" && (
+        <div className="mt-3">
+          <p className="flex items-center gap-1.5 text-sm text-accent">
+            <CheckCircle2 size={14} /> {summary}
+          </p>
+          <Button variant="secondary" size="sm" className="mt-2" onClick={reset}>Yopish</Button>
+        </div>
+      )}
     </Card>
   );
 }
