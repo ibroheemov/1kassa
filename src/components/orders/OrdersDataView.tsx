@@ -259,7 +259,16 @@ export function OrdersDataView({ variant }: { variant: "orders" | "delivery" }) 
                     <td className="py-2.5 pr-3">
                       <Badge tone={STATUS_TONE[o.status]}>{STATUS_LABEL[o.status]}</Badge>
                     </td>
-                    <td className="py-2.5 pr-3 text-xs text-muted">
+                    <td
+                      className={cn(
+                        "py-2.5 pr-3 text-xs",
+                        o.deliveryDate &&
+                          ["PENDING", "CONFIRMED", "OUT_FOR_DELIVERY"].includes(o.status) &&
+                          new Date(o.deliveryDate).getTime() < Date.now()
+                          ? "font-semibold text-danger"
+                          : "text-muted"
+                      )}
+                    >
                       {o.deliveryDate ? formatDateTime(o.deliveryDate) : "—"}
                     </td>
                     <td className="py-2.5 pr-3 text-xs text-muted">{formatDateTime(o.createdAt)}</td>

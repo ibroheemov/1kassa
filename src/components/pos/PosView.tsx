@@ -441,7 +441,8 @@ export function PosView({
         customAmounts,
         needsDelivery,
         deliveryAddress: deliveryAddress.trim(),
-        deliveryDate: needsDelivery ? `${deliveryDate}T${deliveryTime}` : undefined,
+        // ISO with the browser's UTC offset: a bare local time would be read in the server's time zone.
+        deliveryDate: needsDelivery ? new Date(`${deliveryDate}T${deliveryTime}`).toISOString() : undefined,
         settlementDate: hasDeferredSelection ? settlementDate : undefined,
         dueDate: creditAmount > 0 ? dueDate : undefined,
         settlementNote: hasDeferredSelection ? settlementNote.trim() : undefined,

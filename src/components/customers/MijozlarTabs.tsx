@@ -15,8 +15,8 @@ const TABS: { key: Tab; label: string; icon: typeof Users }[] = [
   { key: "yetkazish", label: "Yetkazish", icon: Truck },
 ];
 
-export function MijozlarTabs({ customers }: { customers: CustomerRow[] }) {
-  const [tab, setTab] = useState<Tab>("mijozlar");
+export function MijozlarTabs({ customers, initialTab = "mijozlar" }: { customers: CustomerRow[]; initialTab?: Tab }) {
+  const [tab, setTab] = useState<Tab>(initialTab);
 
   return (
     <div className="flex flex-col gap-4">

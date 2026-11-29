@@ -33,6 +33,8 @@ type StoreData = {
   enableMixedPayment: boolean;
   notifyNewOrders: boolean;
   soundAlert: boolean;
+  deliveryReminders: boolean;
+  deliveryReminderMinutes: number;
   autoPrintReceipt: boolean;
   receiptFooter: string | null;
   telegramUsername: string | null;
@@ -567,8 +569,15 @@ export function NotificationsCard({ store }: { store: StoreData }) {
   const router = useRouter();
   const [notify, setNotify] = useState(store.notifyNewOrders);
   const [sound, setSound] = useState(store.soundAlert);
+  const [delivery, setDelivery] = useState(store.deliveryReminders);
+  const [lead, setLead] = useState(store.deliveryReminderMinutes);
 
-  async function update(next: { notifyNewOrders?: boolean; soundAlert?: boolean }) {
+  async function update(next: {
+    notifyNewOrders?: boolean;
+    soundAlert?: boolean;
+    deliveryReminders?: boolean;
+    deliveryReminderMinutes?: number;
+  }) {
     await patchStore(next).catch(() => {});
     router.refresh();
   }
@@ -594,8 +603,37 @@ export function NotificationsCard({ store }: { store: StoreData }) {
             update({ soundAlert: v });
           }}
           label="Ovozli signal"
-          description="Yangi sotuv/buyurtma uchun ovozli signal"
+          description="Yangi sotuv/buyurtma va yetkazib berish eslatmalari uchun ovozli signal"
         />
+        <Switch
+          checked={delivery}
+          onChange={(v) => {
+            setDelivery(v);
+            update({ deliveryReminders: v });
+          }}
+          label="Yetkazib berish eslatmalari"
+          description="Yetkazib berish muddati yaqinlashganda ilovada va (Telegram Chat ID saqlangan bo'lsa) Telegramda eslatadi."
+        />
+        {delivery && (
+          <div className="flex items-center justify-between gap-4 py-2">
+            <p className="text-sm">Muddatdan qancha oldin eslatish</p>
+            <select
+              value={lead}
+              onChange={(e) => {
+                const minutes = Number(e.target.value);
+                setLead(minutes);
+                update({ deliveryReminderMinutes: minutes });
+              }}
+              className="h-9 rounded-lg border border-border bg-background px-2 text-sm outline-none focus:border-accent"
+            >
+              {[30, 60, 120, 180, 360, 1440].map((m) => (
+                <option key={m} value={m}>
+                  {m >= 60 ? `${m / 60} soat` : `${m} daqiqa`}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
     </Card>
   );

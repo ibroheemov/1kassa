@@ -32,6 +32,7 @@ const BOOL_FIELDS = [
   "enableMixedPayment",
   "notifyNewOrders",
   "soundAlert",
+  "deliveryReminders",
   "autoPrintReceipt",
 ] as const;
 
@@ -47,6 +48,10 @@ export async function PATCH(req: NextRequest) {
   }
   for (const key of BOOL_FIELDS) {
     if (body[key] !== undefined) data[key] = Boolean(body[key]);
+  }
+  if (body.deliveryReminderMinutes !== undefined) {
+    const minutes = Math.round(Number(body.deliveryReminderMinutes));
+    if (Number.isFinite(minutes)) data.deliveryReminderMinutes = Math.min(1440, Math.max(20, minutes));
   }
   if (body.usdRate !== undefined) {
     data.usdRate = body.usdRate === null || body.usdRate === "" ? null : Number(body.usdRate);
