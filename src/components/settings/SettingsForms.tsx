@@ -838,13 +838,11 @@ export function DataExportCard() {
   );
 }
 
-export function WipeStoreCard({ storeName, botReady }: { storeName: string; botReady: boolean }) {
+export function WipeStoreCard({ storeName }: { storeName: string }) {
   const router = useRouter();
-  const [step, setStep] = useState<"idle" | "password" | "code" | "done">("idle");
+  const [step, setStep] = useState<"idle" | "form" | "confirm" | "done">("idle");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
   const [typedName, setTypedName] = useState("");
-  const [requestId, setRequestId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [summary, setSummary] = useState("");
@@ -852,46 +850,27 @@ export function WipeStoreCard({ storeName, botReady }: { storeName: string; botR
   function reset() {
     setStep("idle");
     setPassword("");
-    setCode("");
     setTypedName("");
-    setRequestId("");
     setError("");
   }
 
-  async function sendCode() {
+  async function wipe() {
     setBusy(true);
     setError("");
-    const res = await fetch("/api/store/wipe/request", {
+    const res = await fetch("/api/store/wipe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ password, storeName: typedName }),
     });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
       setError(data.error ?? "Xatolik yuz berdi");
+      setStep("form");
       return;
     }
     setPassword("");
-    setRequestId(data.requestId);
-    setStep("code");
-  }
-
-  async function confirm() {
-    setBusy(true);
-    setError("");
-    const res = await fetch("/api/store/wipe/confirm", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ requestId, code, storeName: typedName }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (!res.ok) {
-      setError(data.error ?? "Xatolik yuz berdi");
-      if (res.status === 410 || res.status === 429) setStep("password");
-      return;
-    }
+    setTypedName("");
     setSummary(`${data.products} ta mahsulot, ${data.sales} ta savdo va ${data.customers} ta mijoz o'chirildi.`);
     setStep("done");
     router.refresh();
@@ -903,52 +882,23 @@ export function WipeStoreCard({ storeName, botReady }: { storeName: string; botR
         <ShieldAlert size={16} /> Xavfli hudud: barcha ma&apos;lumotlarni o&apos;chirish
       </h2>
       <p className="mt-1 text-xs text-muted">
-        Mahsulotlar, kategoriyalar, savdolar, moliya (kirim-chiqim, qarzlar, nasiya, yetkazib beruvchilar), buyurtmalar,
-        mijozlar butunlay o&apos;chiriladi. Do&apos;kon sozlamalari, kirish loginlari, xodimlar hisobi va
-        Telegram bot sozlamalari saqlanadi. Buni qaytarib bo&apos;lmaydi. Avval ma&apos;lumotlarni eksport qilib oling.
+        Mahsulotlar, kategoriyalar, savdolar, moliya (kirim-chiqim, qarzlar, nasiya, yetkazib beruvchilar), buyurtmalar va
+        mijozlar butunlay o&apos;chiriladi. Do&apos;kon sozlamalari, kirish loginlari, xodimlar hisobi va Telegram bot
+        sozlamalari saqlanadi. Buni qaytarib bo&apos;lmaydi. Avval ma&apos;lumotlarni eksport qilib oling.
       </p>
 
-      {!botReady && (
-        <p className="mt-3 text-xs text-danger">
-          Tasdiqlash kodi do&apos;kon botiga yuboriladi. Avval yuqoridagi Telegram bot bo&apos;limida Bot Token va Chat ID ni
-          saqlang.
-        </p>
-      )}
-
       {step === "idle" && (
-        <Button variant="danger" size="sm" className="mt-3" disabled={!botReady} onClick={() => setStep("password")}>
+        <Button variant="danger" size="sm" className="mt-3" onClick={() => setStep("form")}>
           <Trash2 size={14} /> Ma&apos;lumotlarni o&apos;chirishni boshlash
         </Button>
       )}
 
-      {step === "password" && (
+      {step === "form" && (
         <div className="mt-4 flex flex-col gap-3 sm:max-w-sm">
-          <Field label="1-qadam: parolingizni kiriting">
+          <Field label="Parolingizni kiriting">
             <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
           </Field>
-          {error && <p className="text-sm text-danger">{error}</p>}
-          <div className="flex gap-2">
-            <Button variant="danger" size="sm" disabled={busy || !password} onClick={sendCode}>
-              {busy && <Loader2 size={14} className="animate-spin" />}
-              <Send size={14} /> Kodni botga yuborish
-            </Button>
-            <Button variant="secondary" size="sm" onClick={reset}>Bekor qilish</Button>
-          </div>
-        </div>
-      )}
-
-      {step === "code" && (
-        <div className="mt-4 flex flex-col gap-3 sm:max-w-sm">
-          <p className="text-xs text-muted">6 xonali kod do&apos;kon botiga yuborildi (10 daqiqa amal qiladi).</p>
-          <Field label="2-qadam: botdagi kod">
-            <Input
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              inputMode="numeric"
-              placeholder="000000"
-            />
-          </Field>
-          <Field label={`3-qadam: do'kon nomini yozing — ${storeName}`}>
+          <Field label={`Do'kon nomini yozing — ${storeName}`}>
             <Input value={typedName} onChange={(e) => setTypedName(e.target.value)} placeholder={storeName} />
           </Field>
           {error && <p className="text-sm text-danger">{error}</p>}
@@ -956,13 +906,31 @@ export function WipeStoreCard({ storeName, botReady }: { storeName: string; botR
             <Button
               variant="danger"
               size="sm"
-              disabled={busy || code.length !== 6 || typedName.trim() !== storeName.trim()}
-              onClick={confirm}
+              disabled={!password || typedName.trim() !== storeName.trim()}
+              onClick={() => {
+                setError("");
+                setStep("confirm");
+              }}
             >
-              {busy && <Loader2 size={14} className="animate-spin" />}
-              <Trash2 size={14} /> Hammasini o&apos;chirish
+              Davom etish
             </Button>
             <Button variant="secondary" size="sm" onClick={reset}>Bekor qilish</Button>
+          </div>
+        </div>
+      )}
+
+      {step === "confirm" && (
+        <div className="mt-4 flex flex-col gap-3 rounded-lg border border-danger/40 bg-danger/5 p-4 sm:max-w-sm">
+          <p className="text-sm font-medium text-danger">
+            Aniq ishonchingiz komilmi? &quot;{storeName}&quot; do&apos;konining barcha ma&apos;lumotlari butunlay
+            o&apos;chiriladi va qayta tiklanmaydi.
+          </p>
+          <div className="flex gap-2">
+            <Button variant="danger" size="sm" disabled={busy} onClick={wipe}>
+              {busy && <Loader2 size={14} className="animate-spin" />}
+              <Trash2 size={14} /> Ha, hammasini o&apos;chirish
+            </Button>
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => setStep("form")}>Yo&apos;q, ortga</Button>
           </div>
         </div>
       )}

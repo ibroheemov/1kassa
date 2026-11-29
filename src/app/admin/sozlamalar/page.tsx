@@ -48,7 +48,7 @@ export default async function SozlamalarPage() {
       <DataExportCard />
       <PasswordForm />
       {session.role === "ADMIN" && (
-        <WipeStoreCard storeName={store.name} botReady={Boolean(store.telegramBotToken && store.telegramChatId)} />
+        <WipeStoreCard storeName={store.name} />
       )}
     </div>
   );
