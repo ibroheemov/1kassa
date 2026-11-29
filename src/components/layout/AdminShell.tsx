@@ -6,6 +6,7 @@ import { Sidebar } from "./Sidebar";
 import { ThemeToggle } from "./ThemeToggle";
 import { useRouter, usePathname } from "next/navigation";
 import { pageTitles } from "@/lib/page-titles";
+import { DeliveryBell, DeliveryReminders } from "@/components/orders/DeliveryReminders";
 
 export function AdminShell({
   storeName,
@@ -85,6 +86,7 @@ export function AdminShell({
             )}
           </div>
           <div className="flex items-center gap-2">
+            {!restricted && <DeliveryBell />}
             <ThemeToggle />
             <div className="hidden items-center gap-2 rounded-full bg-surface-muted py-1 pl-1 pr-3 sm:flex">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground">
@@ -103,6 +105,7 @@ export function AdminShell({
           </div>
         </header>
         <main className="flex-1 p-4 lg:p-6">{children}</main>
+        {!restricted && <DeliveryReminders />}
       </div>
     </div>
   );

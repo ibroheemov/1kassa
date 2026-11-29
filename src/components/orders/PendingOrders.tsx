@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { formatSom, formatDateTime } from "@/lib/format";
 import { PackageOpen, Phone } from "lucide-react";
+import { playAlertSound } from "@/lib/alertSound";
 
 type Item = { name: string; qty: number; price: number };
 type Order = {
@@ -18,24 +19,6 @@ type Order = {
   createdAt: string;
 };
 
-function beep() {
-  try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.frequency.value = 880;
-    gain.gain.setValueAtTime(0.15, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.4);
-  } catch {
-    // audio not available in this environment
-  }
-}
-
 export function PendingOrders({ soundAlert = true }: { soundAlert?: boolean }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -46,7 +29,7 @@ export function PendingOrders({ soundAlert = true }: { soundAlert?: boolean }) {
     const data = await res.json();
     const next: Order[] = data.orders ?? [];
     if (soundAlert && prevCount.current != null && next.length > prevCount.current) {
-      beep();
+      playAlertSound("soft");
     }
     prevCount.current = next.length;
     setOrders(next);

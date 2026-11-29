@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { MijozlarTabs } from "@/components/customers/MijozlarTabs";
 import type { CustomerRow } from "@/lib/types";
 
-export default async function MijozlarPage() {
+export default async function MijozlarPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
   const session = await getSession();
   if (!session) return null;
 
@@ -32,7 +33,7 @@ export default async function MijozlarPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <MijozlarTabs customers={rows} />
+      <MijozlarTabs customers={rows} initialTab={tab === "buyurtmalar" || tab === "yetkazish" ? tab : "mijozlar"} />
     </div>
   );
 }

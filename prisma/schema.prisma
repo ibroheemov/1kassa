@@ -57,6 +57,8 @@ model Store {
   showDebtInUsdOnly       Boolean  @default(false)
   enableMixedPayment      Boolean  @default(true)
   notifyNewOrders         Boolean  @default(true)
+  deliveryReminders       Boolean  @default(true)
+  deliveryReminderMinutes Int      @default(60)
   soundAlert              Boolean  @default(true)
   autoPrintReceipt        Boolean  @default(false)
   receiptFooter           String?
@@ -150,6 +152,9 @@ model OnlineOrder {
   courierId         String?
   courier           Employee?     @relation(fields: [courierId], references: [id])
   deliveryDate      DateTime?
+  // Telegram delivery-reminder progress: 0 none, 1 lead time, 2 fifteen minutes, 3 due/overdue.
+  reminderStage     Int           @default(0)
+  lastReminderAt    DateTime?
   createdAt         DateTime      @default(now())
 
   @@index([storeId, status])
