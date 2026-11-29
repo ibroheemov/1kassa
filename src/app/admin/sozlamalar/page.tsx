@@ -10,6 +10,7 @@ import {
   TelegramBotCard,
   DataExportCard,
   PasswordForm,
+  WipeStoreCard,
 } from "@/components/settings/SettingsForms";
 
 export default async function SozlamalarPage() {
@@ -46,6 +47,9 @@ export default async function SozlamalarPage() {
       <StoreInfoForm store={storeData} />
       <DataExportCard />
       <PasswordForm />
+      {session.role === "ADMIN" && (
+        <WipeStoreCard storeName={store.name} botReady={Boolean(store.telegramBotToken && store.telegramChatId)} />
+      )}
     </div>
   );
 }

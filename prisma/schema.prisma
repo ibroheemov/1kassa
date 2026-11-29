@@ -97,6 +97,7 @@ model Store {
   loyaltyProgram   LoyaltyProgram?
   layawayOrders    LayawayOrder[]
   debtEntries      DebtEntry[]
+  wipeRequests     StoreWipeRequest[]
 }
 
 // Per-chat state for the Telegram shopping bot. A bot webhook handles one
@@ -631,4 +632,19 @@ model DebtPayment {
   createdAt DateTime  @default(now())
 
   @@index([entryId])
+}
+
+// One-time confirmation for "wipe all store data": the code is sent to the store's
+// Telegram bot chat and only its hash is kept here.
+model StoreWipeRequest {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  userId    String
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([storeId, createdAt])
 }
