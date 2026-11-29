@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Filter, Printer, Search, Trash2, X, Flag } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Download, Filter, Printer, Search, Trash2, X, Flag } from "lucide-react";
 import { formatSom } from "@/lib/format";
 import { formatDraftNumber, isDraftExpired, type SaleDraftDto, type SaleDraftKindName, type SaleDraftLine } from "@/lib/saleDrafts";
+import { DatePicker } from "./DatePicker";
 import "./sale-drafts.css";
 
 const PAGE_SIZES = [5, 10, 20];
@@ -597,7 +598,8 @@ function PostponeDrawerBody({ onClose, onSubmit }: Omit<PostponeDrawerProps, "op
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !busy) {
+      // An open calendar closes first (it handles this Escape itself).
+      if (event.key === "Escape" && !busy && !document.querySelector(".dp-pop")) {
         event.stopPropagation();
         onClose();
       }
@@ -641,7 +643,7 @@ function PostponeDrawerBody({ onClose, onSubmit }: Omit<PostponeDrawerProps, "op
         </header>
 
         <form
-          className="sd-body"
+          className="sd-body nc-form"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -651,15 +653,7 @@ function PostponeDrawerBody({ onClose, onSubmit }: Omit<PostponeDrawerProps, "op
             <label className="label" htmlFor="sd-date">
               Qaytish sanasi
             </label>
-            <input
-              id="sd-date"
-              type="date"
-              className="control control-soft control-lg"
-              value={date}
-              min={addDaysYmd(0)}
-              onChange={(event) => setDate(event.target.value)}
-              required
-            />
+            <DatePicker id="sd-date" value={date} onChange={setDate} min={addDaysYmd(0)} />
             <div className="sd-chips">
               {chips.map((chip) => {
                 const value = addDaysYmd(chip.days);
@@ -683,7 +677,7 @@ function PostponeDrawerBody({ onClose, onSubmit }: Omit<PostponeDrawerProps, "op
             </label>
             <textarea
               id="sd-note"
-              className="control control-soft sd-note"
+              className="control control-soft sd-note nc-note"
               rows={4}
               maxLength={500}
               value={note}
@@ -692,8 +686,11 @@ function PostponeDrawerBody({ onClose, onSubmit }: Omit<PostponeDrawerProps, "op
             />
           </div>
 
-          <label className="sd-check">
+          <label className="check">
             <input type="checkbox" checked={print} onChange={(event) => setPrint(event.target.checked)} />
+            <span className="box">
+              <Check size={14} strokeWidth={3} aria-hidden="true" />
+            </span>
             <span>Kechiktirish haqida chek chop etish</span>
           </label>
 
@@ -702,7 +699,6 @@ function PostponeDrawerBody({ onClose, onSubmit }: Omit<PostponeDrawerProps, "op
           <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={!date || busy}>
             {busy ? "Saqlanmoqda…" : "Kechiktirish"}
           </button>
-          <p className="muted sd-hint">Sana tugagach, savdo “Muddati o‘tgan” deb belgilanadi, lekin ro‘yxatda qoladi.</p>
         </form>
       </aside>
     </div>

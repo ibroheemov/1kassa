@@ -1,0 +1,150 @@
+import type { Prisma } from "@prisma/client";
+import { prisma } from "./prisma";
+import { resolvePeriodRange } from "./stats";
+
+export type SalesStatusFilter = "all" | "active" | "canceled";
+export type SalesMethodFilter = "all" | "CASH" | "CARD" | "CREDIT" | "MIXED" | "CUSTOM";
+
+export type SalesQuery = {
+  period: string;
+  date?: string | null;
+  month?: string | null;
+  from?: string | null;
+  to?: string | null;
+  q?: string;
+  status?: SalesStatusFilter;
+  method?: SalesMethodFilter;
+  page?: number;
+  pageSize?: number;
+};
+
+export type SaleListRow = {
+  id: string;
+  createdAt: string;
+  customerName: string | null;
+  soldByName: string | null;
+  paymentMethod: string;
+  customAmounts: Record<string, number> | null;
+  total: number;
+  discountAmount: number;
+  /** Only filled in for users who may see profit (not employees). */
+  profit: number | null;
+  canceled: boolean;
+  items: { name: string; qty: number; price: number }[];
+};
+
+export type SalesListResult = {
+  rows: SaleListRow[];
+  page: number;
+  pageSize: number;
+  totalRows: number;
+  summary: {
+    totalSales: number;
+    totalProfit: number | null;
+    receipts: number;
+    itemsSold: number;
+    discountTotal: number;
+    canceledCount: number;
+    payments: { cash: number; card: number; credit: number };
+  };
+};
+
+const METHODS: SalesMethodFilter[] = ["CASH", "CARD", "CREDIT", "MIXED", "CUSTOM"];
+
+export function parseSalesQuery(params: URLSearchParams): SalesQuery {
+  const status = params.get("status");
+  const method = params.get("method");
+  return {
+    period: params.get("period") ?? "today",
+    date: params.get("date"),
+    month: params.get("month"),
+    from: params.get("from"),
+    to: params.get("to"),
+    q: params.get("q") ?? "",
+    status: status === "active" || status === "canceled" ? status : "all",
+    method: METHODS.includes(method as SalesMethodFilter) ? (method as SalesMethodFilter) : "all",
+    page: Math.max(1, Number(params.get("page")) || 1),
+    pageSize: Math.min(100, Math.max(5, Number(params.get("pageSize")) || 20)),
+  };
+}
+
+export async function getSalesList(storeId: string, query: SalesQuery, canSeeProfit: boolean): Promise<SalesListResult> {
+  const { start, end } = resolvePeriodRange(query.period, {
+    date: query.date,
+    month: query.month,
+    from: query.from,
+    to: query.to,
+  });
+  const page = query.page ?? 1;
+  const pageSize = query.pageSize ?? 20;
+  const q = (query.q ?? "").trim().replace(/^#/, "");
+
+  const base: Prisma.SaleWhereInput = { storeId, createdAt: { gte: start, lte: end } };
+  if (query.method && query.method !== "all") base.paymentMethod = query.method;
+  if (q) {
+    base.OR = [
+      { customer: { name: { contains: q, mode: "insensitive" } } },
+      { customer: { phone: { contains: q } } },
+      { soldBy: { name: { contains: q, mode: "insensitive" } } },
+      { items: { some: { name: { contains: q, mode: "insensitive" } } } },
+      { id: { endsWith: q.toLowerCase() } },
+    ];
+  }
+
+  const listWhere: Prisma.SaleWhereInput = { ...base };
+  if (query.status === "active") listWhere.canceled = false;
+  if (query.status === "canceled") listWhere.canceled = true;
+
+  // KPI figures never count canceled receipts, whatever the list shows.
+  const activeWhere: Prisma.SaleWhereInput = { ...base, canceled: false };
+
+  const [rows, totalRows, aggregate, itemAggregate, canceledCount] = await Promise.all([
+    prisma.sale.findMany({
+      where: listWhere,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      include: { items: true, customer: { select: { name: true } }, soldBy: { select: { name: true } } },
+    }),
+    prisma.sale.count({ where: listWhere }),
+    prisma.sale.aggregate({
+      where: activeWhere,
+      _sum: { total: true, profit: true, discountAmount: true, cashAmount: true, cardAmount: true, creditAmount: true },
+      _count: { _all: true },
+    }),
+    prisma.saleItem.aggregate({ where: { sale: activeWhere }, _sum: { qty: true } }),
+    prisma.sale.count({ where: { ...base, canceled: true } }),
+  ]);
+
+  return {
+    rows: rows.map((sale) => ({
+      id: sale.id,
+      createdAt: sale.createdAt.toISOString(),
+      customerName: sale.customer?.name ?? null,
+      soldByName: sale.soldBy?.name ?? null,
+      paymentMethod: sale.paymentMethod,
+      customAmounts: (sale.customAmounts as Record<string, number> | null) ?? null,
+      total: sale.total,
+      discountAmount: sale.discountAmount,
+      profit: canSeeProfit ? sale.profit : null,
+      canceled: sale.canceled,
+      items: sale.items.map((item) => ({ name: item.name, qty: item.qty, price: item.price })),
+    })),
+    page,
+    pageSize,
+    totalRows,
+    summary: {
+      totalSales: aggregate._sum.total ?? 0,
+      totalProfit: canSeeProfit ? aggregate._sum.profit ?? 0 : null,
+      receipts: aggregate._count._all,
+      itemsSold: itemAggregate._sum.qty ?? 0,
+      discountTotal: aggregate._sum.discountAmount ?? 0,
+      canceledCount,
+      payments: {
+        cash: aggregate._sum.cashAmount ?? 0,
+        card: aggregate._sum.cardAmount ?? 0,
+        credit: aggregate._sum.creditAmount ?? 0,
+      },
+    },
+  };
+}

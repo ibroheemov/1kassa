@@ -22,6 +22,7 @@ import {
   UserRound,
   Users,
   UsersRound,
+  Receipt,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -38,6 +39,7 @@ const MIJOZLAR = "/admin/yangi-dizayn/mijozlar";
 // `migrated` entries exist in the New design; the others still open the Old design page.
 const navEntries: NavEntry[] = [
   { href: "/admin/yangi-dizayn", label: "Kassa", icon: ShoppingCart, migrated: true },
+  { href: "/admin/yangi-dizayn/sotuvlar", label: "Sotuvlar", icon: Receipt, migrated: true },
   { href: "/admin/yangi-dizayn/ombor", label: "Ombor", icon: Package, migrated: true },
   {
     href: MIJOZLAR,
@@ -220,7 +222,7 @@ export function RefineShell({
           <div className="sb-foot">
             <div className="sb-card hide-c">
               <b>Bosqichma-bosqich o‘tish</b>
-              Kassa, Ombor, Mijozlar, Kategoriyalar va Qarz daftari yangi dizaynda. Qolgan bo‘limlar tayyor bo‘lguncha eski dizaynda ochiladi.
+              Kassa, Sotuvlar, Ombor, Mijozlar, Kategoriyalar va Qarz daftari yangi dizaynda. Qolgan bo‘limlar tayyor bo‘lguncha eski dizaynda ochiladi.
               <Link href="/admin" className="rf-old-link">
                 Eski dizaynga o‘tish
                 <ChevronRight className="ic" size={14} />

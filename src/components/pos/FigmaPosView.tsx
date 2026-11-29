@@ -4,13 +4,16 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Customer } from "@prisma/client";
-import { Banknote, CalendarDays, Check, ChevronDown, Clock, Command, CreditCard, MapPin, Minus, Pause, Plus, ScanBarcode, Search, Tag, Trash2, Wallet, X } from "lucide-react";
+import { Banknote, CalendarDays, Check, ChevronDown, Clock, Command, CreditCard, MapPin, Minus, Pause, Plus, ScanLine, Search, Tag, Trash2, Wallet, X } from "lucide-react";
 import { printDraftSlip, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
 import { formatDraftNumber, type SaleDraftDto } from "@/lib/saleDrafts";
 import type { CartLine, PaymentMethod, PriceAdjustment, ProductWithCategory } from "./PosView";
 import { KassaMark, KassaWordmark } from "../refine/KassaMark";
 import "../refine/refine-tokens.css";
 import { PostponeDrawer, SaleDraftsDrawer } from "./SaleDraftsDrawers";
+import { NewCustomerDrawer } from "./NewCustomerDrawer";
+import { SaleSuccessDialog } from "./SaleSuccessDialog";
+import { isValidUzPhone } from "@/lib/phone";
 import "./FigmaPosView.css";
 
 const iconFiles = [
@@ -98,6 +101,10 @@ type FigmaPosViewProps = {
   mixedCash: number;
   mixedCard: number;
   mixedCredit: number;
+  /** Amount entered above the total (cash change due), 0 when none. */
+  overpaid: number;
+  /** Entered payment amounts do not add up to something that can be paid. */
+  paymentMismatch: boolean;
   mixedCustomAmounts: Record<string, number>;
   setMixedCash: (value: number) => void;
   setMixedCard: (value: number) => void;
@@ -222,6 +229,8 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   const [paymentLineMethods, setPaymentLineMethods] = useState(["Naqd"]);
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [postponeOpen, setPostponeOpen] = useState(false);
+  const [newCustomerOpen, setNewCustomerOpen] = useState(false);
+  const [successOpen, setSuccessOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
 
@@ -248,6 +257,37 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     else openDrafts();
   }, [props.cart.length, openDrafts]);
 
+  // A completed payment opens the success dialog with its receipt.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (props.lastSale) setSuccessOpen(true);
+  }, [props.lastSale]);
+
+  // "Yangi mijoz" opens the right-hand drawer; a name already typed in the search box is carried over.
+  const openNewCustomer = useCallback(() => {
+    if (props.customerMode !== "new" && !props.newCustomerName.trim() && props.customerSearch.trim()) {
+      props.setNewCustomerName(props.customerSearch.trim());
+    }
+    props.setCustomerMode("new");
+    props.setCustomerDropdownOpen(false);
+    setNewCustomerOpen(true);
+  }, [props]);
+
+  const cancelNewCustomer = useCallback(() => {
+    props.setNewCustomerName("");
+    props.setNewCustomerPhone("");
+    props.setNewCustomerAddress("");
+    props.setNewCustomerNote("");
+    props.setCustomerMode("existing");
+    setNewCustomerOpen(false);
+  }, [props]);
+
+  // Closing the drawer without a name and a full phone number means there is no new client, so go back to picking an existing one.
+  const closeNewCustomer = useCallback(() => {
+    setNewCustomerOpen(false);
+    if (!props.newCustomerName.trim() || !isValidUzPhone(props.newCustomerPhone)) props.setCustomerMode("existing");
+  }, [props]);
+
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
       const target = event.target;
@@ -261,12 +301,15 @@ export function FigmaPosView(props: FigmaPosViewProps) {
         event.preventDefault();
         searchRef.current?.focus();
       } else if (event.key === "/" && !isEditing && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        // Same as F2, matching the hint in the empty cart.
+        // The "/" key is the advertised search shortcut (F2 keeps working too).
         event.preventDefault();
         searchRef.current?.focus();
-      } else if (event.key === "F3") {
+      } else if (event.key === "F3" || ((event.key === "m" || event.key === "M") && !isEditing && !event.ctrlKey && !event.metaKey && !event.altKey)) {
+        // "M" (and F3) jump to the client field; with a new client pending there is no field, so it reopens the drawer.
+        if (draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen) return;
         event.preventDefault();
-        customerRef.current?.focus();
+        if (props.customerMode === "new") setNewCustomerOpen(true);
+        else customerRef.current?.focus();
       } else if (event.key === "F4") {
         event.preventDefault();
         setDiscountOpen(true);
@@ -304,7 +347,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
 
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [props, openDrafts, openPostpone, router, selectedRow]);
+  }, [props, openDrafts, openPostpone, router, selectedRow, draftsOpen, postponeOpen, newCustomerOpen, clearConfirmOpen, successOpen]);
 
   function paymentAmount(method: string) {
     if (props.method !== "MIXED" || props.standaloneCustomMethod) {
@@ -420,7 +463,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   const paymentOptions = [
     { label: "Naqd", Icon: Banknote },
     { label: "Karta", Icon: CreditCard },
-    { label: "Qarz", Icon: Wallet },
     ...props.customPaymentMethods.map((label) => ({ label, Icon: Wallet })),
   ];
   const visiblePaymentMethods = !props.paymentChosen
@@ -491,10 +533,10 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                         props.onSearchSubmit(props.query.trim());
                       }
                     }}
-                    placeholder="Shtrix-kodni skanerlang yoki nom / artikul kiriting"
+                    placeholder="Shtrix-kod yoki nom kiriting"
                     aria-label="Mahsulot qidirish"
                   />
-                  <Shortcut>F2</Shortcut>
+                  <Shortcut>/</Shortcut>
                 </label>
                 {props.query && (
                   <div className="figma-search-results">
@@ -542,7 +584,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 onClick={() => props.setScannerOpen(true)}
                 aria-label="Kamera bilan skanerlash"
               >
-                <ScanBarcode size={24} strokeWidth={1.6} />
+                <ScanLine size={24} strokeWidth={1.6} />
                 <span className="figma-toolbar-tooltip">Skaner</span>
               </button>
               <button
@@ -653,8 +695,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                         <KassaWordmark size={48} />
                       </span>
                     </div>
-                    <h2>Savatcha hozircha bo‘sh</h2>
-                    <p>Tovarlarni qidirish uchun “/” tugmasini bosing yoki tovarlarni skanerlang</p>
+                    <p>Tovarlarni qidirish uchun <Shortcut>/</Shortcut> tugmasini bosing yoki tovarlarni skanerlang</p>
                   </div>
                 ) : (
                 <>
@@ -825,7 +866,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               <span><Shortcut>↑</Shortcut><Shortcut>↓</Shortcut> tanlash</span>
               <span><Shortcut>←</Shortcut><Shortcut>→</Shortcut> miqdor</span>
               <span><Shortcut>Del</Shortcut> o&apos;chirish</span>
-              <span><Shortcut>F2</Shortcut> qidirish</span>
+              <span><Shortcut>/</Shortcut> qidirish</span>
               <span><Shortcut>F4</Shortcut> chegirma</span>
               <span><Shortcut>F9</Shortcut> kechiktirish</span>
             </div>
@@ -835,12 +876,12 @@ export function FigmaPosView(props: FigmaPosViewProps) {
             <div className="figma-checkout-body">
               <section className="figma-checkout-section figma-customer-section">
                 <SectionHeading
-                  shortcut="F3"
+                  shortcut="M"
                   action={
                     <button
                       type="button"
                       className="figma-text-action"
-                      onClick={() => props.setCustomerMode("new")}
+                      onClick={openNewCustomer}
                     >
                       <FigmaIcon index={27} size={16} />
                       Yangi mijoz
@@ -912,10 +953,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                               type="button"
                               className="menu-item-link"
                               onMouseDown={(event) => event.preventDefault()}
-                              onClick={() => {
-                                props.setCustomerDropdownOpen(false);
-                                props.setCustomerMode("new");
-                              }}
+                              onClick={openNewCustomer}
                             >
                               yangi mijoz qo‘shish
                             </button>
@@ -925,43 +963,28 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                     )}
                   </div>
                 ) : (
-                  <div className="figma-new-customer-fields">
-                    <label className="control control-soft">
-                      <input
-                        value={props.newCustomerName}
-                        onChange={(event) => props.setNewCustomerName(event.target.value)}
-                        placeholder="Ism familiya"
-                        aria-label="Yangi mijoz ismi"
-                      />
-                    </label>
-                    <label className="control control-soft">
-                      <input
-                        value={props.newCustomerPhone}
-                        onChange={(event) => props.setNewCustomerPhone(event.target.value)}
-                        placeholder="Telefon raqami (ixtiyoriy)"
-                        aria-label="Yangi mijoz telefoni"
-                      />
-                    </label>
-                    <label className="control control-soft">
-                      <input
-                        value={props.newCustomerAddress}
-                        onChange={(event) => props.setNewCustomerAddress(event.target.value)}
-                        placeholder="MFY (Manzil)"
-                        aria-label="Yangi mijoz manzili"
-                      />
-                    </label>
-                    <label className="control control-soft">
-                      <input
-                        value={props.newCustomerNote}
-                        onChange={(event) => props.setNewCustomerNote(event.target.value)}
-                        placeholder="Izoh (ixtiyoriy)"
-                        aria-label="Yangi mijoz izohi"
-                      />
-                    </label>
-                    <div className="figma-customer-mode-actions">
-                      <button type="button" onClick={() => props.setCustomerMode("existing")}>Bekor qilish</button>
-                      <span>Yangi mijoz sotuv bilan saqlanadi</span>
+                  <div className="figma-new-customer-card">
+                    <span className="av av-sm av-1" aria-hidden="true">
+                      {customerInitials(props.newCustomerName || "?")}
+                    </span>
+                    <div className="figma-new-customer-info">
+                      <strong className="rf-ellipsis">{props.newCustomerName || "Ism kiritilmagan"}</strong>
+                      <span className="rf-ellipsis">
+                        {[props.newCustomerPhone, props.newCustomerAddress].filter(Boolean).join(" · ") ||
+                          "Yangi mijoz sotuv bilan saqlanadi"}
+                      </span>
                     </div>
+                    <button type="button" className="figma-text-action" onClick={() => setNewCustomerOpen(true)}>
+                      Tahrirlash
+                    </button>
+                    <button
+                      type="button"
+                      className="figma-customer-clear"
+                      onClick={cancelNewCustomer}
+                      aria-label="Yangi mijozni bekor qilish"
+                    >
+                      <X size={14} />
+                    </button>
                   </div>
                 )}
               </section>
@@ -990,7 +1013,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   })}
                 </div>
                 <div className="figma-payment-lines">
-                  {Array.from({ length: Math.max(4, visiblePaymentMethods.length) }, (_, index) => {
+                  {Array.from({ length: Math.max(paymentOptions.length, visiblePaymentMethods.length) }, (_, index) => {
                     const method = visiblePaymentMethods[index];
                     return method ? (
                       <div className="figma-payment-line" key={method}>
@@ -1056,7 +1079,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                     onClick={() => setDiscountOpen((open) => !open)}
                   >
                     <h2>Chegirma</h2>
-                    <Shortcut>F4</Shortcut>
                     {!discountOpen && props.discountAmount > 0 && (
                       <span className="figma-discount-chip">
                         − {props.discountUnit === "percent"
@@ -1266,18 +1288,17 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 <span>Jami</span>
                 <strong>{formatFigmaAmount(props.total)} <small>UZS</small></strong>
               </div>
-              {props.error && <p className="figma-checkout-error" role="alert">{props.error}</p>}
-              {feedback && <p className="figma-checkout-feedback" role="status">{feedback}</p>}
-              {props.success && (
-                <div className="figma-checkout-success">
-                  <span>Sotuv muvaffaqiyatli saqlandi</span>
-                  {props.receipt && props.lastSale && !props.receipt.autoPrint && (
-                    <button type="button" onClick={() => props.setReceiptPreviewOpen(true)}>
-                      Chek chiqarish
-                    </button>
-                  )}
+              {props.overpaid > 0 && (
+                <div className="figma-summary-row is-change">
+                  <span>Qaytim</span>
+                  <strong>{formatFigmaAmount(props.overpaid)} UZS</strong>
                 </div>
               )}
+              {props.overpaid > props.mixedCash && (
+                <p className="figma-checkout-error" role="alert">Qaytim faqat naqd to‘lovdan beriladi</p>
+              )}
+              {props.error && <p className="figma-checkout-error" role="alert">{props.error}</p>}
+              {feedback && <p className="figma-checkout-feedback" role="status">{feedback}</p>}
               <button
                 type="button"
                 className="figma-pay-button"
@@ -1288,9 +1309,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   props.cart.length === 0 ||
                   props.total <= 0 ||
                   props.customerInfoMissing ||
-                  (props.method === "MIXED" && !props.standaloneCustomMethod &&
-                    props.mixedCash + props.mixedCard + props.mixedCredit +
-                      Object.values(props.mixedCustomAmounts).reduce((sum, amount) => sum + amount, 0) !== props.total) ||
+                  props.paymentMismatch ||
                   (props.hasDeferredSelection && !props.settlementDate)
                 }
               >
@@ -1326,6 +1345,28 @@ export function FigmaPosView(props: FigmaPosViewProps) {
         onDelete={props.deleteDraft}
         onPrint={printDraft}
       />
+      <NewCustomerDrawer
+        open={newCustomerOpen}
+        onClose={closeNewCustomer}
+        onCancel={cancelNewCustomer}
+        name={props.newCustomerName}
+        phone={props.newCustomerPhone}
+        address={props.newCustomerAddress}
+        note={props.newCustomerNote}
+        setName={props.setNewCustomerName}
+        setPhone={props.setNewCustomerPhone}
+        setAddress={props.setNewCustomerAddress}
+        setNote={props.setNewCustomerNote}
+      />
+      {props.receipt && (
+        <SaleSuccessDialog
+          open={successOpen}
+          onClose={() => setSuccessOpen(false)}
+          sale={props.lastSale}
+          settings={props.receipt}
+          autoPrint={props.receipt.autoPrint}
+        />
+      )}
       <PostponeDrawer open={postponeOpen} onClose={() => setPostponeOpen(false)} onSubmit={submitPostpone} />
     </div>
   );

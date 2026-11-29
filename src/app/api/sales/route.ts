@@ -2,6 +2,16 @@ import { syncUsdPrices } from "@/lib/usdRate";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { getSalesList, parseSalesQuery } from "@/lib/salesList";
+
+export async function GET(req: NextRequest) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+
+  const query = parseSalesQuery(new URL(req.url).searchParams);
+  const result = await getSalesList(session.storeId, query, session.role !== "EMPLOYEE");
+  return NextResponse.json(result);
+}
 
 type CartItem = { productId: string; qty: number; unitPrice?: number };
 

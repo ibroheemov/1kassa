@@ -30,7 +30,7 @@ import { MixedPaymentModal } from "./MixedPaymentModal";
 import { FigmaPosView } from "./FigmaPosView";
 import { useSaleDrafts } from "./useSaleDrafts";
 import type { SaleDraftDto } from "@/lib/saleDrafts";
-import { printReceipt, type ReceiptSettings, type ReceiptSale } from "@/lib/receipt";
+import { printReceipt, receiptNumber, type ReceiptSettings, type ReceiptSale } from "@/lib/receipt";
 
 export type ProductWithCategory = Product & { category: Category | null };
 
@@ -274,6 +274,14 @@ export function PosView({
     [mixedCustomAmounts]
   );
   const mixedEntered = mixedCash + mixedCard + mixedCredit + mixedCustomTotal;
+  // New design: paying more than the total is allowed when the extra is handed back as cash change ("Qaytim").
+  const overpaid =
+    design === "figma" && method === "MIXED" && !standaloneCustomMethod && total > 0
+      ? Math.max(0, mixedEntered - total)
+      : 0;
+  const changeCovered = overpaid > 0 && overpaid <= mixedCash;
+  const paymentMismatch =
+    method === "MIXED" && !standaloneCustomMethod && mixedEntered !== total && !changeCovered;
 
   const hasDeferredSelection = standaloneCustomMethod
     ? standaloneCustomMethod in deferredPaymentMethods
@@ -286,8 +294,19 @@ export function PosView({
     () => customers.find((c) => c.id === customerId) ?? null,
     [customers, customerId]
   );
-  const customerInfoMissing =
-    customerMode === "existing" ? !customerId : !newCustomerName.trim();
+  // Old design: a client is always required. New design: optional, except where the sale needs one
+  // (Qarz/nasiya is tied to a client's debt, and a delivery order is created from the client's details).
+  const hasCreditPart = !standaloneCustomMethod && (method === "CREDIT" || (method === "MIXED" && mixedCredit > 0));
+  const customerRequiredReason: string | null =
+    design !== "figma"
+      ? "Mijozni tanlang"
+      : hasCreditPart
+        ? "Nasiya (qarz) uchun mijozni tanlang"
+        : needsDelivery
+          ? "Yetkazib berish uchun mijozni tanlang"
+          : null;
+  const customerChosen = customerMode === "existing" ? !!customerId : !!newCustomerName.trim();
+  const customerInfoMissing = customerRequiredReason !== null && !customerChosen;
   const filteredCustomers = useMemo(() => {
     const q = customerSearch.trim().toLowerCase();
     if (!q) return customers.slice(0, 8);
@@ -364,8 +383,8 @@ export function PosView({
       setError("Savatcha bo'sh");
       return;
     }
-    if (customerMode === "existing" && !customerId) {
-      setError("Mijozni tanlang");
+    if (customerMode === "existing" && !customerId && customerRequiredReason) {
+      setError(customerRequiredReason);
       return;
     }
     if (customerMode === "new" && !newCustomerName.trim()) {
@@ -403,8 +422,8 @@ export function PosView({
       resolvedCustomerId = customerData.customer.id;
     }
 
-    if (method === "MIXED" && !standaloneCustomMethod && mixedEntered !== total) {
-      setError("Aralash to'lov summalari jami summaga teng bo'lishi kerak");
+    if (paymentMismatch) {
+      setError(overpaid > mixedCash ? "Qaytim faqat naqd to'lovdan beriladi" : "Aralash to'lov summalari jami summaga teng bo'lishi kerak");
       return;
     }
     if (hasDeferredSelection && !settlementDate) {
@@ -412,7 +431,7 @@ export function PosView({
       return;
     }
 
-    const cashAmount = standaloneCustomMethod ? 0 : method === "CASH" ? total : method === "MIXED" ? mixedCash : 0;
+    const cashAmount = standaloneCustomMethod ? 0 : method === "CASH" ? total : method === "MIXED" ? mixedCash - (changeCovered ? overpaid : 0) : 0;
     const cardAmount = standaloneCustomMethod ? 0 : method === "CARD" ? total : method === "MIXED" ? mixedCard : 0;
     const creditAmount =
       standaloneCustomMethod ? 0 : method === "CREDIT" ? total : method === "MIXED" ? mixedCredit : 0;
@@ -461,9 +480,13 @@ export function PosView({
       method: standaloneCustomMethod ?? method,
       customerName: customerMode === "new" ? newCustomerName.trim() || null : selectedCustomer?.name ?? null,
       createdAt: new Date(),
+      number: typeof data.saleId === "string" ? receiptNumber(data.saleId) : undefined,
+      soldByName: employees?.find((e) => e.id === employeeId)?.name ?? currentUserName ?? null,
+      cashierName: currentUserName ?? null,
     };
     setLastSale(completedSale);
-    if (receipt?.autoPrint) void printReceipt(completedSale, receipt);
+    // New design prints from its own success dialog (see SaleSuccessDialog).
+    if (receipt?.autoPrint && design !== "figma") void printReceipt(completedSale, receipt);
 
     resetSale();
     setSuccess(true);
@@ -571,6 +594,8 @@ export function PosView({
           mixedCash={mixedCash}
           mixedCard={mixedCard}
           mixedCredit={mixedCredit}
+          overpaid={overpaid}
+          paymentMismatch={paymentMismatch}
           mixedCustomAmounts={mixedCustomAmounts}
           setMixedCash={setMixedCash}
           setMixedCard={setMixedCard}
@@ -1208,7 +1233,7 @@ export function PosView({
             submitting ||
             cart.length === 0 ||
             customerInfoMissing ||
-            (method === "MIXED" && !standaloneCustomMethod && mixedEntered !== total) ||
+            paymentMismatch ||
             (hasDeferredSelection && !settlementDate)
           }
           onClick={checkout}
