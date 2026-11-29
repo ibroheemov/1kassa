@@ -148,3 +148,64 @@ export async function printReceipt(sale: ReceiptSale, settings: ReceiptSettings)
   `);
   win.document.close();
 }
+
+export type DraftSlip = {
+  /** "Qoralama" or "Kechiktirish" */
+  title: string;
+  number: string;
+  items: { name: string; qty: number; price: number }[];
+  total: number;
+  customerName: string | null;
+  note: string | null;
+  createdAt: Date | string;
+  /** Postponed sales only. */
+  expiresAt: string | null;
+};
+
+/** Printable slip for a draft or postponed sale (not a sales receipt: nothing was paid). */
+export function printDraftSlip(slip: DraftSlip, settings: Pick<ReceiptSettings, "storeName" | "phone">) {
+  const win = window.open("", "_blank", "width=380,height=600");
+  if (!win) return;
+  const rows = slip.items
+    .map(
+      (i) => `<div class="row"><span>${escapeHtml(i.name)} × ${i.qty}</span><span>${formatSom(i.price * i.qty)}</span></div>`
+    )
+    .join("");
+  win.document.write(`
+    <!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>${escapeHtml(slip.title)}</title>
+        <style>
+          body { font-family: monospace; width: 280px; margin: 0 auto; padding: 16px; color: #111; }
+          h1 { font-size: 16px; margin: 0 0 2px; text-align: center; }
+          p { margin: 2px 0; font-size: 11px; }
+          .center { text-align: center; }
+          .divider { border-top: 1px dashed #999; margin: 8px 0; }
+          .row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; margin: 2px 0; }
+          .row span:first-child { flex: 1; min-width: 0; }
+          .row span:last-child { flex: none; white-space: nowrap; }
+          .total { margin-top: 6px; font-weight: bold; font-size: 14px; }
+        </style>
+      </head>
+      <body>
+        <h1>${escapeHtml(settings.storeName)}</h1>
+        ${settings.phone ? `<p class="center">${escapeHtml(settings.phone)}</p>` : ""}
+        <div class="divider"></div>
+        <p><b>${escapeHtml(slip.title)} #${escapeHtml(slip.number)}</b></p>
+        <p>${formatDateTime(slip.createdAt)}</p>
+        ${slip.expiresAt ? `<p>Muddati: ${formatDateTime(slip.expiresAt)} gacha</p>` : ""}
+        ${slip.customerName ? `<p>Mijoz: ${escapeHtml(slip.customerName)}</p>` : ""}
+        <div class="divider"></div>
+        ${rows}
+        <div class="row total"><span>JAMI</span><span>${formatSom(slip.total)}</span></div>
+        ${slip.note ? `<div class="divider"></div><p>Eslatma: ${escapeHtml(slip.note)}</p>` : ""}
+        <div class="divider"></div>
+        <p class="center">To&apos;lov qilinmagan</p>
+        <script>window.onload = () => { window.print(); };</script>
+      </body>
+    </html>
+  `);
+  win.document.close();
+}

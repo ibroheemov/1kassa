@@ -97,6 +97,7 @@ model Store {
   loyaltyProgram   LoyaltyProgram?
   layawayOrders    LayawayOrder[]
   debtEntries      DebtEntry[]
+  saleDrafts       SaleDraft[]
 }
 
 // Per-chat state for the Telegram shopping bot. A bot webhook handles one
@@ -631,4 +632,38 @@ model DebtPayment {
   createdAt DateTime  @default(now())
 
   @@index([entryId])
+}
+
+// New design -> Kassa -> "Qoralamalar / Kechiktirilganlar". The cashier's active cart is autosaved as a DRAFT
+// (so closing the page by mistake loses nothing); "Kechiktirish" turns it into a POSTPONED sale with an expiry.
+enum SaleDraftKind {
+  DRAFT
+  POSTPONED
+}
+
+model SaleDraft {
+  id            String        @id @default(cuid())
+  // Shown as the sale number (#000123).
+  number        Int           @default(autoincrement())
+  storeId       String
+  store         Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  kind          SaleDraftKind @default(DRAFT)
+  // [{ productId, qty, adjustment }]; product data is joined live when the draft is read.
+  items         Json
+  itemCount     Int           @default(0)
+  total         Int           @default(0)
+  discountValue Int           @default(0)
+  discountUnit  String        @default("percent")
+  customerId    String?
+  // Seller picked in the cart header ("Sotuvchi").
+  employeeId    String?
+  note          String?
+  expiresAt     DateTime?
+  postponedAt   DateTime?
+  createdById   String
+  createdByName String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([storeId, kind, updatedAt])
 }
