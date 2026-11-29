@@ -56,9 +56,10 @@ export async function GET(req: NextRequest) {
     },
   });
 
-  // Salary already paid out inside the selected period.
+  // Salary and bonuses already paid out inside the selected period. Bonuses are extra pay on top of the
+  // earned salary, so they never reduce "remaining".
   const paidAgg = await prisma.salaryPayment.groupBy({
-    by: ["employeeId"],
+    by: ["employeeId", "kind"],
     where: {
       storeId: session.storeId,
       employeeId: { in: employees.map((e) => e.id) },
@@ -66,7 +67,11 @@ export async function GET(req: NextRequest) {
     },
     _sum: { amount: true },
   });
-  const paidMap = new Map(paidAgg.map((a) => [a.employeeId, a._sum.amount ?? 0]));
+  const paidMap = new Map<string, number>();
+  const bonusMap = new Map<string, number>();
+  for (const a of paidAgg) {
+    (a.kind === "BONUS" ? bonusMap : paidMap).set(a.employeeId, a._sum.amount ?? 0);
+  }
 
   const rows = employees.map((e) => {
     const rangeStart = startOfDay(e.createdAt) > periodStart ? startOfDay(e.createdAt) : periodStart;
@@ -117,6 +122,7 @@ export async function GET(req: NextRequest) {
       pay,
       paid,
       remaining: Math.max(0, pay - paid),
+      bonus: bonusMap.get(e.id) ?? 0,
       ...(totalHours != null ? { totalHours: Math.round(totalHours * 100) / 100 } : {}),
     };
   });
@@ -127,6 +133,7 @@ export async function GET(req: NextRequest) {
     totalPartialDeduction: rows.reduce((sum, r) => sum + r.partialDeduction, 0),
     totalPay: rows.reduce((sum, r) => sum + r.pay, 0),
     totalPaid: rows.reduce((sum, r) => sum + r.paid, 0),
+    totalBonus: rows.reduce((sum, r) => sum + r.bonus, 0),
   };
 
   return NextResponse.json({ rows, totals });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Users, UserX, Wallet, Banknote, CheckCircle2 } from "lucide-react";
+import { Loader2, Users, UserX, Wallet, Banknote, CheckCircle2, Gift } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { Badge } from "@/components/ui/Badge";
@@ -27,15 +27,20 @@ type Row = {
   pay: number;
   paid: number;
   remaining: number;
+  bonus: number;
 };
+
+type PayKind = "SALARY" | "BONUS";
+type Totals = { employeeCount: number; totalAbsentDays: number; totalPay: number; totalPaid: number; totalBonus: number };
+const EMPTY_TOTALS: Totals = { employeeCount: 0, totalAbsentDays: 0, totalPay: 0, totalPaid: 0, totalBonus: 0 };
 
 export function OylikTab({ employees }: { employees: { id: string; name: string }[] }) {
   const [period, setPeriod] = useState<Period>("month");
   const [employeeId, setEmployeeId] = useState("all");
   const [rows, setRows] = useState<Row[]>([]);
-  const [totals, setTotals] = useState({ employeeCount: 0, totalAbsentDays: 0, totalPay: 0, totalPaid: 0 });
+  const [totals, setTotals] = useState<Totals>(EMPTY_TOTALS);
   const [loading, setLoading] = useState(true);
-  const [payTarget, setPayTarget] = useState<Row | null>(null);
+  const [payTarget, setPayTarget] = useState<{ row: Row; kind: PayKind } | null>(null);
 
   async function load() {
     setLoading(true);
@@ -44,7 +49,7 @@ export function OylikTab({ employees }: { employees: { id: string; name: string 
     const res = await fetch(`/api/payroll?${params.toString()}`);
     const data = await res.json();
     setRows(data.rows ?? []);
-    setTotals(data.totals ?? { employeeCount: 0, totalAbsentDays: 0, totalPay: 0, totalPaid: 0 });
+    setTotals(data.totals ?? EMPTY_TOTALS);
     setLoading(false);
   }
 
@@ -55,11 +60,12 @@ export function OylikTab({ employees }: { employees: { id: string; name: string 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Xodimlar" value={String(totals.employeeCount)} icon={Users} />
         <StatCard label="Jami kelmagan kunlar" value={String(totals.totalAbsentDays)} icon={UserX} />
         <StatCard label="Jami oylik (so'm)" value={formatSom(totals.totalPay)} icon={Wallet} />
         <StatCard label="To'langan" value={formatSom(totals.totalPaid)} icon={CheckCircle2} />
+        <StatCard label="Mukofotlar" value={formatSom(totals.totalBonus)} icon={Gift} />
       </div>
 
       <Card className="p-4">
@@ -104,7 +110,7 @@ export function OylikTab({ employees }: { employees: { id: string; name: string 
           ) : rows.length === 0 ? (
             <p className="py-16 text-center text-sm text-muted">Ma&apos;lumot topilmadi</p>
           ) : (
-            <table className="w-full min-w-[640px] border-collapse text-sm">
+            <table className="w-full min-w-[760px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs uppercase text-muted">
                   <th className="py-2 pr-3 font-medium">Xodim</th>
@@ -113,6 +119,7 @@ export function OylikTab({ employees }: { employees: { id: string; name: string 
                   <th className="py-2 pr-3 font-medium">Kech/erta ketgan</th>
                   <th className="py-2 pr-3 font-medium">Oylik</th>
                   <th className="py-2 pr-3 font-medium">To&apos;langan</th>
+                  <th className="py-2 pr-3 font-medium">Mukofot</th>
                   <th className="py-2 pl-3 text-right font-medium" />
                 </tr>
               </thead>
@@ -154,14 +161,22 @@ export function OylikTab({ employees }: { employees: { id: string; name: string 
                         <span className="text-muted">—</span>
                       )}
                     </td>
+                    <td className="py-2.5 pr-3">
+                      {r.bonus > 0 ? <span className="font-medium text-accent">+{formatSom(r.bonus)}</span> : <span className="text-muted">—</span>}
+                    </td>
                     <td className="py-2.5 pl-3 text-right">
-                      <Button
-                        size="sm"
-                        variant={r.remaining > 0 ? "primary" : "secondary"}
-                        onClick={() => setPayTarget(r)}
-                      >
-                        <Banknote size={14} /> To&apos;lash
-                      </Button>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant={r.remaining > 0 ? "primary" : "secondary"}
+                          onClick={() => setPayTarget({ row: r, kind: "SALARY" })}
+                        >
+                          <Banknote size={14} /> To&apos;lash
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => setPayTarget({ row: r, kind: "BONUS" })}>
+                          <Gift size={14} /> Mukofot
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -172,7 +187,8 @@ export function OylikTab({ employees }: { employees: { id: string; name: string 
       </Card>
 
       <PaySalaryModal
-        row={payTarget}
+        row={payTarget?.row ?? null}
+        kind={payTarget?.kind ?? "SALARY"}
         onClose={() => setPayTarget(null)}
         onPaid={() => {
           setPayTarget(null);
@@ -185,20 +201,23 @@ export function OylikTab({ employees }: { employees: { id: string; name: string 
 
 function PaySalaryModal({
   row,
+  kind,
   onClose,
   onPaid,
 }: {
   row: Row | null;
+  kind: PayKind;
   onClose: () => void;
   onPaid: () => void;
 }) {
   // Mounted per row so the form starts fresh each time it opens.
   if (!row) return null;
-  return <PaySalaryForm key={row.id} row={row} onClose={onClose} onPaid={onPaid} />;
+  return <PaySalaryForm key={`${row.id}:${kind}`} row={row} kind={kind} onClose={onClose} onPaid={onPaid} />;
 }
 
-function PaySalaryForm({ row, onClose, onPaid }: { row: Row; onClose: () => void; onPaid: () => void }) {
-  const [amount, setAmount] = useState(row.remaining > 0 ? String(row.remaining) : "");
+function PaySalaryForm({ row, kind, onClose, onPaid }: { row: Row; kind: PayKind; onClose: () => void; onPaid: () => void }) {
+  const bonus = kind === "BONUS";
+  const [amount, setAmount] = useState(!bonus && row.remaining > 0 ? String(row.remaining) : "");
   const [method, setMethod] = useState<"CASH" | "CARD">("CASH");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
@@ -209,12 +228,16 @@ function PaySalaryForm({ row, onClose, onPaid }: { row: Row; onClose: () => void
       setError("Summani kiriting");
       return;
     }
+    if (bonus && note.trim().length < 3) {
+      setError("Mukofot sababini yozing");
+      return;
+    }
     setSaving(true);
     setError("");
     const res = await fetch("/api/payroll/pay", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ employeeId: row.id, amount: Number(amount), method, note }),
+      body: JSON.stringify({ employeeId: row.id, amount: Number(amount), method, note, kind }),
     });
     setSaving(false);
     if (!res.ok) {
@@ -226,8 +249,14 @@ function PaySalaryForm({ row, onClose, onPaid }: { row: Row; onClose: () => void
   }
 
   return (
-    <Modal open onClose={onClose} title={`Oylik to'lash — ${row.name}`}>
+    <Modal open onClose={onClose} title={`${bonus ? "Mukofot berish" : "Oylik to'lash"} — ${row.name}`}>
       <div className="flex flex-col gap-3">
+        {bonus ? (
+          <p className="rounded-lg bg-surface-muted p-3 text-xs text-muted">
+            Mukofot hisoblangan oylikka qo&apos;shimcha to&apos;lov hisoblanadi va oylik qoldig&apos;ini kamaytirmaydi.
+            Shu davrda berilgan mukofotlar: <span className="font-semibold text-foreground">{formatSom(row.bonus)}</span>
+          </p>
+        ) : (
         <div className="grid grid-cols-3 gap-2 rounded-lg bg-surface-muted p-3 text-center text-xs">
           <div>
             <p className="text-muted">Hisoblangan</p>
@@ -242,6 +271,7 @@ function PaySalaryForm({ row, onClose, onPaid }: { row: Row; onClose: () => void
             <p className="mt-0.5 font-semibold text-accent">{formatSom(row.remaining)}</p>
           </div>
         </div>
+        )}
 
         <Field label="Summa (so'm)">
           <Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
@@ -270,18 +300,18 @@ function PaySalaryForm({ row, onClose, onPaid }: { row: Row; onClose: () => void
           </div>
         </Field>
 
-        <Field label="Izoh (ixtiyoriy)">
-          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Masalan: avans" />
+        <Field label={bonus ? "Sabab (majburiy)" : "Izoh (ixtiyoriy)"}>
+          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={bonus ? "Masalan: oylik rejadan oshirib bajardi" : "Masalan: avans"} />
         </Field>
 
         {error && <p className="text-sm text-danger">{error}</p>}
 
         <Button onClick={pay} disabled={saving}>
           {saving && <Loader2 size={16} className="animate-spin" />}
-          To&apos;lash
+          {bonus ? "Mukofot berish" : "To&apos;lash"}
         </Button>
         <p className="text-center text-[11px] text-muted">
-          To&apos;lov Moliya &rarr; Chiqim bo&apos;limiga &quot;Oylik&quot; toifasida yoziladi.
+          To&apos;lov Moliya &rarr; Chiqim bo&apos;limiga &quot;{bonus ? "Mukofot" : "Oylik"}&quot; toifasida yoziladi.
         </p>
       </div>
     </Modal>
