@@ -1,3 +1,4 @@
+import { productImageOmit, withoutImages } from "@/lib/productImageUrls";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { syncUsdPrices } from "@/lib/usdRate";
@@ -10,10 +11,13 @@ export default async function MoliyaPage() {
   await syncUsdPrices(session.storeId);
 
   const [products, store, customers] = await Promise.all([
-    prisma.product.findMany({
-      where: { storeId: session.storeId },
-      orderBy: { name: "asc" },
-    }),
+    prisma.product
+      .findMany({
+        where: { storeId: session.storeId },
+        orderBy: { name: "asc" },
+        omit: productImageOmit,
+      })
+      .then(withoutImages),
     prisma.store.findUnique({ where: { id: session.storeId } }),
     prisma.customer.findMany({
       where: { storeId: session.storeId },
