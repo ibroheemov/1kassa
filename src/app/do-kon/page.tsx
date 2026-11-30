@@ -1,3 +1,4 @@
+import { productImageOmit, withImageUrls } from "@/lib/productImageUrls";
 import { prisma } from "@/lib/prisma";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { StorefrontView } from "@/components/storefront/StorefrontView";
@@ -29,7 +30,8 @@ export default async function StorefrontPage({
       where: { storeId: store.id, stock: { gt: 0 } },
       orderBy: { name: "asc" },
       include: { category: true },
-    }),
+      omit: productImageOmit,
+    }).then(withImageUrls),
     prisma.category.findMany({ where: { storeId: store.id }, orderBy: { name: "asc" } }),
   ]);
 

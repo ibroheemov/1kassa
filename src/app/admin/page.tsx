@@ -1,3 +1,4 @@
+import { productImageOmit, withImageUrls } from "@/lib/productImageUrls";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getDaySummary, startOfDay } from "@/lib/stats";
@@ -26,7 +27,8 @@ export default async function KassaPage() {
       orderBy: { name: "asc" },
       take: 24,
       include: { category: true },
-    }),
+      omit: productImageOmit,
+    }).then(withImageUrls),
     prisma.category.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
     prisma.customer.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
     prisma.store.findUnique({ where: { id: session.storeId } }),

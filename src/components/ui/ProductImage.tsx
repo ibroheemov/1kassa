@@ -21,6 +21,8 @@ export function ProductImage({
       <img
         src={src}
         alt={name}
+        loading="lazy"
+        decoding="async"
         onError={() => setFailed(true)}
         className={cn("object-cover", className)}
       />
