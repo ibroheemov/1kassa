@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { getUsdRate } from "@/lib/usdRate";
+import { parseSupplierInput } from "@/lib/supplierInput";
 
 export async function GET() {
   const session = await getSession();
@@ -68,6 +69,7 @@ export async function GET() {
       id: s.id,
       name: s.name,
       phone: s.phone,
+      markupPercent: s.markupPercent,
       distinctProducts,
       totalUnits,
       totalAmount,
@@ -91,9 +93,13 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   if (!body.name) return NextResponse.json({ error: "Nomini kiriting" }, { status: 400 });
+  const parsed = parseSupplierInput(body);
+  if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
+  const { documents, ...rest } = parsed.data;
 
   const supplier = await prisma.supplier.create({
-    data: { storeId: session.storeId, name: body.name, phone: body.phone || null },
+    data: { ...rest, name: rest.name!, storeId: session.storeId, ...(documents ? { documents } : {}) },
+    select: { id: true, name: true },
   });
 
   return NextResponse.json({ supplier }, { status: 201 });
