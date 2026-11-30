@@ -12,6 +12,7 @@ import {
   Flame,
   LayoutGrid,
   Loader2,
+  MoreHorizontal,
   MoreVertical,
   Package,
   Pencil,
@@ -19,11 +20,9 @@ import {
   Rows3,
   Search,
   SlidersHorizontal,
-  TrendingUp,
   Trash2,
   Truck,
   Upload,
-  Wallet,
   X,
 } from "lucide-react";
 import { ProductImage } from "@/components/ui/ProductImage";
@@ -31,7 +30,7 @@ import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { PeriodSelect } from "@/components/pos/PeriodSelect";
 import type { PeriodValue } from "@/lib/period";
 import { periodToParams, toMonthInputValue } from "@/lib/period";
-import { formatDateTime, formatSom, formatUsd } from "@/lib/format";
+import { formatCompact, formatDateTime, formatNumber, formatSom, formatUsd } from "@/lib/format";
 import { productImages } from "@/lib/productImages";
 import { exportProductsToExcel } from "@/lib/exportExcel";
 import type { UsdRateInfo } from "@/lib/usdRate";
@@ -43,24 +42,24 @@ import { OmborFilterModal } from "./ombor/OmborFilterModal";
 import { OmborGoodsReceiptModal } from "./ombor/OmborGoodsReceiptModal";
 import { OmborImportModal } from "./ombor/OmborImportModal";
 import { LegacyScope } from "./LegacyScope";
+import "./sotuvlar.css";
 import "./ombor.css";
 
 type ProductWithCategory = Product & { category: Category | null };
 type StatusFilter = "all" | "available" | "low" | "out" | "discount";
-type SortKey = "default" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stock-asc" | "stock-desc";
+type SortKey = "default" | "sold" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stock-asc" | "stock-desc";
 type Density = "comfortable" | "compact";
 type SoldItemRow = { productId: string; qty: number };
 
 const STATUS_TABS: [StatusFilter, string][] = [
   ["all", "Barchasi"],
-  ["available", "Mavjud"],
-  ["discount", "Chegirmada"],
   ["low", "Kam qolgan"],
   ["out", "Tugagan"],
 ];
 
 const SORT_OPTIONS: [SortKey, string][] = [
   ["default", "Standart (chegirmadagilar birinchi)"],
+  ["sold", "Eng ko‘p sotilgan"],
   ["name-asc", "Nomi: A → Z"],
   ["name-desc", "Nomi: Z → A"],
   ["price-asc", "Narx: arzonroq birinchi"],
@@ -69,7 +68,7 @@ const SORT_OPTIONS: [SortKey, string][] = [
   ["stock-desc", "Qoldiq: ko‘proq birinchi"],
 ];
 
-const PAGE_SIZE: Record<Density, number> = { comfortable: 12, compact: 24 };
+const PAGE_SIZES = [12, 24, 48];
 
 function matchesStatus(p: Product, status: StatusFilter) {
   if (status === "available") return p.stock > 0;
@@ -135,6 +134,7 @@ export function OmborView({
   const [sortKey, setSortKey] = useState<SortKey>("default");
   const [density, setDensity] = useState<Density>("comfortable");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -142,6 +142,8 @@ export function OmborView({
   const [importOpen, setImportOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState<InventoryFilters>(emptyInventoryFilters);
+  const [onlyDiscount, setOnlyDiscount] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [restockTarget, setRestockTarget] = useState<Product | null>(null);
   const [suppliers, setSuppliers] = useState<SupplierOption[]>([]);
 
@@ -155,7 +157,7 @@ export function OmborView({
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const lightboxImages = lightboxProduct ? productImages(lightboxProduct) : [];
 
-  const [sortBySold, setSortBySold] = useState(false);
+  const sortBySold = sortKey === "sold";
   const [soldPeriod, setSoldPeriod] = useState<PeriodValue>({ kind: "month", month: toMonthInputValue(new Date()) });
   const [soldMap, setSoldMap] = useState<Record<string, number>>({});
   const [soldLoading, setSoldLoading] = useState(false);
@@ -166,6 +168,13 @@ export function OmborView({
     document.addEventListener("click", close);
     return () => document.removeEventListener("click", close);
   }, [openMenuId]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const close = () => setMoreOpen(false);
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, [moreOpen]);
 
   useEffect(() => {
     fetch("/api/suppliers")
@@ -199,19 +208,25 @@ export function OmborView({
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
-      if (deleteTarget) setDeleteTarget(null);
+      if (moreOpen) setMoreOpen(false);
+      else if (deleteTarget) setDeleteTarget(null);
       else if (drawerId) setDrawerId(null);
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [deleteTarget, drawerId]);
+  }, [deleteTarget, drawerId, moreOpen]);
 
   const filtersActive =
     filters.categoryId !== "" ||
     filters.minPrice !== "" ||
     filters.maxPrice !== "" ||
     filters.minStock !== "" ||
-    filters.maxStock !== "";
+    filters.maxStock !== "" ||
+    onlyDiscount;
+  const filtersCount = [filters.categoryId, filters.minPrice, filters.maxPrice, filters.minStock, filters.maxStock].filter(
+    (value) => value !== ""
+  ).length + (onlyDiscount ? 1 : 0);
+  const activeCount = filtersCount + (sortKey !== "default" ? 1 : 0);
   const anyFilter = filtersActive || status !== "all" || query !== "";
 
   const statusCounts = useMemo(() => {
@@ -225,6 +240,7 @@ export function OmborView({
   const filtered = useMemo(() => {
     return initialProducts.filter((p) => {
       if (!matchesStatus(p, status)) return false;
+      if (onlyDiscount && !p.onSale) return false;
       if (query) {
         const q = query.toLowerCase();
         if (!p.name.toLowerCase().includes(q) && !p.sku.toLowerCase().includes(q)) return false;
@@ -236,26 +252,24 @@ export function OmborView({
       if (filters.maxStock && p.stock > Number(filters.maxStock)) return false;
       return true;
     });
-  }, [initialProducts, status, query, filters]);
+  }, [initialProducts, status, query, filters, onlyDiscount]);
 
   const sorted = useMemo(() => {
     const list = [...filtered];
     if (sortKey === "default") {
-      // Same order as Old design: discounted products first, then (optionally) best sellers.
-      return list.sort((a, b) => {
-        if (a.onSale !== b.onSale) return a.onSale ? -1 : 1;
-        if (sortBySold) return (soldMap[b.id] ?? 0) - (soldMap[a.id] ?? 0);
-        return 0;
-      });
+      // Same order as Old design: discounted products first.
+      return list.sort((a, b) => (a.onSale === b.onSale ? 0 : a.onSale ? -1 : 1));
+    }
+    if (sortKey === "sold") {
+      return list.sort((a, b) => (soldMap[b.id] ?? 0) - (soldMap[a.id] ?? 0) || Number(b.onSale) - Number(a.onSale));
     }
     const [field, dir] = sortKey.split("-") as ["name" | "price" | "stock", "asc" | "desc"];
     const sign = dir === "asc" ? 1 : -1;
     return list.sort((a, b) =>
       field === "name" ? a.name.localeCompare(b.name) * sign : (a[field] - b[field]) * sign
     );
-  }, [filtered, sortKey, sortBySold, soldMap]);
+  }, [filtered, sortKey, soldMap]);
 
-  const pageSize = PAGE_SIZE[density];
   const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pageItems = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -268,6 +282,7 @@ export function OmborView({
     setQuery("");
     setStatus("all");
     setFilters(emptyInventoryFilters);
+    setOnlyDiscount(false);
     setPage(1);
   }
 
@@ -313,88 +328,120 @@ export function OmborView({
     : "";
 
   return (
-    <>
+    <div className="sv-page om-page">
       <div className="page-h">
         <div className="ttl">
-          <span className="t-overline" style={{ color: "var(--primary-text)" }}>
-            Katalog
-          </span>
           <h1 className="t-h1">Ombor</h1>
-          <p className="t-body-sm">
-            Mahsulotlar, narxlar va qoldiq. Jami {initialProducts.length} ta mahsulot.
-          </p>
+          <p className="t-body-sm">Mahsulotlar, narxlar va qoldiq · Jami {initialProducts.length} ta mahsulot</p>
         </div>
         <div className="acts">
-          <button type="button" className="btn btn-outline" onClick={() => exportProductsToExcel(filtered)}>
-            <FileSpreadsheet className="ic" size={18} />
-            Excelga yuklash
-          </button>
-          <button type="button" className="btn btn-outline" onClick={() => setImportOpen(true)}>
-            <Upload className="ic" size={18} />
-            Import qilish
-          </button>
-          <button type="button" className="btn btn-outline" onClick={() => setBarcodeOpen(true)}>
-            <Barcode className="ic" size={18} />
-            Barcode
-          </button>
-          <button type="button" className="btn btn-primary" onClick={openAdd}>
+          <div className="om-more">
+            <button
+              type="button"
+              className="btn btn-secondary btn-lg om-more-btn"
+              aria-label="Boshqa amallar"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={(event) => {
+                event.stopPropagation();
+                setMoreOpen((open) => !open);
+              }}
+            >
+              <MoreHorizontal className="ic" size={20} />
+              {activeCount > 0 && <span className="om-more-dot">{activeCount}</span>}
+            </button>
+            {moreOpen && (
+              <div className="menu om-more-menu" role="menu" onClick={(event) => event.stopPropagation()}>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="menu-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setFilterOpen(true);
+                  }}
+                >
+                  <SlidersHorizontal className="ic" size={16} />
+                  Filter va saralash
+                  {activeCount > 0 && <span className="count om-grow-end">{activeCount}</span>}
+                </button>
+                <div className="menu-sep" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="menu-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setImportOpen(true);
+                  }}
+                >
+                  <Upload className="ic" size={16} />
+                  Import qilish
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="menu-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setBarcodeOpen(true);
+                  }}
+                >
+                  <Barcode className="ic" size={16} />
+                  Barcode chop etish
+                </button>
+              </div>
+            )}
+          </div>
+          <button type="button" className="btn btn-primary btn-lg" onClick={openAdd}>
             <Plus className="ic" size={18} />
             Mahsulot qo‘shish
           </button>
         </div>
       </div>
 
-      <div className="om-kpis">
-        <div className="card kpi om-kpi">
-          <span className="ic-tile">
-            <Wallet className="ic" size={20} />
-          </span>
-          <div className="om-kpi-body">
-            <span className="kpi-label">Jami tan narx</span>
-            <span className="kpi-val">
-              {formatSom(totalCostValue)}
-              {usdRateInfo && <small>({formatUsd(totalCostValue, usdRateInfo.rate)})</small>}
-            </span>
-            <span className="kpi-foot">Barcha mahsulotlar bo‘yicha{usdSub}</span>
+      <div className="sv-kpis">
+        <div className="card kpi sv-kpi sv-hero sv-hero-info">
+          <div className="sv-kpi-body">
+            <span className="kpi-label">Mahsulotlar</span>
+            <span className="kpi-val">{formatNumber(initialProducts.length)}<small>ta</small></span>
+            <span className="kpi-foot">{categories.length} ta kategoriya</span>
           </div>
         </div>
-        <div className="card kpi om-kpi">
-          <span className="ic-tile success">
-            <TrendingUp className="ic" size={20} />
-          </span>
-          <div className="om-kpi-body">
+        <div className="card kpi sv-kpi sv-hero sv-hero-primary">
+          <div className="sv-kpi-body">
+            <span className="kpi-label">Jami tan narx</span>
+            <span className="kpi-val">{formatCompact(totalCostValue)}<small>UZS</small></span>
+            <span className="kpi-foot">
+              {usdRateInfo ? `≈ ${formatUsd(totalCostValue, usdRateInfo.rate)}` : "Barcha mahsulotlar bo‘yicha"}
+            </span>
+          </div>
+        </div>
+        <div className="card kpi sv-kpi sv-hero sv-hero-secondary">
+          <div className="sv-kpi-body">
             <span className="kpi-label">Sotuv qiymati</span>
-            <span className="kpi-val">{formatSom(totalSaleValue)}</span>
+            <span className="kpi-val">{formatCompact(totalSaleValue)}<small>UZS</small></span>
             <span className="kpi-foot">Qoldiq × sotuv narxi; tushum emas</span>
           </div>
         </div>
-      </div>
-
-      <div className="card om-card-wrap">
-        <div className="tabs om-tabs" role="tablist" aria-label="Holat bo‘yicha">
-          {STATUS_TABS.map(([key, label]) => (
-            <button
-              type="button"
-              key={key}
-              role="tab"
-              aria-selected={status === key}
-              className={`tab${status === key ? " is-active" : ""}`}
-              onClick={() => {
-                setStatus(key);
-                setPage(1);
-              }}
-            >
-              {label}
-              <span className="count count-soft">{statusCounts[key]}</span>
-            </button>
-          ))}
+        <div className="card kpi sv-kpi sv-hero sv-hero-brand">
+          <div className="sv-kpi-body">
+            <span className="kpi-label">Kam qolgan</span>
+            <span className="kpi-val">{formatNumber(statusCounts.low)}<small>ta</small></span>
+            <span className="kpi-foot">
+              {statusCounts.out > 0 ? `${statusCounts.out} ta tugagan` : "Tugaganlar yo‘q"}
+            </span>
+          </div>
         </div>
+      </div>
+      {usdSub && <p className="om-rate">{usdSub.replace(/^ · /, "")}</p>}
 
-        <div className="tbl-bar">
-          <div className="control control-sm om-search">
+      <div className="card sv-card om-card-wrap">
+        <div className="tbl-bar sv-bar om-bar">
+          <div className="control control-soft control-lg sv-search">
             <Search className="ic" size={16} />
             <input
-              placeholder="Nom yoki artikul bo‘yicha qidirish…"
+              placeholder="Nom yoki artikul bo‘yicha qidirish"
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -403,80 +450,48 @@ export function OmborView({
               aria-label="Mahsulot qidirish"
             />
           </div>
-          <div className="control control-sm om-sort">
-            <select
-              aria-label="Tartiblash"
-              value={sortKey}
-              onChange={(event) => {
-                setSortKey(event.target.value as SortKey);
-                setPage(1);
+          {sortBySold && (
+            <>
+              <LegacyScope>
+                <PeriodSelect value={soldPeriod} onChange={setSoldPeriod} />
+              </LegacyScope>
+              {soldLoading && <Loader2 className="ic om-spin" size={16} />}
+            </>
+          )}
+          {(anyFilter || sortKey !== "default") && (
+            <button
+              type="button"
+              className="btn btn-ghost om-tool"
+              onClick={() => {
+                resetFilters();
+                setSortKey("default");
               }}
             >
-              {SORT_OPTIONS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="ic" size={14} />
-          </div>
-          <button
-            type="button"
-            className={`btn btn-outline btn-sm${filtersActive ? " om-active" : ""}`}
-            onClick={() => setFilterOpen(true)}
-          >
-            <SlidersHorizontal className="ic" size={16} />
-            Filter
-          </button>
-          <button
-            type="button"
-            className={`btn btn-outline btn-sm${sortBySold ? " om-active" : ""}`}
-            onClick={() => setSortBySold((value) => !value)}
-            aria-pressed={sortBySold}
-          >
-            <Flame className="ic" size={16} />
-            Eng ko‘p sotilgan
-            {sortBySold && soldLoading && <Loader2 className="ic om-spin" size={14} />}
-          </button>
-          {sortBySold && (
-            <LegacyScope>
-              <PeriodSelect value={soldPeriod} onChange={setSoldPeriod} />
-            </LegacyScope>
-          )}
-          {anyFilter && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilters}>
               <X className="ic" size={14} />
               Tozalash
             </button>
           )}
           <span className="grow" />
-          <div className="seg seg-sm" role="group" aria-label="Zichlik">
-            <button
-              type="button"
-              className={density === "comfortable" ? "is-active" : ""}
-              onClick={() => {
-                setDensity("comfortable");
-                setPage(1);
-              }}
-              aria-label="Oddiy"
-              title="Oddiy"
-            >
-              <LayoutGrid className="ic" size={14} />
-            </button>
-            <button
-              type="button"
-              className={density === "compact" ? "is-active" : ""}
-              onClick={() => {
-                setDensity("compact");
-                setPage(1);
-              }}
-              aria-label="Ixcham"
-              title="Ixcham"
-            >
-              <Rows3 className="ic" size={14} />
-            </button>
+          <div className="seg om-status" role="tablist" aria-label="Holat bo‘yicha">
+            {STATUS_TABS.map(([key, label]) => (
+              <button
+                type="button"
+                key={key}
+                role="tab"
+                aria-selected={status === key}
+                className={status === key ? "is-active" : ""}
+                onClick={() => {
+                  setStatus(key);
+                  setPage(1);
+                }}
+              >
+                {label}
+                <span className="count count-soft">{statusCounts[key]}</span>
+              </button>
+            ))}
           </div>
         </div>
+
 
         {deleteError && (
           <p className="om-error" role="alert">
@@ -612,47 +627,92 @@ export function OmborView({
           </div>
         )}
 
-        <div className="tbl-foot">
-          <span>
-            {sorted.length === 0 ? "0 ta mahsulot" : `${rangeFrom}–${rangeTo} / ${sorted.length} ta mahsulot`}
-          </span>
-          {pageCount > 1 && (
-            <nav className="pager" aria-label="Sahifalar">
+        <div className="sv-foot">
+          <div className="om-foot-start">
+            <span className="t-caption">
+              {sorted.length === 0 ? "0 ta mahsulot" : `${rangeFrom}–${rangeTo} / ${sorted.length} ta mahsulot`}
+            </span>
+            {pageCount > 1 && (
+              <nav className="pager" aria-label="Sahifalar">
+                <button
+                  type="button"
+                  onClick={() => setPage(currentPage - 1)}
+                  disabled={currentPage <= 1}
+                  aria-label="Oldingi sahifa"
+                >
+                  <ChevronLeft className="ic" size={16} />
+                </button>
+                {pageList(currentPage, pageCount).map((entry, index) =>
+                  entry === "gap" ? (
+                    <span key={`gap-${index}`} className="gap">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      key={entry}
+                      className={entry === currentPage ? "is-active" : ""}
+                      aria-current={entry === currentPage ? "page" : undefined}
+                      onClick={() => setPage(entry)}
+                    >
+                      {entry}
+                    </button>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPage(currentPage + 1)}
+                  disabled={currentPage >= pageCount}
+                  aria-label="Keyingi sahifa"
+                >
+                  <ChevronRight className="ic" size={16} />
+                </button>
+              </nav>
+            )}
+          </div>
+          <div className="om-foot-end">
+            <button type="button" className="btn btn-outline" onClick={() => exportProductsToExcel(filtered)}>
+              <FileSpreadsheet className="ic" size={16} />
+              Excelga yuklash
+            </button>
+            <div className="seg" role="group" aria-label="Kartochka o‘lchami">
               <button
                 type="button"
-                onClick={() => setPage(currentPage - 1)}
-                disabled={currentPage <= 1}
-                aria-label="Oldingi sahifa"
+                className={density === "comfortable" ? "is-active" : ""}
+                onClick={() => setDensity("comfortable")}
+                aria-label="Katta kartochkalar"
+                title="Katta kartochkalar"
               >
-                <ChevronLeft className="ic" size={16} />
+                <LayoutGrid className="ic" size={16} />
               </button>
-              {pageList(currentPage, pageCount).map((entry, index) =>
-                entry === "gap" ? (
-                  <span key={`gap-${index}`} className="gap">
-                    …
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    key={entry}
-                    className={entry === currentPage ? "is-active" : ""}
-                    aria-current={entry === currentPage ? "page" : undefined}
-                    onClick={() => setPage(entry)}
-                  >
-                    {entry}
-                  </button>
-                )
-              )}
               <button
                 type="button"
-                onClick={() => setPage(currentPage + 1)}
-                disabled={currentPage >= pageCount}
-                aria-label="Keyingi sahifa"
+                className={density === "compact" ? "is-active" : ""}
+                onClick={() => setDensity("compact")}
+                aria-label="Ixcham kartochkalar"
+                title="Ixcham kartochkalar"
               >
-                <ChevronRight className="ic" size={16} />
+                <Rows3 className="ic" size={16} />
               </button>
-            </nav>
-          )}
+            </div>
+            <div className="control control-soft om-size">
+              <select
+                aria-label="Sahifadagi mahsulotlar soni"
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setPage(1);
+                }}
+              >
+                {PAGE_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size} tadan
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="ic" size={14} />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -826,6 +886,17 @@ export function OmborView({
         onClose={() => setFilterOpen(false)}
         categories={categories}
         value={filters}
+        sortKey={sortKey}
+        sortOptions={SORT_OPTIONS}
+        onSortChange={(next) => {
+          setSortKey(next as SortKey);
+          setPage(1);
+        }}
+        onlyDiscount={onlyDiscount}
+        onOnlyDiscountChange={(next) => {
+          setOnlyDiscount(next);
+          setPage(1);
+        }}
         onApply={(next) => {
           setFilters(next);
           setPage(1);
@@ -842,6 +913,6 @@ export function OmborView({
           />
         </LegacyScope>
       )}
-    </>
+    </div>
   );
 }
