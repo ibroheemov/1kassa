@@ -431,6 +431,19 @@ model Supplier {
   phone     String?
   createdAt DateTime @default(now())
 
+  // Optional card details (all shown in New design -> Yetkazib beruvchilar).
+  markupPercent Float    @default(0)
+  extraPhones   String[] @default([])
+  note          String?
+  legalName     String?
+  legalAddress  String?
+  country       String?
+  bankAccount   String?
+  inn           String?
+  mfo           String?
+  // Uploaded files: [{ name, type, size, dataUrl }]
+  documents     Json?
+
   receipts GoodsReceipt[]
   payments SupplierPayment[]
 
