@@ -18,6 +18,7 @@ import {
   Settings,
   ShoppingCart,
   Tags,
+  Truck,
   UserCog,
   UserRound,
   Users,
@@ -42,6 +43,7 @@ const navEntries: NavEntry[] = [
   { href: "/admin/yangi-dizayn", label: "Kassa", icon: ShoppingCart, migrated: true },
   { href: "/admin/yangi-dizayn/sotuvlar", label: "Sotuvlar", icon: Receipt, migrated: true },
   { href: "/admin/yangi-dizayn/ombor", label: "Ombor", icon: Package, migrated: true },
+  { href: "/admin/yangi-dizayn/yetkazib-beruvchilar", label: "Yetkazib beruvchilar", icon: Truck, migrated: true },
   {
     href: MIJOZLAR,
     label: "Mijozlar",
