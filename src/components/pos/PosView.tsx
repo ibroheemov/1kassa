@@ -30,6 +30,9 @@ import { MixedPaymentModal } from "./MixedPaymentModal";
 import { FigmaPosView } from "./FigmaPosView";
 import { useSaleDrafts } from "./useSaleDrafts";
 import type { SaleDraftDto } from "@/lib/saleDrafts";
+import { resolveFeatures, type Features } from "@/lib/features";
+import { notifyScanNotFound } from "@/lib/scanFeedback";
+import { playScanBeep } from "@/lib/alertSound";
 import { printReceipt, receiptNumber, type ReceiptSettings, type ReceiptSale } from "@/lib/receipt";
 
 export type ProductWithCategory = Product & { category: Category | null };
@@ -80,6 +83,8 @@ export function PosView({
   currentUserName,
   enableMixedPayment = true,
   customPaymentMethods = [],
+  paymentMethodOrder = [],
+  features,
   deferredPaymentMethods = {},
   receipt,
   design = "standard",
@@ -91,6 +96,10 @@ export function PosView({
   currentUserName?: string;
   enableMixedPayment?: boolean;
   customPaymentMethods?: string[];
+  /** New design: saved display order of all payment methods. */
+  paymentMethodOrder?: string[];
+  /** New design: optional features switched on for the store. */
+  features?: Features;
   deferredPaymentMethods?: Record<string, boolean>;
   receipt?: ReceiptSettings;
   design?: "standard" | "figma";
@@ -222,12 +231,14 @@ export function PosView({
     setCart((prev) => prev.filter((l) => l.product.id !== productId));
   }
 
+  // `fromCamera`: the code came from the camera scanner (the scanner device itself beeps for keyboard scans).
   const handleScanned = useCallback(
-    async (code: string) => {
+    async (code: string, fromCamera = false) => {
       setScannerOpen(false);
       setError("");
       const match = products.find((p) => p.sku.toLowerCase() === code.toLowerCase());
       if (match) {
+        if (design === "figma" && fromCamera) playScanBeep();
         addToCart(match);
         return;
       }
@@ -235,7 +246,12 @@ export function PosView({
       const data = await res.json();
       const found = (data.products ?? [])[0];
       if (found && found.sku.toLowerCase() === code.toLowerCase()) {
+        if (design === "figma" && fromCamera) playScanBeep();
         addToCart(found);
+      } else if (design === "figma") {
+        // New design: error toast and sound instead of the line under the totals. After a hardware scan the
+        // scanner has just beeped on its own, so the error sound waits a moment instead of playing over it.
+        notifyScanNotFound(code, fromCamera ? 0 : 300);
       } else {
         setError(`"${code}" kodli mahsulot topilmadi`);
       }
@@ -506,7 +522,8 @@ export function PosView({
       <BarcodeScannerModal
         open={scannerOpen}
         onClose={() => setScannerOpen(false)}
-        onDetected={handleScanned}
+        onDetected={(code) => void handleScanned(code, true)}
+        beep={design === "figma"}
       />
 
       {receipt && (
@@ -589,6 +606,8 @@ export function PosView({
           setPaymentChosen={setPaymentChosen}
           standaloneCustomMethod={standaloneCustomMethod}
           customPaymentMethods={customPaymentMethods}
+          paymentMethodOrder={paymentMethodOrder}
+          features={features ?? resolveFeatures(null)}
           deferredPaymentMethods={deferredPaymentMethods}
           enableMixedPayment={enableMixedPayment}
           mixedCash={mixedCash}
@@ -1246,7 +1265,7 @@ export function PosView({
       <BarcodeScannerModal
         open={scannerOpen}
         onClose={() => setScannerOpen(false)}
-        onDetected={handleScanned}
+        onDetected={(code) => void handleScanned(code, true)}
       />
 
       {receipt && (

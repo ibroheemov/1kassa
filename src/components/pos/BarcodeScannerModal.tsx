@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { X, CameraOff, ScanLine } from "lucide-react";
+import { preloadScanBeep } from "@/lib/alertSound";
 
 // Minimal typing for the Shape Detection API, which isn't in lib.dom.d.ts yet.
 type DetectedBarcode = { rawValue: string };
@@ -14,10 +15,13 @@ export function BarcodeScannerModal({
   open,
   onClose,
   onDetected,
+  beep = false,
 }: {
   open: boolean;
   onClose: () => void;
   onDetected: (code: string) => void;
+  /** New design: the Kassa plays the scan sounds; this only loads the beep ahead of time. */
+  beep?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -26,6 +30,7 @@ export function BarcodeScannerModal({
 
   useEffect(() => {
     if (!open) return;
+    if (beep) preloadScanBeep();
 
     const BarcodeDetectorClass = (
       window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }
@@ -82,7 +87,7 @@ export function BarcodeScannerModal({
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     };
-  }, [open, onDetected]);
+  }, [open, onDetected, beep]);
 
   if (!open) return null;
 

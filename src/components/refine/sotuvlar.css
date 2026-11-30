@@ -296,3 +296,135 @@
     width: 100%;
   }
 }
+
+/* ---- Soft look: same language as Kassa (filled fields, flat panels, one accent, quiet type) ---- */
+
+/* Flat white work surface instead of white cards on a grey page. */
+.refine-ds .main:has(.sv-page) { background: var(--surface); }
+.refine-ds .sv-page { display: flex; flex-direction: column; gap: var(--sp-6); }
+
+/* Quieter header */
+.refine-ds .sv-page .page-h h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+.refine-ds .sv-page .page-h .t-body-sm { color: var(--text-3); }
+
+/* Soft fields at Kassa's 52px; segmented controls share the same ground */
+.refine-ds .sv-page .sv-date { width: 176px; }
+.refine-ds .sv-page .sv-search { width: 380px; }
+.refine-ds .sv-page .seg { padding: 4px; border-radius: var(--r-lg); background: var(--field); }
+.refine-ds .sv-page .seg button { height: 44px; padding: 0 var(--sp-4); border-radius: var(--r-md); font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-3); }
+.refine-ds .sv-page .seg button:hover { color: var(--text-strong); }
+.refine-ds .sv-page .seg button.is-active { background: var(--surface); box-shadow: none; color: var(--text-strong); font-weight: var(--fw-semibold); }
+
+/* Stat panels: flat, no border or shadow, no decorative icons */
+.refine-ds .sv-page .sv-kpi { border: 0; box-shadow: none; background: var(--surface-2); border-radius: var(--r-2xl, 20px); padding: var(--sp-5); }
+.refine-ds .sv-page .kpi-label { color: var(--text-3); font-weight: var(--fw-regular); }
+.refine-ds .sv-page .kpi-val { font-size: 24px; font-weight: 500; letter-spacing: -0.03em; white-space: normal; }
+.refine-ds .sv-page .kpi-val small { font-weight: 500; }
+.refine-ds .sv-page .kpi-val.is-negative { color: var(--text-2); }
+.refine-ds .sv-page .kpi-foot { color: var(--text-3); }
+
+/* The table sits on the page: no outer card, no grey header band, airy rows */
+.refine-ds .sv-page .sv-card { max-width: none; padding: 0; gap: 0; border: 0; box-shadow: none; background: transparent; border-radius: 0; }
+.refine-ds .sv-page .sv-pay { padding: 0 0 var(--sp-4); border-bottom: 0; gap: var(--sp-2) var(--sp-6); }
+.refine-ds .sv-page .sv-pay .t-overline { font-weight: var(--fw-medium); letter-spacing: 0.04em; }
+.refine-ds .sv-page .sv-pay-items b { font-weight: var(--fw-medium); color: var(--text-2); }
+.refine-ds .sv-page .sv-bar { padding: 0 0 var(--sp-4); border-bottom: 0; gap: var(--sp-3); }
+.refine-ds .sv-page .tbl th { background: transparent; border-bottom: 1px solid var(--line-soft); color: var(--text-3); font-weight: var(--fw-medium); }
+.refine-ds .sv-page .tbl th:first-child,
+.refine-ds .sv-page .tbl td:first-child { padding-left: var(--sp-2); }
+.refine-ds .sv-page .tbl th:last-child,
+.refine-ds .sv-page .tbl td:last-child { padding-right: var(--sp-2); }
+.refine-ds .sv-page .tbl td { height: 72px; }
+.refine-ds .sv-page .tbl tbody tr:last-child td { border-bottom: 1px solid var(--line-soft); }
+.refine-ds .sv-page .sv-foot { padding: var(--sp-4) var(--sp-2) 0; border-top: 0; }
+
+/* Quiet text in the rows: medium weight, grey receipt numbers; payment pills keep their colour per method */
+.refine-ds .sv-page .sv-cell b { font-weight: var(--fw-medium); }
+.refine-ds .sv-page .sv-cell b.mono { color: var(--text-2); }
+.refine-ds .sv-page .sv-row .badge { font-weight: var(--fw-medium); }
+.refine-ds .sv-page .sv-amount b { color: var(--text-strong); font-weight: var(--fw-medium); }
+
+/* Detail drawer: flat soft panels */
+.refine-ds .sv-page .sv-total { background: var(--surface-2); border-color: transparent; }
+.refine-ds .sv-page .sv-total-val { font-size: 32px; font-weight: 600; }
+.refine-ds .sv-page .sv-line { background: var(--surface-2); border-color: transparent; }
+.refine-ds .sv-page .sv-line b { font-weight: var(--fw-medium); }
+.refine-ds .sv-page .sv-drawer-title b { font-weight: var(--fw-semibold); }
+
+/* Readability: larger, darker table text (the soft look had made it too faint). */
+.refine-ds .sv-page .tbl { font-size: 16px; }
+.refine-ds .sv-page .tbl th { height: 48px; color: var(--text-2); font-size: 13.5px; font-weight: var(--fw-semibold); }
+.refine-ds .sv-page .tbl td { height: 80px; font-size: 16px; color: var(--text); }
+.refine-ds .sv-page .sv-cell { gap: 4px; }
+.refine-ds .sv-page .sv-cell > span:not(.badge) { color: var(--text-2); font-size: 13.5px; }
+.refine-ds .sv-page .sv-cell b { font-size: 16px; color: var(--text-strong); }
+.refine-ds .sv-page .sv-cell b.mono { color: var(--text-strong); font-size: 15px; }
+.refine-ds .sv-page .sv-amount b { font-size: 16px; }
+.refine-ds .sv-page .sv-row .badge { height: 26px; padding: 0 11px; font-size: 13.5px; }
+.refine-ds .sv-page .sv-foot .t-caption { font-size: 14px; color: var(--text-2); }
+.refine-ds .sv-page .sv-pay-items { font-size: 15px; }
+.refine-ds .sv-page .sv-pay .t-overline { font-size: 12px; color: var(--text-2); }
+.refine-ds .sv-page .sv-amount b.mono,
+.refine-ds .sv-page .tbl td.mono { font-size: 16px; }
+
+/* Table header like Kassa's cart header: light band, small bold uppercase letters with wide tracking. */
+.refine-ds .sv-page .tbl th {
+  height: 50px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.72px;
+  text-transform: uppercase;
+}
+/* Right-aligned columns: cancel the trailing letter-spacing so the last letter lines up with the amounts. */
+.refine-ds .sv-page .tbl th.r { padding-right: calc(var(--sp-4) - 0.72px); }
+.refine-ds .sv-page .tbl th:first-child,
+.refine-ds .sv-page .tbl td:first-child { padding-left: var(--sp-4); }
+.refine-ds .sv-page .tbl th:last-child,
+.refine-ds .sv-page .tbl td:last-child { padding-right: var(--sp-4); }
+.refine-ds .sv-page .tbl th.r:last-child { padding-right: calc(var(--sp-4) - 0.72px); }
+.refine-ds .sv-cell > span.badge-danger { color: var(--danger-text); }
+
+/* ---- Hero stat cards: the design system's gradient card, one colour per card ---- */
+.refine-ds .sv-page .sv-kpi.sv-hero {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(120% 140% at 100% 0%, var(--hero-1) 0%, var(--hero-2) 45%, var(--hero-3) 100%);
+  box-shadow: var(--sh-md), 0 8px 18px -6px var(--hero-glow);
+  color: var(--hero-ink);
+}
+/* Soft sheen in the top-right corner, like light catching the card. */
+.refine-ds .sv-page .sv-kpi.sv-hero::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  right: -20%;
+  width: 70%;
+  height: 120%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.22), transparent);
+  pointer-events: none;
+}
+.refine-ds .sv-page .sv-hero .sv-kpi-body { position: relative; z-index: 1; }
+.refine-ds .sv-page .sv-hero .kpi-label,
+.refine-ds .sv-page .sv-hero .kpi-foot { color: color-mix(in srgb, var(--hero-ink) 80%, transparent); }
+.refine-ds .sv-page .sv-hero .kpi-val,
+.refine-ds .sv-page .sv-hero .kpi-val.is-negative { color: var(--hero-ink); }
+.refine-ds .sv-page .sv-hero .kpi-val small { color: color-mix(in srgb, var(--hero-ink) 72%, transparent); }
+
+/* Colours from the palette: primary, secondary, info, success / danger (profit below zero).
+   Mid stops are a touch deeper than the swatches so small white labels stay readable. */
+.refine-ds .sv-page .sv-hero-primary { --hero-1: #4F8CFF; --hero-2: #246BFD; --hero-3: #1744B5; --hero-glow: rgba(36, 107, 253, 0.5); --hero-ink: #fff; }
+.refine-ds .sv-page .sv-hero-secondary { --hero-1: #B692FF; --hero-2: #8F5CFA; --hero-3: #5E34C2; --hero-glow: rgba(160, 110, 255, 0.45); --hero-ink: #fff; }
+.refine-ds .sv-page .sv-hero-info { --hero-1: #5CC6FF; --hero-2: #1488DA; --hero-3: #0A58A6; --hero-glow: rgba(56, 182, 255, 0.45); --hero-ink: #fff; }
+.refine-ds .sv-page .sv-hero-success { --hero-1: #72F2C4; --hero-2: #2EE2A0; --hero-3: #12A673; --hero-glow: rgba(46, 226, 160, 0.4); --hero-ink: #04281B; }
+.refine-ds .sv-page .sv-hero-danger { --hero-1: #FF6C95; --hero-2: #E82A62; --hero-3: #B3124B; --hero-glow: rgba(255, 46, 108, 0.45); --hero-ink: #fff; }
+
+/* Bigger card contents (numbers use the short "M" from one million up, so they fit). */
+.refine-ds .sv-page .sv-kpi.sv-hero { min-height: 150px; padding: 24px 26px; align-items: flex-end; }
+.refine-ds .sv-page .sv-hero .sv-kpi-body { gap: 6px; }
+.refine-ds .sv-page .sv-hero .kpi-label { font-size: 16px; font-weight: var(--fw-medium); }
+.refine-ds .sv-page .sv-hero .kpi-val { font-size: 32px; font-weight: 600; line-height: 1.05; }
+.refine-ds .sv-page .sv-hero .kpi-val small { margin-left: 6px; font-size: 15px; font-weight: 600; }
+.refine-ds .sv-page .sv-hero .kpi-foot { font-size: 14.5px; }

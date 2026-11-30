@@ -247,7 +247,7 @@
 
 .figma-pos .figma-search-result-info small,
 .figma-pos .figma-search-empty {
-  color: var(--text-disabled);
+  color: var(--text-3);
   font-size: 10px;
 }
 
@@ -270,7 +270,7 @@
   gap: var(--sp-2) 13px;
 }
 
-.figma-pos .figma-receipt-id { display: inline-flex; margin-left: auto; height: 30px; align-items: center; padding: 0 10px; border-radius: var(--r-sm); background: var(--field-hover); color: var(--text-3); font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; }
+.figma-pos .figma-receipt-id { display: inline-flex; margin-left: auto; height: 30px; align-items: center; padding: 0 10px; border-radius: var(--r-sm); background: var(--field-hover); color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; }
 
 .figma-pos .figma-cart-summary strong { overflow: hidden; color: var(--text-2); font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -320,7 +320,11 @@
   text-align: center;
 }
 
-.figma-pos .figma-empty-icon { margin-bottom: var(--sp-3); color: var(--text-placeholder); }
+/* Empty cart logo and hint keep their original soft grey (the values --text-placeholder had before the contrast fix). */
+.figma-pos .figma-empty-state { --empty-ink: #8E97A8; }
+.theme-dark .figma-pos .figma-empty-state,
+.figma-pos.theme-dark .figma-empty-state { --empty-ink: #66718A; }
+.figma-pos .figma-empty-icon { margin-bottom: var(--sp-3); color: var(--empty-ink); }
 
 /* 1kassa lockup (mark + wordmark) in one color. The padding centers Sora's letters on the mark. */
 .figma-pos .figma-empty-logo { display: flex; align-items: center; gap: 7px; }
@@ -329,7 +333,7 @@
 
 .figma-pos .figma-empty-state h2 { margin: 0 0 var(--sp-2); color: var(--text-2); font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -0.01em; line-height: var(--lh-snug, 1.3); }
 
-.figma-pos .figma-empty-state p { max-width: 400px; margin: 0; color: var(--text-placeholder); font-size: var(--fs-xl); font-weight: 500; line-height: 1.45; }
+.figma-pos .figma-empty-state p { max-width: 400px; margin: 0; color: var(--empty-ink); font-size: var(--fs-xl); font-weight: 500; line-height: 1.45; }
 
 /* Empty cart: a dashed outline inset from the edges of the cart area.
    Drawn as SVG because a CSS dashed border can't set dash length or gap. */
@@ -375,7 +379,7 @@
   padding: 0 29px 0 14px;
 }
 
-.figma-pos .figma-cart-table-header { height: 50px; background: var(--surface-2); border-bottom: 1px solid var(--line-soft); color: var(--text-disabled); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.72px; text-transform: uppercase; }
+.figma-pos .figma-cart-table-header { height: 50px; background: var(--surface-2); border-bottom: 1px solid var(--line-soft); color: var(--text-3); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.72px; text-transform: uppercase; }
 
 /* "Summa" is a right-aligned amount column: the heading lines up with the amounts under it.
    The negative margin cancels the trailing letter-spacing so the last letter sits on the same edge. */
@@ -441,7 +445,7 @@
 
 .figma-pos .figma-product-info > strong { overflow: hidden; color: var(--text-strong); font-size: var(--fs-lg); font-weight: 600; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
 
-.figma-pos .figma-product-info > small { display: flex; min-width: 0; align-items: center; gap: 5px; margin-top: 3px; overflow: hidden; color: var(--text-disabled); font-size: var(--fs-md); line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.figma-pos .figma-product-info > small { display: flex; min-width: 0; align-items: center; gap: 5px; margin-top: 3px; overflow: hidden; color: var(--text-3); font-size: var(--fs-md); line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
 
 .figma-pos .figma-product-info > small i { width: 3px; height: 3px; flex: 0 0 3px; margin: 0 var(--sp-1); border-radius: 50%; background: var(--line-strong); }
 
@@ -495,7 +499,7 @@
   place-items: center;
   margin-left: var(--sp-6);
   padding: 0;
-  color: var(--text-faint);
+  color: var(--icon-idle);
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -516,7 +520,7 @@
   min-width: 110px;
   flex-direction: column;
   gap: 3px;
-  color: var(--text-disabled);
+  color: var(--text-3);
   font-size: 10px;
 }
 
@@ -668,7 +672,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: var(--text-disabled);
+  color: var(--text-3);
   font-size: 10px;
 }
 
@@ -727,7 +731,7 @@
   border: 0;
   border-radius: var(--r-sm);
   background: transparent;
-  color: var(--text-disabled);
+  color: var(--icon-idle);
   transform: rotate(0);
   transition: color var(--dur) var(--ease), background var(--dur) var(--ease), transform var(--dur-slow) var(--ease);
 }
@@ -827,7 +831,7 @@
   border: 0;
   border-radius: var(--r-md);
   background: transparent;
-  color: var(--text-disabled);
+  color: var(--text-3);
   font-size: var(--fs-md);
   font-weight: 700;
   cursor: pointer;
@@ -922,7 +926,7 @@
   flex: 0 0 44px;
   place-items: center;
   border-radius: var(--r-md);
-  color: var(--text-faint);
+  color: var(--icon-idle);
   background: var(--surface);
   box-shadow: var(--sh-sm);
 }
@@ -979,7 +983,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--text-faint);
+  color: var(--icon-idle);
   cursor: pointer;
 }
 
@@ -1040,7 +1044,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: var(--text-disabled);
+  color: var(--text-3);
   font-size: 13.5px;
 }
 
@@ -1051,7 +1055,7 @@
 }
 
 .figma-pos .figma-summary-row small {
-  color: var(--text-faint);
+  color: var(--text-3);
   font-size: inherit;
 }
 
@@ -1131,11 +1135,7 @@
 /* Disabled = Refine `.btn:disabled`: --bg-subtle fill, --text-disabled label and icon, no border or shadow. */
 .figma-pos .figma-pay-button:disabled { cursor: not-allowed; opacity: 1; border-color: transparent; background: var(--bg-subtle); color: var(--text-disabled); box-shadow: none; transform: none; }
 
-.figma-pos .figma-pay-button .figma-kbd { min-width: 20px; height: 20px; padding: 0 6px; border: 1px solid rgba(255, 255, 255, 0.3); border-bottom-width: 2px; border-radius: var(--r-xs); background: rgba(255, 255, 255, 0.14); color: var(--on-primary); font-size: var(--fs-2xs); }
-
 .figma-pos .figma-postpone-button { display: inline-flex; width: 100%; height: 52px; align-items: center; justify-content: center; gap: var(--sp-2); margin-top: var(--sp-2); padding: 0 var(--sp-6); border: 1px solid transparent; border-radius: var(--r-lg); background: var(--primary-soft); color: var(--primary-text); font-size: var(--fs-lg); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur-fast) var(--ease); }
-
-.figma-pos .figma-postpone-button .figma-kbd { min-width: 20px; height: 20px; padding: 0 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: var(--r-xs); background: var(--surface); color: var(--text-2); font-size: var(--fs-2xs); }
 
 .figma-pos .figma-modal-backdrop {
   position: fixed;
@@ -1147,7 +1147,7 @@
   background: var(--overlay);
 }
 
-.figma-pos .figma-payment-status { color: var(--text-disabled); }
+.figma-pos .figma-payment-status { color: var(--icon-idle); }
 
 /* Refine POS Checkout alignment: search shortcut, heading shortcut, scan hint */
 .figma-pos .figma-search .figma-kbd { min-width: 25px; height: 22px; padding: 0 6px; border-color: var(--line); border-bottom-color: var(--line-strong); border-radius: var(--r-xs); color: var(--text-3); font-size: var(--fs-xs); }
@@ -1159,8 +1159,6 @@
 .figma-pos .figma-pay-button:hover:not(:disabled) { background: var(--primary-hover); }
 .figma-pos .figma-pay-button:active:not(:disabled) { background: var(--primary-active); transform: translateY(1px); }
 .figma-pos .figma-pay-button:focus-visible { outline: none; box-shadow: var(--ring); }
-.figma-pos .figma-pay-button:disabled .figma-kbd,
-.figma-pos .figma-postpone-button:disabled .figma-kbd { border-color: var(--line); background: transparent; color: var(--text-disabled); }
 
 /* Refine Dashboard Design System: Button / Secondary / medium (44px) */
 .figma-pos .figma-postpone-button:hover:not(:disabled) { background: var(--primary-soft-2); }
@@ -1168,7 +1166,6 @@
 .figma-pos .figma-postpone-button:focus-visible { outline: none; box-shadow: var(--ring); }
 .figma-pos .figma-postpone-button:disabled { cursor: not-allowed; border-color: transparent; background: var(--bg-subtle); color: var(--text-disabled); box-shadow: none; transform: none; }
 
-.figma-pos .figma-button-icon { flex: 0 0 auto; }
 
 @media (max-width: 1250px) and (min-width: 1101px) {
   .figma-pos .figma-main {
@@ -1491,3 +1488,42 @@
 .figma-pos .figma-summary-row.is-change > span,
 .figma-pos .figma-summary-row.is-change > strong { color: var(--danger-text); font-weight: var(--fw-semibold); }
 .figma-pos .figma-summary-row.is-change > strong { font-size: var(--fs-lg); }
+
+/* One quiet style for the small actions in the checkout sidebar (Yangi mijoz, Promokod, the payment settings gear,
+   the Chegirma chevron): idle like an empty checkbox, soft blue fill on hover like the chevron. */
+.figma-pos .figma-quiet-action {
+  display: inline-flex;
+  min-width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--icon-idle);
+  cursor: pointer;
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.figma-pos .figma-quiet-action:hover { background: var(--primary-soft); color: var(--primary-text); }
+.figma-pos .figma-quiet-action:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* With a label the text stays readable (muted), only the icon uses the checkbox grey. */
+.figma-pos .figma-quiet-action.has-label { padding: 0 var(--sp-2); color: var(--text-3); font-size: var(--fs-md); font-weight: 600; white-space: nowrap; }
+.figma-pos .figma-quiet-action.has-label svg { color: var(--icon-idle); transition: color var(--dur) var(--ease); }
+.figma-pos .figma-quiet-action.has-label:hover,
+.figma-pos .figma-quiet-action.has-label:hover svg { color: var(--primary-text); }
+
+/* Chegirma chevron: same idle colour as the other actions (its hover was the reference). */
+.figma-pos .figma-discount-chevron { color: var(--icon-idle); }
+
+/* Unchecked checkboxes in the sidebar get the same soft blue on hover. */
+.figma-pos .figma-toggle-row:hover input:not(:checked) + .box { background: var(--primary-soft); border-color: var(--primary); }
+
+/* When the optional rows (Ulgurji, Yetkazib berish) are hidden, the last section is Chegirma: no divider above the footer. */
+.figma-pos .figma-discount-section:last-child { border-bottom: 0; }
+
+/* "TO'LASH" and "KECHIKTIRISH": all caps, no icons and no key chips. */
+.figma-pos .figma-pay-button,
+.figma-pos .figma-postpone-button { text-transform: uppercase; letter-spacing: 0.04em; }

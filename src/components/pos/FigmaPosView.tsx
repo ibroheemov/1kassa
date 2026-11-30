@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Customer } from "@prisma/client";
-import { Banknote, CalendarDays, Check, ChevronDown, Clock, Command, CreditCard, MapPin, Minus, Pause, Plus, ScanLine, Search, Tag, Trash2, Wallet, X } from "lucide-react";
+import { Banknote, CalendarDays, Check, ChevronDown, Clock, Command, CreditCard, MapPin, Minus, Plus, ScanLine, Search, Settings, Tag, Trash2, Wallet, X } from "lucide-react";
 import { printDraftSlip, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
 import { formatDraftNumber, type SaleDraftDto } from "@/lib/saleDrafts";
 import type { CartLine, PaymentMethod, PriceAdjustment, ProductWithCategory } from "./PosView";
@@ -13,6 +13,11 @@ import "../refine/refine-tokens.css";
 import { PostponeDrawer, SaleDraftsDrawer } from "./SaleDraftsDrawers";
 import { NewCustomerDrawer } from "./NewCustomerDrawer";
 import { SaleSuccessDialog } from "./SaleSuccessDialog";
+import { useBarcodeScanner } from "./useBarcodeScanner";
+import { Toaster } from "react-hot-toast";
+import { PaymentMethodsDrawer, type PaymentMethodsState } from "./PaymentMethodsDrawer";
+import { orderPaymentMethods } from "@/lib/paymentMethods";
+import type { Features } from "@/lib/features";
 import { isValidUzPhone } from "@/lib/phone";
 import "./FigmaPosView.css";
 
@@ -101,6 +106,10 @@ type FigmaPosViewProps = {
   mixedCash: number;
   mixedCard: number;
   mixedCredit: number;
+  /** Saved display order of all payment methods. */
+  paymentMethodOrder: string[];
+  /** Optional features the store has switched on; the rest stay hidden. */
+  features: Features;
   /** Amount entered above the total (cash change due), 0 when none. */
   overpaid: number;
   /** Entered payment amounts do not add up to something that can be paid. */
@@ -231,6 +240,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   const [postponeOpen, setPostponeOpen] = useState(false);
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
   const [successOpen, setSuccessOpen] = useState(false);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
 
@@ -256,6 +266,27 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     if (props.cart.length) setPostponeOpen(true);
     else openDrafts();
   }, [props.cart.length, openDrafts]);
+
+  // Saves the store-wide payment methods (list, order, deferred flags) and refreshes the page data.
+  const savePaymentMethods = useCallback(
+    async (next: PaymentMethodsState) => {
+      const res = await fetch("/api/store", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customPaymentMethods: next.custom,
+          deferredPaymentMethods: next.deferred,
+          paymentMethodOrder: next.order,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? "To‘lov usullarini saqlab bo‘lmadi");
+      }
+      router.refresh();
+    },
+    [router]
+  );
 
   // A completed payment opens the success dialog with its receipt.
   useEffect(() => {
@@ -288,6 +319,22 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     if (!props.newCustomerName.trim() || !isValidUzPhone(props.newCustomerPhone)) props.setCustomerMode("existing");
   }, [props]);
 
+  // A barcode scanner works wherever the cursor is, not only in the search field.
+  const focusCustomer = () => {
+    if (props.customerMode === "new") setNewCustomerOpen(true);
+    else customerRef.current?.focus();
+  };
+  useBarcodeScanner({
+    enabled: !(draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen || paymentModalOpen),
+    ignore: () => searchRef.current,
+    onScan: (code) => props.onSearchSubmit(code),
+    shortcuts: {
+      "/": () => searchRef.current?.focus(),
+      m: focusCustomer,
+      M: focusCustomer,
+    },
+  });
+
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
       const target = event.target;
@@ -306,7 +353,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
         searchRef.current?.focus();
       } else if (event.key === "F3" || ((event.key === "m" || event.key === "M") && !isEditing && !event.ctrlKey && !event.metaKey && !event.altKey)) {
         // "M" (and F3) jump to the client field; with a new client pending there is no field, so it reopens the drawer.
-        if (draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen) return;
+        if (draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen || paymentModalOpen) return;
         event.preventDefault();
         if (props.customerMode === "new") setNewCustomerOpen(true);
         else customerRef.current?.focus();
@@ -320,12 +367,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
       } else if (event.key === "F7") {
         event.preventDefault();
         router.push("/admin/moliya");
-      } else if (event.key === "F9") {
-        event.preventDefault();
-        if (!props.submitting) openPostpone();
-      } else if (event.key === "F10") {
-        event.preventDefault();
-        props.checkout();
       } else if (!isEditing && props.cart.length) {
         if (event.key === "ArrowDown") {
           event.preventDefault();
@@ -347,7 +388,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
 
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [props, openDrafts, openPostpone, router, selectedRow, draftsOpen, postponeOpen, newCustomerOpen, clearConfirmOpen, successOpen]);
+  }, [props, openDrafts, openPostpone, router, selectedRow, draftsOpen, postponeOpen, newCustomerOpen, clearConfirmOpen, successOpen, paymentModalOpen]);
 
   function paymentAmount(method: string) {
     if (props.method !== "MIXED" || props.standaloneCustomMethod) {
@@ -460,11 +501,11 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   const selectedEmployeeName =
     props.employees?.find((employee) => employee.id === props.employeeId)?.name ??
     props.currentUserName;
-  const paymentOptions = [
-    { label: "Naqd", Icon: Banknote },
-    { label: "Karta", Icon: CreditCard },
-    ...props.customPaymentMethods.map((label) => ({ label, Icon: Wallet })),
-  ];
+  const allPaymentMethods = orderPaymentMethods(props.customPaymentMethods, props.paymentMethodOrder);
+  const paymentOptions = allPaymentMethods.map((label) => ({
+    label,
+    Icon: label === "Naqd" ? Banknote : label === "Karta" ? CreditCard : Wallet,
+  }));
   const visiblePaymentMethods = !props.paymentChosen
     ? []
     : props.method === "MIXED" && !props.standaloneCustomMethod
@@ -516,6 +557,23 @@ export function FigmaPosView(props: FigmaPosViewProps) {
 
   return (
     <div className="figma-pos">
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 3500,
+          style: {
+            background: "var(--surface-raised, #fff)",
+            color: "var(--text-strong, #0f1729)",
+            border: "1px solid var(--line, #e3e7ee)",
+            borderRadius: "12px",
+            padding: "12px 16px",
+            fontSize: "15px",
+            fontWeight: 500,
+            boxShadow: "var(--sh-lg, 0 8px 24px rgba(16,24,40,.12))",
+          },
+          error: { iconTheme: { primary: "#e5484d", secondary: "#fff" } },
+        }}
+      />
       <div className="figma-main">
         <header className="figma-topbar">
           <div className="figma-topbar-left">
@@ -868,7 +926,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               <span><Shortcut>Del</Shortcut> o&apos;chirish</span>
               <span><Shortcut>/</Shortcut> qidirish</span>
               <span><Shortcut>F4</Shortcut> chegirma</span>
-              <span><Shortcut>F9</Shortcut> kechiktirish</span>
             </div>
           </section>
 
@@ -880,10 +937,10 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   action={
                     <button
                       type="button"
-                      className="figma-text-action"
+                      className="figma-quiet-action has-label"
                       onClick={openNewCustomer}
                     >
-                      <FigmaIcon index={27} size={16} />
+                      <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
                       Yangi mijoz
                     </button>
                   }
@@ -990,7 +1047,21 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               </section>
 
               <section className="figma-checkout-section figma-payment-section">
-                <SectionHeading>To‘lov usuli</SectionHeading>
+                <SectionHeading
+                  action={
+                    <button
+                      type="button"
+                      className="figma-quiet-action"
+                      onClick={() => setPaymentModalOpen(true)}
+                      aria-label="To‘lov usullarini boshqarish"
+                      title="To‘lov usullarini boshqarish"
+                    >
+                      <Settings size={20} strokeWidth={1.5} absoluteStrokeWidth />
+                    </button>
+                  }
+                >
+                  To‘lov usuli
+                </SectionHeading>
                 <div className="figma-payment-tiles">
                   {paymentOptions.map(({ label, Icon }) => {
                     const active = visiblePaymentMethods.includes(label);
@@ -1091,7 +1162,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                     {discountOpen && (
                       <button
                         type="button"
-                        className="figma-text-action"
+                        className="figma-quiet-action has-label"
                         onClick={() => discountRef.current?.focus()}
                       >
                         <Tag size={15} strokeWidth={1.7} />
@@ -1104,7 +1175,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                       aria-label={discountOpen ? "Chegirmani yopish" : "Chegirmani ochish"}
                       onClick={() => setDiscountOpen((open) => !open)}
                     >
-                      <ChevronDown size={18} strokeWidth={1.8} />
+                      <ChevronDown size={20} strokeWidth={1.5} absoluteStrokeWidth />
                     </button>
                   </div>
                 </div>
@@ -1162,6 +1233,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 </div>
               </section>
 
+              {props.features.wholesale && (
               <section className="figma-checkout-section figma-toggle-section">
                 <label className="check figma-toggle-row">
                   <input
@@ -1175,7 +1247,9 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   <span className="figma-toggle-title">Ulgurji</span>
                 </label>
               </section>
+              )}
 
+              {props.features.delivery && (
               <section className="figma-checkout-section figma-toggle-section figma-delivery-section">
                 <label className="check figma-toggle-row">
                   <input
@@ -1270,6 +1344,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   </div>
                 )}
               </section>
+              )}
 
             </div>
 
@@ -1313,9 +1388,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   (props.hasDeferredSelection && !props.settlementDate)
                 }
               >
-                <Check className="figma-button-icon" size={20} strokeWidth={1.8} aria-hidden="true" />
                 <span>{props.submitting ? "Saqlanmoqda..." : "To‘lash"}</span>
-                <Shortcut>F10</Shortcut>
               </button>
               <button
                 type="button"
@@ -1323,9 +1396,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 onClick={openPostpone}
                 disabled={props.submitting || props.cart.length === 0}
               >
-                <Pause className="figma-button-icon" size={20} strokeWidth={1.8} aria-hidden="true" />
                 <span>Kechiktirish</span>
-                <Shortcut>F9</Shortcut>
               </button>
             </div>
           </aside>
@@ -1367,6 +1438,16 @@ export function FigmaPosView(props: FigmaPosViewProps) {
           autoPrint={props.receipt.autoPrint}
         />
       )}
+      <PaymentMethodsDrawer
+        open={paymentModalOpen}
+        onClose={() => setPaymentModalOpen(false)}
+        methods={allPaymentMethods}
+        deferred={props.deferredPaymentMethods}
+        onSave={savePaymentMethods}
+        onRemoved={(name) => {
+          if (visiblePaymentMethods.includes(name)) removePaymentMethod(name);
+        }}
+      />
       <PostponeDrawer open={postponeOpen} onClose={() => setPostponeOpen(false)} onSubmit={submitPostpone} />
     </div>
   );

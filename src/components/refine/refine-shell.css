@@ -19,6 +19,13 @@
   overflow-y: auto;
 }
 
+/* Short windows: drop the "Bosqichma-bosqich o'tish" info card so the footer (theme, Chiqish, user) stays in view. */
+@media (max-height: 820px) {
+  .refine-ds .rf-shell > .sb .sb-card {
+    display: none;
+  }
+}
+
 /* The 1kassa mark replaces the gradient letter tile. */
 .refine-ds .brand-mark {
   background: none;
@@ -53,11 +60,6 @@
   color: var(--sb-text-strong);
 }
 
-.refine-ds .topbar {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-}
 
 /* Full-bleed pages (Kassa): the viewport is split into sidebar + a fixed-height work area (no shell top bar). */
 .refine-ds .rf-shell.is-bleed {
@@ -122,10 +124,6 @@
 
   .refine-ds .content {
     padding: var(--sp-4);
-  }
-
-  .refine-ds .topbar {
-    padding: var(--sp-3) var(--sp-4);
   }
 }
 

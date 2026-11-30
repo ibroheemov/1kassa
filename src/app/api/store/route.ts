@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { resolveFeatures, sanitizeFeatures } from "@/lib/features";
 
 export async function GET() {
   const session = await getSession();
@@ -70,6 +71,19 @@ export async function PATCH(req: NextRequest) {
   }
   if (body.deferredPaymentMethods !== undefined) {
     data.deferredPaymentMethods = body.deferredPaymentMethods;
+  }
+  if (body.features !== undefined) {
+    if (session.role !== "ADMIN") {
+      return NextResponse.json({ error: "Funksiyalarni faqat administrator o'zgartira oladi" }, { status: 403 });
+    }
+    const current = await prisma.store.findUnique({ where: { id: session.storeId }, select: { features: true } });
+    data.features = { ...resolveFeatures(current?.features), ...sanitizeFeatures(body.features) };
+  }
+  if (body.paymentMethodOrder !== undefined) {
+    if (!Array.isArray(body.paymentMethodOrder) || body.paymentMethodOrder.some((item: unknown) => typeof item !== "string")) {
+      return NextResponse.json({ error: "To'lov usullari tartibi noto'g'ri" }, { status: 400 });
+    }
+    data.paymentMethodOrder = body.paymentMethodOrder;
   }
   if (data.name === null || data.name === "") {
     return NextResponse.json({ error: "Do'kon nomini kiriting" }, { status: 400 });

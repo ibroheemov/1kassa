@@ -2,22 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  Banknote,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Loader2,
-  Package,
   Percent,
   Printer,
   Receipt,
   Search,
-  TrendingUp,
   X,
 } from "lucide-react";
 import { ReceiptModal } from "../pos/ReceiptModal";
-import { formatDateTime, formatNumber, formatSom } from "@/lib/format";
+import { formatCompact, formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import { periodToParams, toDateInputValue, toMonthInputValue, type PeriodValue } from "@/lib/period";
 import { receiptNumber as shortReceiptNumber, resolveMethodLabel, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
 import type { SaleListRow, SalesListResult, SalesMethodFilter, SalesStatusFilter } from "@/lib/salesList";
@@ -62,9 +59,9 @@ function methodTone(method: string) {
     case "CREDIT":
       return "badge-warning";
     case "MIXED":
-      return "badge-primary";
+      return "badge-accent";
     default:
-      return "badge-outline";
+      return "badge-primary";
   }
 }
 
@@ -201,12 +198,9 @@ export function SotuvlarView({
   }
 
   return (
-    <>
+    <div className="sv-page">
       <div className="page-h">
         <div className="ttl">
-          <span className="t-overline" style={{ color: "var(--primary-text)" }}>
-            Savdo
-          </span>
           <h1 className="t-h1">Sotuvlar</h1>
           <p className="t-body-sm">Cheklar va savdo tarixi · {periodText}</p>
         </div>
@@ -229,7 +223,7 @@ export function SotuvlarView({
             ))}
           </div>
           {periodKind === "month" && (
-            <label className="control control-sm sv-date">
+            <label className="control control-soft control-lg sv-date">
               <CalendarDays className="ic" size={16} />
               <input
                 type="month"
@@ -245,7 +239,7 @@ export function SotuvlarView({
           )}
           {periodKind === "range" && (
             <>
-              <label className="control control-sm sv-date">
+              <label className="control control-soft control-lg sv-date">
                 <CalendarDays className="ic" size={16} />
                 <input
                   type="date"
@@ -259,7 +253,7 @@ export function SotuvlarView({
                 />
               </label>
               <span className="sv-dash">—</span>
-              <label className="control control-sm sv-date">
+              <label className="control control-soft control-lg sv-date">
                 <CalendarDays className="ic" size={16} />
                 <input
                   type="date"
@@ -279,20 +273,14 @@ export function SotuvlarView({
       </div>
 
       <div className="sv-kpis">
-        <div className="card kpi sv-kpi">
-          <span className="ic-tile">
-            <Banknote className="ic" size={20} />
-          </span>
+        <div className="card kpi sv-kpi sv-hero sv-hero-primary">
           <div className="sv-kpi-body">
             <span className="kpi-label">Jami savdo</span>
-            <span className="kpi-val">{formatNumber(summary.totalSales)}<small>UZS</small></span>
-            <span className="kpi-foot">O‘rtacha chek: {formatSom(averageReceipt)}</span>
+            <span className="kpi-val">{formatCompact(summary.totalSales)}<small>UZS</small></span>
+            <span className="kpi-foot">O‘rtacha chek: {formatCompact(averageReceipt)} so&apos;m</span>
           </div>
         </div>
-        <div className="card kpi sv-kpi">
-          <span className="ic-tile info">
-            <Receipt className="ic" size={20} />
-          </span>
+        <div className="card kpi sv-kpi sv-hero sv-hero-secondary">
           <div className="sv-kpi-body">
             <span className="kpi-label">Cheklar</span>
             <span className="kpi-val">{formatNumber(summary.receipts)}</span>
@@ -301,17 +289,14 @@ export function SotuvlarView({
             </span>
           </div>
         </div>
-        <div className="card kpi sv-kpi">
-          <span className="ic-tile warning">
-            <Package className="ic" size={20} />
-          </span>
+        <div className="card kpi sv-kpi sv-hero sv-hero-info">
           <div className="sv-kpi-body">
             <span className="kpi-label">Sotilgan mahsulot</span>
             <span className="kpi-val">{formatNumber(summary.itemsSold)}<small>dona</small></span>
             <span className="kpi-foot">
               {summary.discountTotal > 0 ? (
                 <>
-                  <Percent className="ic" size={12} /> Chegirma: {formatSom(summary.discountTotal)}
+                  <Percent className="ic" size={12} /> Chegirma: {formatCompact(summary.discountTotal)} so&apos;m
                 </>
               ) : (
                 "Chegirmalarsiz"
@@ -320,13 +305,10 @@ export function SotuvlarView({
           </div>
         </div>
         {canSeeProfit && summary.totalProfit !== null && (
-          <div className="card kpi sv-kpi">
-            <span className="ic-tile success">
-              <TrendingUp className="ic" size={20} />
-            </span>
+          <div className={`card kpi sv-kpi sv-hero ${summary.totalProfit !== null && summary.totalProfit < 0 ? "sv-hero-danger" : "sv-hero-success"}`}>
             <div className="sv-kpi-body">
               <span className="kpi-label">Daromad</span>
-              <span className="kpi-val">{formatNumber(summary.totalProfit)}<small>UZS</small></span>
+              <span className={`kpi-val${summary.totalProfit < 0 ? " is-negative" : ""}`}>{formatCompact(summary.totalProfit)}<small>UZS</small></span>
               <span className="kpi-foot">
                 {summary.totalSales > 0 ? `Marja ${Math.round((summary.totalProfit / summary.totalSales) * 100)}%` : "—"}
               </span>
@@ -348,17 +330,17 @@ export function SotuvlarView({
         </div>
 
         <div className="tbl-bar sv-bar">
-          <div className="control control-sm sv-search">
+          <div className="control control-soft control-lg sv-search">
             <Search className="ic" size={16} />
             <input
-              placeholder="Mijoz, sotuvchi, mahsulot yoki chek raqami"
+              placeholder="Mijoz, mahsulot yoki chek raqami"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               aria-label="Savdolarni qidirish"
             />
           </div>
           <span className="grow" />
-          <div className="control control-sm sv-select">
+          <div className="control control-soft control-lg sv-select">
             <select
               aria-label="To‘lov turi"
               value={method}
@@ -375,7 +357,7 @@ export function SotuvlarView({
             </select>
             <ChevronDown className="ic" size={14} />
           </div>
-          <div className="seg seg-sm" role="tablist" aria-label="Holat">
+          <div className="seg" role="tablist" aria-label="Holat">
             {STATUSES.map(([key, label]) => (
               <button
                 type="button"
@@ -528,7 +510,7 @@ export function SotuvlarView({
       )}
 
       <ReceiptModal open={!!previewSale} onClose={() => setPreviewSale(null)} sale={previewSale} settings={receipt} />
-    </>
+    </div>
   );
 }
 
