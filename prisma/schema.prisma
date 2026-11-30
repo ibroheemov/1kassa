@@ -78,6 +78,10 @@ model Store {
   locationLng             Float?
   customPaymentMethods    Json?
   deferredPaymentMethods  Json?
+  // Display order of every payment method on the Kassa (built-in and custom), e.g. ["Karta","Naqd","Click"].
+  paymentMethodOrder      Json?
+  // Optional New-design features switched on for this store, e.g. {"delivery":true}; see src/lib/features.ts.
+  features                Json?
   createdAt               DateTime @default(now())
 
   users            User[]

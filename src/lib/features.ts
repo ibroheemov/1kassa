@@ -1,0 +1,63 @@
+// Optional features of the New design. A store switches each one on in Sozlamalar; until then it stays hidden.
+// Turning a feature off only hides it: the data behind it (groups, tags, loyalty tiers, orders) is kept.
+
+export type FeatureKey = "wholesale" | "delivery" | "customerGroups" | "loyalty";
+
+export type FeatureDefinition = {
+  key: FeatureKey;
+  label: string;
+  description: string;
+  area: "Kassa" | "Mijozlar";
+  default: boolean;
+};
+
+export const FEATURES: FeatureDefinition[] = [
+  {
+    key: "wholesale",
+    label: "Ulgurji savdo",
+    description: "Kassada “Ulgurji” belgisi ko‘rinadi.",
+    area: "Kassa",
+    default: false,
+  },
+  {
+    key: "delivery",
+    label: "Yetkazib berish",
+    description: "Kassada “Yetkazib berish kerak” bo‘limi va yetkazib berish sanasi, manzili ko‘rinadi.",
+    area: "Kassa",
+    default: false,
+  },
+  {
+    key: "customerGroups",
+    label: "Guruhlar va teglar",
+    description: "Mijozlar bo‘limida “Guruhlar va teglar” sahifasi ochiladi.",
+    area: "Mijozlar",
+    default: false,
+  },
+  {
+    key: "loyalty",
+    label: "Sodiqlik dasturi",
+    description: "Mijozlar bo‘limida “Sodiqlik dasturi” sahifasi ochiladi.",
+    area: "Mijozlar",
+    default: false,
+  },
+];
+
+export type Features = Record<FeatureKey, boolean>;
+
+/** The stored JSON (possibly missing or partial) merged over the defaults. */
+export function resolveFeatures(raw: unknown): Features {
+  const stored = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  return Object.fromEntries(
+    FEATURES.map((feature) => [feature.key, typeof stored[feature.key] === "boolean" ? stored[feature.key] : feature.default])
+  ) as Features;
+}
+
+/** Keeps only known keys with boolean values, for saving. */
+export function sanitizeFeatures(raw: unknown): Partial<Features> {
+  const stored = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const out: Partial<Features> = {};
+  for (const feature of FEATURES) {
+    if (typeof stored[feature.key] === "boolean") out[feature.key] = stored[feature.key] as boolean;
+  }
+  return out;
+}
