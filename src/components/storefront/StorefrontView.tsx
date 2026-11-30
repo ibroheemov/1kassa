@@ -7,9 +7,12 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
+import { ImageLightbox } from "@/components/ui/ImageLightbox";
+import { ProductImage } from "@/components/ui/ProductImage";
 import { formatSom } from "@/lib/format";
 import { INSTALLMENT_MONTHS, installmentMonthlyPayment, installmentUnitPrice } from "@/lib/installment";
 import { discountPercent, effectivePrice } from "@/lib/productPrice";
+import { productImages } from "@/lib/productImages";
 import { cn } from "@/lib/cn";
 
 type ProductWithCategory = Product & { category: Category | null };
@@ -29,6 +32,9 @@ export function StorefrontView({
   const [onSaleOnly, setOnSaleOnly] = useState(initialOnSaleOnly);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [lightboxProduct, setLightboxProduct] = useState<ProductWithCategory | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
+  const lightboxImages = lightboxProduct ? productImages(lightboxProduct) : [];
 
   const filtered = useMemo(() => {
     return products.filter((p) => {
@@ -115,9 +121,18 @@ export function StorefrontView({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {filtered.map((p) => (
           <Card key={p.id} className="flex flex-col gap-2 p-3">
-            <div className="flex aspect-square items-center justify-center rounded-lg bg-surface-muted text-muted">
-              <ShoppingCart size={28} />
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (!productImages(p).length) return;
+                setLightboxProduct(p);
+                setLightboxIndex(0);
+              }}
+              className={cn("w-full", productImages(p).length ? "cursor-zoom-in" : "cursor-default")}
+              aria-label={productImages(p).length ? `${p.name} rasmini kattalashtirish` : undefined}
+            >
+              <ProductImage src={productImages(p)[0]} name={p.name} className="aspect-square w-full rounded-lg text-xl" />
+            </button>
             <p className="line-clamp-2 text-sm font-semibold leading-snug">{p.name}</p>
             <div className="flex flex-wrap items-center gap-1">
               <Badge tone="accent" className="w-fit">
@@ -137,15 +152,6 @@ export function StorefrontView({
                 <span className={cn("text-sm font-bold", discountPercent(p) !== null && "text-danger")}>
                   {formatSom(effectivePrice(p))}
                 </span>
-                {effectivePrice(p) > 0 && (
-                  // The lowest monthly payment (the 12-month one) as a highlighted "from" label.
-                  <span className="mt-1 w-fit rounded-md bg-info-soft px-1.5 py-0.5 text-[11px] font-semibold leading-tight text-info">
-                    {formatSom(
-                      installmentMonthlyPayment(installmentUnitPrice(effectivePrice(p), p.installmentMarkups, 12), 12)
-                    )}{" "}
-                    dan
-                  </span>
-                )}
               </div>
               <button
                 onClick={() => addToCart(p)}
@@ -175,6 +181,16 @@ export function StorefrontView({
           </span>
           <span>{formatSom(totalPrice)}</span>
         </button>
+      )}
+
+      {lightboxProduct && lightboxImages.length > 0 && (
+        <ImageLightbox
+          title={lightboxProduct.name}
+          images={lightboxImages}
+          index={lightboxIndex}
+          onIndexChange={setLightboxIndex}
+          onClose={() => setLightboxProduct(null)}
+        />
       )}
 
       <CartDrawer
