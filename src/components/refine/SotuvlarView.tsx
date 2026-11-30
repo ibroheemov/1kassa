@@ -305,7 +305,7 @@ export function SotuvlarView({
           </div>
         </div>
         {canSeeProfit && summary.totalProfit !== null && (
-          <div className={`card kpi sv-kpi sv-hero ${summary.totalProfit !== null && summary.totalProfit < 0 ? "sv-hero-danger" : "sv-hero-success"}`}>
+          <div className="card kpi sv-kpi sv-hero sv-hero-brand">
             <div className="sv-kpi-body">
               <span className="kpi-label">Daromad</span>
               <span className={`kpi-val${summary.totalProfit < 0 ? " is-negative" : ""}`}>{formatCompact(summary.totalProfit)}<small>UZS</small></span>

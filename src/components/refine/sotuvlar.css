@@ -419,6 +419,7 @@
 .refine-ds .sv-page .sv-hero-secondary { --hero-1: #B692FF; --hero-2: #8F5CFA; --hero-3: #5E34C2; --hero-glow: rgba(160, 110, 255, 0.45); --hero-ink: #fff; }
 .refine-ds .sv-page .sv-hero-info { --hero-1: #5CC6FF; --hero-2: #1488DA; --hero-3: #0A58A6; --hero-glow: rgba(56, 182, 255, 0.45); --hero-ink: #fff; }
 .refine-ds .sv-page .sv-hero-success { --hero-1: #72F2C4; --hero-2: #2EE2A0; --hero-3: #12A673; --hero-glow: rgba(46, 226, 160, 0.4); --hero-ink: #04281B; }
+.refine-ds .sv-page .sv-hero-brand { --hero-1: #FF6B9B; --hero-2: #FF2E6C; --hero-3: #C70F4B; --hero-glow: rgba(255, 46, 108, 0.45); --hero-ink: #fff; }
 .refine-ds .sv-page .sv-hero-danger { --hero-1: #FF6C95; --hero-2: #E82A62; --hero-3: #B3124B; --hero-glow: rgba(255, 46, 108, 0.45); --hero-ink: #fff; }
 
 /* Bigger card contents (numbers use the short "M" from one million up, so they fit). */
