@@ -22,6 +22,7 @@ import { CameraCaptureModal } from "@/components/inventory/CameraCaptureModal";
 import { LegacyScope } from "../LegacyScope";
 import { RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
 import "./ombor-modals.css";
+import { imageFileToDataUrl } from "@/lib/resizeImage";
 
 type Supplier = { id: string; name: string; phone: string | null };
 type UnitOption = "dona" | "litr" | "kg" | "metr";
@@ -151,9 +152,7 @@ function ProductForm({
 
   function pickImages(files: FileList) {
     Array.from(files).forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => setImages((prev) => [...prev, String(reader.result)]);
-      reader.readAsDataURL(file);
+      void imageFileToDataUrl(file).then((dataUrl) => setImages((prev) => [...prev, dataUrl]));
     });
   }
 

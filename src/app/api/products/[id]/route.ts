@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { installmentMarkupsForStorage } from "@/lib/installment";
+import { productImageOmit, resolveSubmittedImages } from "@/lib/productImageUrls";
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[id]">) {
   const session = await getSession();
@@ -17,7 +18,11 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
   // Prices were synced when the list loaded; re-sync so a manual edit is based
   // on the current rate.
   await syncUsdPrices(session.storeId);
-  const images: string[] = Array.isArray(body.images) ? body.images.filter((u: unknown) => typeof u === "string") : [];
+  // Kept photos come back as URLs (see withImageUrls); swap them for the stored data.
+  const images = resolveSubmittedImages(
+    Array.isArray(body.images) ? body.images.filter((u: unknown) => typeof u === "string") : [],
+    product
+  );
 
   // The edit form sends its own currency + rate, same as creating a product —
   // this is what lets switching a product into (or out of) Dollar mode while
@@ -36,7 +41,8 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
       lowStockAt: Number(body.lowStockAt ?? 3),
       categoryId: body.categoryId || null,
       imageUrl: images[0] ?? null,
-      images: images.length ? images : Prisma.JsonNull,
+      // The first photo already lives in imageUrl; only keep the list when there are several.
+      images: images.length > 1 ? images : Prisma.JsonNull,
       unit: body.unit || "dona",
       barcodePrice: body.barcodePrice ? Number(body.barcodePrice) : null,
       onSale: Boolean(body.onSale),
@@ -48,6 +54,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
       salePriceUsd: null,
       barcodePriceUsd: null,
     },
+    omit: productImageOmit,
   });
 
   return NextResponse.json({ product: updated });

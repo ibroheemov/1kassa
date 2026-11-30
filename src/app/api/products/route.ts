@@ -1,3 +1,4 @@
+import { productImageOmit, resolveSubmittedImages, withImageUrls } from "@/lib/productImageUrls";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
@@ -29,12 +30,15 @@ export async function GET(req: NextRequest) {
   };
 
   await syncUsdPrices(session.storeId);
-  let products = await prisma.product.findMany({
-    where,
-    orderBy: { name: "asc" },
-    take: status === "all" ? take : undefined,
-    include: { category: true },
-  });
+  let products = await withImageUrls(
+    await prisma.product.findMany({
+      where,
+      orderBy: { name: "asc" },
+      take: status === "all" ? take : undefined,
+      include: { category: true },
+      omit: productImageOmit,
+    })
+  );
 
   if (status === "low") products = products.filter((p) => p.stock > 0 && p.stock <= p.lowStockAt).slice(0, take);
   if (status === "out") products = products.filter((p) => p.stock <= 0).slice(0, take);
@@ -62,7 +66,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Bu SKU allaqachon mavjud" }, { status: 409 });
   }
 
-  const images: string[] = Array.isArray(body.images) ? body.images.filter((u: unknown) => typeof u === "string") : [];
+  const images = resolveSubmittedImages(
+    Array.isArray(body.images) ? body.images.filter((u: unknown) => typeof u === "string") : [],
+    null
+  );
   const supplierId: string | undefined = body.supplierId || undefined;
   const intakeQty = Number(body.stock ?? 0);
   const costPrice = Number(body.costPrice ?? 0);
@@ -91,7 +98,8 @@ export async function POST(req: NextRequest) {
         lowStockAt: Number(body.lowStockAt ?? 3),
         categoryId: body.categoryId || null,
         imageUrl: images[0] ?? body.imageUrl ?? null,
-        images: images.length ? images : undefined,
+        // The first photo already lives in imageUrl; only keep the list when there are several.
+        images: images.length > 1 ? images : undefined,
         unit: body.unit || "dona",
         barcodePrice: body.barcodePrice ? Number(body.barcodePrice) : null,
         onSale: Boolean(body.onSale),

@@ -1,3 +1,4 @@
+import { productImageOmit, withImageUrls } from "@/lib/productImageUrls";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getInventorySummary } from "@/lib/stats";
@@ -15,7 +16,8 @@ export default async function NewDesignOmborPage() {
       where: { storeId: session.storeId },
       orderBy: { name: "asc" },
       include: { category: true },
-    }),
+      omit: productImageOmit,
+    }).then(withImageUrls),
     prisma.category.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
     getInventorySummary(session.storeId),
     prisma.store.findUnique({ where: { id: session.storeId } }),
