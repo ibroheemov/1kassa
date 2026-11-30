@@ -27,11 +27,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { KassaMark, KassaWordmark } from "./KassaMark";
+import type { Features, FeatureKey } from "@/lib/features";
 import "./refine-tokens.css";
 import "./refine-ui.css";
 import "./refine-shell.css";
 
-type SubEntry = { href: string; label: string; icon: LucideIcon };
+type SubEntry = { href: string; label: string; icon: LucideIcon; feature?: FeatureKey };
 type NavEntry = { href: string; label: string; icon: LucideIcon; migrated: boolean; sub?: SubEntry[] };
 
 const MIJOZLAR = "/admin/yangi-dizayn/mijozlar";
@@ -48,8 +49,8 @@ const navEntries: NavEntry[] = [
     migrated: true,
     sub: [
       { href: MIJOZLAR, label: "Barcha mijozlar", icon: Users },
-      { href: `${MIJOZLAR}/guruhlar`, label: "Guruhlar va teglar", icon: Tags },
-      { href: `${MIJOZLAR}/sodiqlik`, label: "Sodiqlik dasturi", icon: Gift },
+      { href: `${MIJOZLAR}/guruhlar`, label: "Guruhlar va teglar", icon: Tags, feature: "customerGroups" },
+      { href: `${MIJOZLAR}/sodiqlik`, label: "Sodiqlik dasturi", icon: Gift, feature: "loyalty" },
       { href: `${MIJOZLAR}/qarzlar`, label: "Mijozlar qarzlari", icon: HandCoins },
       { href: `${MIJOZLAR}/buyurtmalar`, label: "Buyurtmalar", icon: UsersRound },
     ],
@@ -58,7 +59,7 @@ const navEntries: NavEntry[] = [
   { href: "/admin/moliya", label: "Moliya", icon: Wallet, migrated: false },
   { href: "/admin/xodimlar", label: "Xodimlar", icon: UserCog, migrated: false },
   { href: "/admin/yangi-dizayn/kategoriyalar", label: "Kategoriyalar", icon: Tags, migrated: true },
-  { href: "/admin/sozlamalar", label: "Sozlamalar", icon: Settings, migrated: false },
+  { href: "/admin/yangi-dizayn/sozlamalar", label: "Sozlamalar", icon: Settings, migrated: true },
 ];
 
 function initials(name: string) {
@@ -75,10 +76,13 @@ function initials(name: string) {
 export function RefineShell({
   storeName,
   userName,
+  features,
   children,
 }: {
   storeName: string;
   userName: string;
+  /** Optional features the store has switched on; hidden ones drop out of the sub-menus. */
+  features: Features;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -104,10 +108,11 @@ export function RefineShell({
   const bleed = pathname === "/admin/yangi-dizayn";
 
   const current = navEntries.find((entry) => entry.migrated && entry.href !== "/admin/yangi-dizayn" && pathname.startsWith(entry.href));
-  const currentSub = current?.sub
+  const visibleSub = current?.sub?.filter((item) => !item.feature || features[item.feature]);
+  const currentSub = visibleSub
     ?.slice()
     .reverse()
-    .find((item) => (item.href === current.href ? pathname === item.href : pathname.startsWith(item.href)));
+    .find((item) => (item.href === current?.href ? pathname === item.href : pathname.startsWith(item.href)));
 
   // A section with subpages swaps the nav for its own panel (back chevron + subpages) while one of its
   // pages is open. "Back" shows the main nav again without leaving the page, until the route changes.
@@ -155,7 +160,7 @@ export function RefineShell({
                   <subPanel.icon className="ic rf-subnav-ic" size={20} />
                   <span className="hide-c">{subPanel.label}</span>
                 </button>
-                {subPanel.sub!.map((item) => {
+                {visibleSub!.map((item) => {
                   const active = item.href === currentSub?.href;
                   return (
                     <Link
@@ -238,49 +243,21 @@ export function RefineShell({
               {dark ? <Sun className="ic" size={20} /> : <Moon className="ic" size={20} />}
               <span className="hide-c">{dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}</span>
             </button>
-            <div className="sb-user" title={userName}>
+            <button type="button" className="sb-item" onClick={logout} title="Chiqish" aria-label="Chiqish">
+              <LogOut className="ic" size={20} />
+              <span className="hide-c">Chiqish</span>
+            </button>
+            <div className="sb-user" title={`${userName} · ${storeName}`}>
               <span className="av av-sm av-1">{initials(userName)}</span>
               <span className="hide-c" style={{ minWidth: 0 }}>
                 <b className="rf-ellipsis">{userName}</b>
-                <small>Tizimga kirgan</small>
+                <small className="rf-ellipsis">{storeName}</small>
               </span>
             </div>
           </div>
         </aside>
 
         <div className="main">
-          {!bleed && (
-            <header className="topbar">
-              <nav className="crumbs" aria-label="Breadcrumb">
-                <Link href="/admin/yangi-dizayn">Yangi dizayn</Link>
-                <span className="sep">
-                  <ChevronRight className="ic" size={14} />
-                </span>
-                {currentSub ? (
-                  <>
-                    <Link href={current!.href}>{current!.label}</Link>
-                    <span className="sep">
-                      <ChevronRight className="ic" size={14} />
-                    </span>
-                    <span aria-current="page">{currentSub.label}</span>
-                  </>
-                ) : (
-                  <span aria-current="page">{current?.label ?? "Kassa"}</span>
-                )}
-              </nav>
-              <span className="grow" />
-              <div className="hdr-user" title={userName}>
-                <span className="av">{initials(userName)}</span>
-                <span className="rf-hide-m">
-                  <b>{userName}</b>
-                  <small>{storeName}</small>
-                </span>
-              </div>
-              <button type="button" className="hdr-btn" onClick={logout} aria-label="Chiqish" title="Chiqish">
-                <LogOut className="ic" size={18} />
-              </button>
-            </header>
-          )}
           <main className="content">{children}</main>
         </div>
       </div>

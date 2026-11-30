@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveFeatures } from "@/lib/features";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { PosView } from "@/components/pos/PosView";
 
@@ -55,6 +56,8 @@ export default async function NewDesignKassaPage() {
       currentUserName={currentUser?.name ?? "Men"}
       enableMixedPayment={store?.enableMixedPayment ?? true}
       customPaymentMethods={Array.isArray(store?.customPaymentMethods) ? (store.customPaymentMethods as string[]) : []}
+      features={resolveFeatures(store?.features)}
+      paymentMethodOrder={Array.isArray(store?.paymentMethodOrder) ? (store.paymentMethodOrder as string[]) : []}
       deferredPaymentMethods={
         store?.deferredPaymentMethods && typeof store.deferredPaymentMethods === "object"
           ? (store.deferredPaymentMethods as Record<string, boolean>)

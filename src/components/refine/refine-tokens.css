@@ -47,9 +47,10 @@
   --text: #2E384B;            /* primary body */
   --text-2: #546075;          /* secondary */
   --text-3: #66718A;          /* muted, meta (4.6:1 on white) */
-  --text-placeholder: #8E97A8;
-  --text-disabled: #7E889C;
-  --text-faint: #A9B1BF;
+  --text-placeholder: #66718A; /* 4.5:1 on fields */
+  --text-disabled: #75809A;    /* disabled controls only (WCAG-exempt), still legible */
+  --text-faint: #A9B1BF;       /* decorative marks only, never text */
+  --icon-idle: #7B869B;        /* quiet icons: 3:1 on white and fields */
   --sb-text: #8D99B6;         /* sidebar idle */
   --sb-text-strong: #E8EDF8;  /* sidebar active / headings */
   --sb-accent: #9DB5FF;
@@ -124,8 +125,9 @@
   --info-soft: rgba(64, 160, 255, .13); --info-border: rgba(64, 160, 255, .35); --info-text: #6DB6FF;
   --neutral-soft: rgba(255,255,255,.07); --neutral-text: #B3BDD0;
   --text-strong: #F3F6FC; --text: #D6DCE8; --text-2: #A5B0C4; --text-3: #8892A8;
-  --text-placeholder: #66718A; --text-disabled: #606B86;
+  --text-placeholder: #7F8BA6; --text-disabled: #6C7893;
   --text-faint: #4D576D;
+  --icon-idle: #7C88A4;
   --line: #222C45; --line-soft: #1A2339; --line-strong: #2F3A57;
   --hover: rgba(255, 255, 255, .045); --active: rgba(255, 255, 255, .08);
   --ring: 0 0 0 3px rgba(76, 125, 255, .38);
