@@ -20,6 +20,7 @@ export function RfModal({
   icon,
   iconTone,
   width = 520,
+  className,
   nested = false,
   busy = false,
   footer,
@@ -33,6 +34,8 @@ export function RfModal({
   icon?: ReactNode;
   iconTone?: "success" | "warning" | "danger" | "info";
   width?: number;
+  /** Extra class on the .modal, e.g. "rfm-xl" for the roomy form sizing. */
+  className?: string;
   nested?: boolean;
   /** While true, clicking the overlay or pressing Escape does not close the modal. */
   busy?: boolean;
@@ -86,7 +89,7 @@ export function RfModal({
   );
 
   const shared = {
-    className: "modal rfm-modal",
+    className: `modal rfm-modal${className ? ` ${className}` : ""}`,
     role: "dialog",
     "aria-modal": true,
     "aria-labelledby": titleId,
@@ -207,6 +210,132 @@ export function RfSegment<T extends string>({
           {label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Optional group that starts closed: a title row with "ixtiyoriy" or "N ta to'ldirilgan", opens to show its fields. */
+export function RfCollapse({
+  title,
+  count = 0,
+  open,
+  onToggle,
+  children,
+}: {
+  title: ReactNode;
+  count?: number;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section className={`rfm-collapse${open ? " is-open" : ""}`}>
+      <button type="button" className="rfm-collapse-h" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+        <b className="rfm-collapse-t">{title}</b>
+        {count > 0 ? (
+          <span className="badge badge-sm badge-primary">{count} ta to‘ldirilgan</span>
+        ) : (
+          <span className="rfm-collapse-opt">ixtiyoriy</span>
+        )}
+        <ChevronDown className="ic rfm-chev" size={18} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="rfm-collapse-b" id={id}>
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Right-hand drawer with the same Escape and busy behaviour as RfModal (and the same openStack, so a nested
+ * RfModal opened from inside it closes first). Renders as a <form> when `onSubmit` is given.
+ */
+export function RfDrawer({
+  onClose,
+  title,
+  width = 640,
+  className,
+  busy = false,
+  footer,
+  onSubmit,
+  children,
+}: {
+  onClose: () => void;
+  title: ReactNode;
+  width?: number;
+  className?: string;
+  busy?: boolean;
+  footer?: ReactNode;
+  onSubmit?: () => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const titleId = `${id}-title`;
+  const closeRef = useRef(onClose);
+  const busyRef = useRef(busy);
+  useEffect(() => {
+    closeRef.current = onClose;
+    busyRef.current = busy;
+  });
+
+  useEffect(() => {
+    openStack.push(id);
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape" || openStack[openStack.length - 1] !== id) return;
+      event.stopPropagation();
+      if (!busyRef.current) closeRef.current();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      const index = openStack.lastIndexOf(id);
+      if (index >= 0) openStack.splice(index, 1);
+    };
+  }, [id]);
+
+  const content = (
+    <>
+      <div className="drawer-h">
+        <div className="sv-drawer-title">
+          <b id={titleId}>{title}</b>
+        </div>
+        <button type="button" className="x-btn" onClick={onClose} disabled={busy} aria-label="Yopish">
+          <X className="ic" size={18} />
+        </button>
+      </div>
+      <div className="drawer-b">{children}</div>
+      {footer && <div className="drawer-f rfm-drawer-f">{footer}</div>}
+    </>
+  );
+
+  const shared = {
+    className: `drawer rfm-drawer${className ? ` ${className}` : ""}`,
+    role: "dialog",
+    "aria-modal": true,
+    "aria-labelledby": titleId,
+    style: { width },
+    onClick: (event: React.MouseEvent) => event.stopPropagation(),
+  } as const;
+
+  return (
+    <div className="rfm-drawer-overlay" onClick={() => !busy && onClose()}>
+      {onSubmit ? (
+        <form
+          {...shared}
+          noValidate
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            onSubmit();
+          }}
+        >
+          {content}
+        </form>
+      ) : (
+        <aside {...shared}>{content}</aside>
+      )}
     </div>
   );
 }

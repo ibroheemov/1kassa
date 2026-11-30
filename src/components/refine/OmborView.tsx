@@ -16,6 +16,7 @@ import {
   MoreVertical,
   Package,
   Pencil,
+  Percent,
   Plus,
   Rows3,
   Search,
@@ -41,6 +42,7 @@ import { OmborBarcodeModal } from "./ombor/OmborBarcodeModal";
 import { OmborFilterModal } from "./ombor/OmborFilterModal";
 import { OmborGoodsReceiptModal } from "./ombor/OmborGoodsReceiptModal";
 import { OmborImportModal } from "./ombor/OmborImportModal";
+import { OmborDiscountModal } from "./ombor/OmborDiscountModal";
 import { LegacyScope } from "./LegacyScope";
 import "./sotuvlar.css";
 import "./ombor.css";
@@ -150,6 +152,7 @@ export function OmborView({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProductWithCategory | null>(null);
+  const [discountTarget, setDiscountTarget] = useState<ProductWithCategory | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
 
@@ -571,6 +574,18 @@ export function OmborView({
                         <Truck className="ic" size={16} />
                         Tovar kirimi
                       </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="menu-item"
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          setDiscountTarget(p);
+                        }}
+                      >
+                        <Percent className="ic" size={16} />
+                        {p.onSale ? "Chegirmani o‘zgartirish" : "Chegirma qo‘llash"}
+                      </button>
                       <div className="menu-sep" />
                       <button
                         type="button"
@@ -865,6 +880,7 @@ export function OmborView({
         categories={categories}
         product={editing}
       />
+      <OmborDiscountModal product={discountTarget} onClose={() => setDiscountTarget(null)} onSaved={() => router.refresh()} />
       <OmborBarcodeModal open={barcodeOpen} onClose={() => setBarcodeOpen(false)} products={filtered} />
       <OmborImportModal
         open={importOpen}

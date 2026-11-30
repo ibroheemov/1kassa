@@ -59,7 +59,7 @@ const navEntries: NavEntry[] = [
   },
   { href: "/admin/yangi-dizayn/qarz-daftari", label: "Qarz daftari", icon: BookOpen, migrated: true },
   { href: "/admin/moliya", label: "Moliya", icon: Wallet, migrated: false },
-  { href: "/admin/xodimlar", label: "Xodimlar", icon: UserCog, migrated: false },
+  { href: "/admin/yangi-dizayn/xodimlar", label: "Xodimlar", icon: UserCog, migrated: true },
   { href: "/admin/yangi-dizayn/kategoriyalar", label: "Kategoriyalar", icon: Tags, migrated: true },
   { href: "/admin/yangi-dizayn/sozlamalar", label: "Sozlamalar", icon: Settings, migrated: true },
 ];
