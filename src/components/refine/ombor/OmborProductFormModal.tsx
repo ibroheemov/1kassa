@@ -2,34 +2,31 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Category, Product } from "@prisma/client";
-import {
-  ArrowRight,
-  Camera,
-  Check,
-  Keyboard,
-  PackagePlus,
-  Pencil,
-  Plus,
-  ScanBarcode,
-  Tag,
-  Truck,
-  Upload,
-  X,
-} from "lucide-react";
+import { Camera, Plus, ScanBarcode, Sparkles, Tag, Truck, Upload, X } from "lucide-react";
 import { ProductImage } from "@/components/ui/ProductImage";
 import { BarcodeScannerModal } from "@/components/pos/BarcodeScannerModal";
 import { CameraCaptureModal } from "@/components/inventory/CameraCaptureModal";
 import { LegacyScope } from "../LegacyScope";
-import { RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
+import { GroupedInput } from "../GroupedInput";
+import { RfDrawer, RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
 import "./ombor-modals.css";
 import { imageFileToDataUrl } from "@/lib/resizeImage";
+
+// In-store EAN-13: the "20" prefix is reserved for store-internal codes, so it can't clash with a real
+// manufacturer barcode. 10 random digits, then the standard check digit.
+function generateBarcode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  const body = "20" + Array.from(bytes, (b) => b % 10).join("");
+  const sum = body.split("").reduce((acc, d, i) => acc + Number(d) * (i % 2 === 0 ? 1 : 3), 0);
+  return body + ((10 - (sum % 10)) % 10);
+}
 
 type Supplier = { id: string; name: string; phone: string | null };
 type UnitOption = "dona" | "litr" | "kg" | "metr";
 type PaymentMethod = "CASH" | "CARD" | "CREDIT";
 
-// New design version of the Old ProductFormModal. Same two steps for a new product
-// (barcode, then details), same validation and the same /api/products payloads.
+// New design version of the Old ProductFormModal, as one drawer with a single step. Optional groups start
+// closed; name, barcode, cost, price and quantity are required. Same /api/products payloads.
 // The camera barcode scanner and photo capture stay the Old full-screen camera views.
 export function OmborProductFormModal({
   open,
@@ -72,7 +69,6 @@ function ProductForm({
   // A dollar-pegged product (usdRate set) shows its cost back in USD, so editing keeps the peg.
   const pegRate = product?.usdRate ?? null;
 
-  const [step, setStep] = useState<1 | 2>(isEdit ? 2 : 1);
   const [scannerOpen, setScannerOpen] = useState(false);
 
   const [name, setName] = useState(product?.name ?? "");
@@ -83,7 +79,7 @@ function ProductForm({
       ? String(Math.round((product.costPrice / pegRate) * 100) / 100)
       : product
         ? String(product.costPrice)
-        : ""
+        : "",
   );
   const [currency, setCurrency] = useState<"SOM" | "USD">(pegRate ? "USD" : "SOM");
   const [usdRateInput, setUsdRateInput] = useState(pegRate ? String(pegRate) : "");
@@ -102,7 +98,7 @@ function ProductForm({
       ? (product.images as string[])
       : product?.imageUrl
         ? [product.imageUrl]
-        : []
+        : [],
   );
   const [cameraOpen, setCameraOpen] = useState(false);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -113,13 +109,14 @@ function ProductForm({
   const [savingSupplier, setSavingSupplier] = useState(false);
   const [supplierError, setSupplierError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CASH");
-  const [barcodePrice, setBarcodePrice] = useState(product?.barcodePrice != null ? String(product.barcodePrice) : "");
-  const [onSale, setOnSale] = useState(product?.onSale ?? false);
-  const [salePrice, setSalePrice] = useState(product?.salePrice != null ? String(product.salePrice) : "");
+  // No longer edited here (discounts are set from the product list menu); kept so saving an edit leaves them as they were.
+  const [barcodePrice] = useState(product?.barcodePrice != null ? String(product.barcodePrice) : "");
+  const [onSale] = useState(product?.onSale ?? false);
+  const [salePrice] = useState(product?.salePrice != null ? String(product.salePrice) : "");
   const [error, setError] = useState("");
+  const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-
 
   useEffect(() => {
     fetch("/api/suppliers")
@@ -130,7 +127,11 @@ function ProductForm({
     fetch("/api/usd-rate")
       .then((r) => r.json())
       .then((d) => {
-        const info = d.rate as { rate: number; source: "telegram" | "cbu" | "manual"; date?: string } | null;
+        const info = d.rate as {
+          rate: number;
+          source: "telegram" | "cbu" | "manual";
+          date?: string;
+        } | null;
         if (!info) return;
         setUsdRateInput((prev) => prev || String(info.rate));
         setUsdRateHint(
@@ -138,7 +139,7 @@ function ProductForm({
             ? `CBU kursi (${info.date})`
             : info.source === "telegram"
               ? "Bozor kursi (Telegram)"
-              : "Qo'lda kiritilgan kurs"
+              : "Qo'lda kiritilgan kurs",
         );
       })
       .catch(() => {});
@@ -147,7 +148,6 @@ function ProductForm({
   function handleScanned(code: string) {
     setSku(code);
     setScannerOpen(false);
-    setStep(2);
   }
 
   function pickImages(files: FileList) {
@@ -190,7 +190,10 @@ function ProductForm({
     const res = await fetch("/api/suppliers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: trimmed, phone: newSupplierPhone.trim() || undefined }),
+      body: JSON.stringify({
+        name: trimmed,
+        phone: newSupplierPhone.trim() || undefined,
+      }),
     });
     const data = await res.json().catch(() => ({}));
     setSavingSupplier(false);
@@ -211,21 +214,27 @@ function ProductForm({
       ? Math.round(Number(costPrice || 0) * parsedUsdRate)
       : Number(costPrice || 0);
 
-  const discountPercent =
-    onSale && Number(price) > 0 && Number(salePrice) > 0 && Number(salePrice) < Number(price)
-      ? Math.round(((Number(price) - Number(salePrice)) / Number(price)) * 100)
-      : null;
+  const filled = (value: string) => value.trim() !== "";
+  const missing = {
+    name: !name.trim(),
+    sku: !sku.trim(),
+    cost: !filled(costPrice),
+    price: !filled(price),
+    stock: !filled(stock),
+    rate: currency === "USD" && !(parsedUsdRate > 0),
+  };
+  const showErr = (bad: boolean) => (tried && bad ? "Kiriting" : undefined);
 
   async function save() {
     setError("");
-    if (!name || !sku || !price) {
-      setError("Nomi, shtrix kod va narxini kiriting");
+    setTried(true);
+    if (missing.name || missing.sku || missing.cost || missing.price || missing.stock || missing.rate) {
       return;
     }
     setSaving(true);
     const payload = {
-      name,
-      sku,
+      name: name.trim(),
+      sku: sku.trim(),
       price,
       costPrice: effectiveCostPrice,
       stock,
@@ -262,154 +271,65 @@ function ProductForm({
     onClose();
   }
 
-  function num(value: string, set: (v: string) => void, addon?: string, extra?: { step?: string }) {
+  function num(value: string, set: (v: string) => void, addon?: string, extra?: { step?: string; invalid?: boolean }) {
     return (
-      <span className="control">
-        <input
-          type="number"
-          inputMode="decimal"
-          step={extra?.step}
-          value={value}
-          onChange={(event) => set(event.target.value)}
-        />
+      <span className={`control${tried && extra?.invalid ? " is-error" : ""}`}>
+        <GroupedInput value={value} onChange={set} decimal={Boolean(extra?.step)} />
         {addon && <span className="addon">{addon}</span>}
       </span>
     );
   }
 
-  const stepper = !isEdit && (
-    <div className="steps om-pf-steps" aria-label="Qadamlar">
-      <div className={`step${step === 1 ? " current" : " done"}`}>
-        <div className="step-top">
-          <span className="step-n">{step === 1 ? 1 : <Check className="ic" size={16} strokeWidth={3} />}</span>
-          <span className="step-line" />
-        </div>
-        <span className="step-t">Shtrix kod</span>
-      </div>
-      <div className={`step${step === 2 ? " current" : ""}`}>
-        <div className="step-top">
-          <span className="step-n">2</span>
-        </div>
-        <span className="step-t">Ma’lumotlar</span>
-      </div>
-    </div>
-  );
-
-  const barcodeStep = (
-    <RfModal
-      open
-      onClose={onClose}
-      busy={scannerOpen}
-      onSubmit={() => sku.trim() && setStep(2)}
-      title="Yangi tovar"
-      description="1-qadam: shtrix kodni aniqlang."
-      icon={<PackagePlus className="ic" size={20} />}
-      width={520}
-      footer={
-        <>
-          <button
-            type="button"
-            className="btn btn-link rfm-f-start"
-            onClick={() => {
-              setSku(String(Date.now()));
-              setStep(2);
-            }}
-          >
-            Kodsiz davom etish (avto-kod)
-          </button>
-          <button type="button" className="btn btn-outline" onClick={onClose}>
-            Bekor qilish
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={!sku.trim()}>
-            Davom etish
-            <ArrowRight className="ic" size={18} />
-          </button>
-        </>
-      }
-    >
-      {stepper}
-      <button type="button" className="upload om-pf-scan" onClick={() => setScannerOpen(true)}>
-        <span className="up-ic">
-          <ScanBarcode className="ic" size={22} />
-        </span>
-        <b className="t-label">Skanerni ishga tushirish</b>
-        <span className="t-caption">Kamerani ochish uchun bosing</span>
-      </button>
-      <div className="om-pf-or">
-        <span>yoki qo‘lda kiriting</span>
-      </div>
-      <RfField label="Shtrix kod">
-        <span className="control">
-          <Keyboard className="ic" size={16} />
-          <input
-            className="mono"
-            value={sku}
-            onChange={(event) => setSku(event.target.value)}
-            placeholder="Masalan: 010102000226"
-          />
-        </span>
-      </RfField>
-    </RfModal>
-  );
-
   const detailsStep = (
-    <RfModal
-      open
+    <RfDrawer
       onClose={onClose}
       busy={saving || cameraOpen}
       onSubmit={save}
       title={isEdit ? "Mahsulotni tahrirlash" : "Yangi tovar"}
-      description={isEdit ? `«${product?.name}» ma’lumotlarini o‘zgartiring.` : "2-qadam: ma’lumotlarni to‘ldiring."}
-      icon={isEdit ? <Pencil className="ic" size={20} /> : <PackagePlus className="ic" size={20} />}
-      width={600}
+      width={640}
+      className="rfm-xl"
       footer={
         <>
-          <button type="button" className="btn btn-outline" onClick={onClose} disabled={saving}>
+          <button type="button" className="btn btn-secondary btn-lg" onClick={onClose} disabled={saving}>
             Bekor qilish
           </button>
-          <button type="submit" className={`btn btn-primary${saving ? " is-loading" : ""}`} disabled={saving}>
-            Saqlash
+          <button type="submit" className={`btn btn-primary btn-lg${saving ? " is-loading" : ""}`} disabled={saving}>
+            {isEdit ? "Saqlash" : "Yaratish"}
           </button>
         </>
       }
     >
-      {stepper}
-      {!isEdit && (
-        <div className="panel om-pf-sku">
-          <ScanBarcode className="ic" size={18} />
-          <span className="mono strong">{sku}</span>
-          <button type="button" className="btn btn-link btn-sm" onClick={() => setStep(1)}>
-            <Pencil className="ic" size={14} />
-            O‘zgartirish
-          </button>
-        </div>
-      )}
-
-      <RfField label="Rasmlar" group>
-        <div className="om-pf-images">
-          {images.map((img, idx) => (
-            <div key={idx} className="om-pf-thumb">
-              <LegacyScope>
-                <ProductImage src={img} name={name || "?"} className="om-pf-thumb-img" />
-              </LegacyScope>
-              <button
-                type="button"
-                className="om-pf-thumb-x"
-                onClick={() => removeImage(idx)}
-                aria-label={`${idx + 1}-rasmni olib tashlash`}
-              >
-                <X className="ic" size={12} strokeWidth={3} />
-              </button>
+      <RfField label="Rasmlar" optional group>
+        <div className="om-pf-photos">
+          {images.length > 0 && (
+            <div className="om-pf-images">
+              {images.map((img, idx) => (
+                <div key={idx} className="om-pf-thumb">
+                  <LegacyScope>
+                    <ProductImage src={img} name={name || "?"} className="om-pf-thumb-img" />
+                  </LegacyScope>
+                  <button
+                    type="button"
+                    className="om-pf-thumb-x"
+                    onClick={() => removeImage(idx)}
+                    aria-label={`${idx + 1}-rasmni olib tashlash`}
+                  >
+                    <X className="ic" size={12} strokeWidth={3} />
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
-          <button type="button" className="om-pf-tile" onClick={() => fileRef.current?.click()}>
-            <Upload className="ic" size={18} />
-            <span>Yuklash</span>
-          </button>
-          <button type="button" className="om-pf-tile" onClick={() => setCameraOpen(true)}>
-            <Camera className="ic" size={18} />
-            <span>Kamera</span>
-          </button>
+          )}
+          <div className="om-pf-photo-actions">
+            <button type="button" className="om-pf-action" onClick={() => fileRef.current?.click()}>
+              <Upload className="ic" size={20} />
+              <span>Rasm yuklash</span>
+            </button>
+            <button type="button" className="om-pf-action" onClick={() => setCameraOpen(true)}>
+              <Camera className="ic" size={20} />
+              <span>Kamera</span>
+            </button>
+          </div>
           <input
             ref={fileRef}
             type="file"
@@ -425,23 +345,102 @@ function ProductForm({
         </div>
       </RfField>
 
-      {isEdit && (
-        <RfField label="SKU / shtrix kod" required>
-          <span className="control">
-            <input className="mono" value={sku} onChange={(event) => setSku(event.target.value)} />
-          </span>
-        </RfField>
-      )}
-
-      <RfField label="Tovar nomi" required>
-        <span className="control">
+      <RfField label="Tovar nomi" required error={showErr(missing.name)}>
+        <span className={`control${tried && missing.name ? " is-error" : ""}`}>
           <input
+            autoFocus
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Masalan: Dazmol Beltop 3502"
           />
         </span>
       </RfField>
+
+      <RfField label="Shtrix kod" required error={showErr(missing.sku)}>
+        <span className={`control${tried && missing.sku ? " is-error" : ""}`}>
+          <input
+            className="mono"
+            value={sku}
+            onChange={(event) => setSku(event.target.value)}
+            placeholder="Masalan: 010102000226"
+          />
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon"
+            onClick={() => setSku(generateBarcode())}
+            aria-label="Kod yaratish"
+            title="Avtomatik shtrix kod yaratish"
+          >
+            <Sparkles className="ic" size={20} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon"
+            onClick={() => setScannerOpen(true)}
+            aria-label="Skanerlash"
+            title="Kamera bilan skanerlash"
+          >
+            <ScanBarcode className="ic" size={20} />
+          </button>
+        </span>
+      </RfField>
+
+      <div className="rfm-grid-2">
+        <RfField label={currency === "USD" ? "Tan narxi ($)" : "Tan narxi"} required error={showErr(missing.cost)}>
+          {num(costPrice, setCostPrice, currency === "USD" ? "$" : "so‘m", {
+            step: currency === "USD" ? "any" : undefined,
+            invalid: missing.cost,
+          })}
+        </RfField>
+        <RfField label="Sotish narxi" required error={showErr(missing.price)}>
+          {num(price, setPrice, "so‘m", { invalid: missing.price })}
+        </RfField>
+      </div>
+
+      <RfField label="Narx valyutasi (tan narxi uchun)" group>
+        <RfSegment
+          value={currency}
+          onChange={setCurrency}
+          ariaLabel="Narx valyutasi"
+          options={[
+            ["SOM", "So‘m"],
+            ["USD", "Dollar"],
+          ]}
+        />
+      </RfField>
+
+      {currency === "USD" && (
+        <div className="rfm-grid-2">
+          <RfField label="Kurs (1$ = ? so‘m)" help={usdRateHint || undefined} error={showErr(missing.rate)}>
+            {num(usdRateInput, setUsdRateInput, undefined, { step: "any", invalid: missing.rate })}
+          </RfField>
+          <RfField label="Tan narxi jami (so‘m)">
+            <span className="control is-disabled">
+              <input
+                className="mono"
+                type="text"
+                value={effectiveCostPrice ? effectiveCostPrice.toLocaleString("en-US") : ""}
+                readOnly
+                disabled
+              />
+            </span>
+          </RfField>
+        </div>
+      )}
+
+      <div className="rfm-grid-2">
+        <RfField label="Miqdori" required error={showErr(missing.stock)}>
+          {num(stock, setStock, undefined, { invalid: missing.stock })}
+        </RfField>
+        <RfField label="O‘lchov birligi">
+          <RfSelect value={unit} onChange={(next) => setUnit(next as UnitOption)}>
+            <option value="dona">Dona</option>
+            <option value="litr">Litr</option>
+            <option value="kg">Kg</option>
+            <option value="metr">Metr</option>
+          </RfSelect>
+        </RfField>
+      </div>
 
       <RfField label="Kategoriya" group>
         <div className="rfm-inline">
@@ -504,112 +503,6 @@ function ProductForm({
           )}
         </>
       )}
-
-      <div className="om-pf-section">
-        <span className="t-overline">Narx</span>
-      </div>
-
-      <RfField label="Narx valyutasi (tan narxi uchun)" group>
-        <RfSegment
-          value={currency}
-          onChange={setCurrency}
-          ariaLabel="Narx valyutasi"
-          options={[
-            ["SOM", "So‘m"],
-            ["USD", "Dollar"],
-          ]}
-        />
-      </RfField>
-
-      {currency === "USD" ? (
-        <>
-          <div className="rfm-grid-3">
-            <RfField label="Narx ($)">
-              <span className="control">
-                <span className="addon">$</span>
-                <input
-                  type="number"
-                  step="any"
-                  value={costPrice}
-                  onChange={(event) => setCostPrice(event.target.value)}
-                />
-              </span>
-            </RfField>
-            <RfField label="Kurs (1$ = ? so‘m)" help={usdRateHint || undefined}>
-              {num(usdRateInput, setUsdRateInput, undefined, { step: "any" })}
-            </RfField>
-            <RfField label="Jami (so‘m)">
-              <span className="control is-disabled">
-                <input
-                  className="mono"
-                  type="text"
-                  value={effectiveCostPrice ? effectiveCostPrice.toLocaleString("en-US") : ""}
-                  readOnly
-                  disabled
-                />
-              </span>
-            </RfField>
-          </div>
-          <RfField label="Sotish narxi" required>
-            {num(price, setPrice, "so‘m")}
-          </RfField>
-        </>
-      ) : (
-        <div className="rfm-grid-2">
-          <RfField label="Tan narxi">{num(costPrice, setCostPrice, "so‘m")}</RfField>
-          <RfField label="Sotish narxi" required>
-            {num(price, setPrice, "so‘m")}
-          </RfField>
-        </div>
-      )}
-
-      <div className="om-pf-sale">
-        <label className="check">
-          <input type="checkbox" checked={onSale} onChange={(event) => setOnSale(event.target.checked)} />
-          <span className="box">
-            <Check className="ic" size={14} strokeWidth={3} />
-          </span>
-          <span>
-            <b className="t-label">Chegirma qo‘llash</b>
-            <span className="opt-desc">
-              Mahsulot aksiyasi. Kassadagi qo‘lda chegirma yoki ustama alohida qo‘llanadi. Ulgurji va etiketka narxi
-              o‘zgarmaydi.
-            </span>
-          </span>
-        </label>
-        {onSale && (
-          <RfField label="Chegirmali narx">
-            {num(salePrice, setSalePrice, "so‘m")}
-            {discountPercent !== null && (
-              <span className="om-pf-discount">
-                <span className="mono om-price-old">{Number(price).toLocaleString("en-US")} so‘m</span>
-                <span className="mono strong om-price-sale">{Number(salePrice).toLocaleString("en-US")} so‘m</span>
-                <span className="badge badge-danger">−{discountPercent}%</span>
-              </span>
-            )}
-          </RfField>
-        )}
-      </div>
-
-      <RfField label="Barkod narxi" optional help="Etiketkada shu narx chiqadi; bo‘sh bo‘lsa sotish narxi.">
-        {num(barcodePrice, setBarcodePrice, "so‘m")}
-      </RfField>
-
-      <div className="om-pf-section">
-        <span className="t-overline">Qoldiq</span>
-      </div>
-
-      <div className="rfm-grid-2">
-        <RfField label="Miqdori">{num(stock, setStock)}</RfField>
-        <RfField label="O‘lchov birligi">
-          <RfSelect value={unit} onChange={(next) => setUnit(next as UnitOption)}>
-            <option value="dona">Dona</option>
-            <option value="litr">Litr</option>
-            <option value="kg">Kg</option>
-            <option value="metr">Metr</option>
-          </RfSelect>
-        </RfField>
-      </div>
       <RfField label="Kam qoldi chegarasi" help="Qoldiq shu songa tushganda “Kam qolgan” deb belgilanadi.">
         {num(lowStockAt, setLowStockAt)}
       </RfField>
@@ -619,12 +512,12 @@ function ProductForm({
           <p>{error}</p>
         </div>
       )}
-    </RfModal>
+    </RfDrawer>
   );
 
   return (
     <>
-      {!isEdit && step === 1 ? barcodeStep : detailsStep}
+      {detailsStep}
 
       <RfModal
         open={newCategoryModalOpen}

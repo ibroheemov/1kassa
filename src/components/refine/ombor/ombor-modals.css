@@ -288,6 +288,7 @@
 }
 
 .refine-ds .om-im-preview {
+  flex-shrink: 0;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
@@ -375,4 +376,43 @@
   list-style: none;
   color: var(--text-2);
   font-size: var(--fs-sm);
+}
+
+/* Photo actions: two full-width buttons at the top of the product form */
+.refine-ds .om-pf-photos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.refine-ds .om-pf-photo-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.refine-ds .om-pf-action {
+  display: flex;
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+  color: var(--text-2);
+  background: transparent;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+
+.refine-ds .om-pf-action:hover {
+  border-color: var(--primary);
+  color: var(--primary-text);
+  background: var(--primary-soft);
 }

@@ -47,7 +47,7 @@
   padding-right: var(--sp-5);
 }
 
-.refine-ds .om-sort .ic {
+.refine-ds .om-sort .om-sort-end {
   margin-left: calc(-1 * var(--sp-6));
   pointer-events: none;
 }
@@ -300,4 +300,126 @@
   .refine-ds .drawer {
     width: 100%;
   }
+}
+
+/* ---- Soft look: same language as Kassa, Sotuvlar and Yetkazib beruvchilar ---- */
+.refine-ds .om-page .page-h .acts .btn { height: 48px; }
+.refine-ds .om-rate { margin: calc(-1 * var(--sp-3)) 0 0; color: var(--text-3); font-size: var(--fs-sm); }
+
+/* Toolbar: 52px soft fields and buttons */
+.refine-ds .om-page .btn.om-tool { height: var(--h-lg); padding: 0 var(--sp-4); border-radius: var(--r-lg); font-size: var(--fs-md); }
+.refine-ds .om-page .btn.om-tool.btn-secondary { border-color: transparent; }
+.refine-ds .om-page .btn.om-active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-text); }
+.refine-ds .om-page .om-bar { padding-bottom: var(--sp-3); }
+.refine-ds .om-page .om-status { flex-wrap: wrap; }
+.refine-ds .om-page .om-bar { margin-bottom: var(--sp-3); }
+.refine-ds .om-page .om-status button { gap: var(--sp-2); }
+.refine-ds .om-page .om-status .count { background: var(--surface); }
+.refine-ds .om-page .om-status button.is-active .count { background: var(--primary-soft); color: var(--primary-text); }
+
+/* Product cards: flat soft panels, no border, bigger text */
+.refine-ds .om-page .om-grid { padding: 0; gap: var(--sp-4); }
+.refine-ds .om-page .om-grid.is-compact { gap: var(--sp-3); }
+.refine-ds .om-page .om-product {
+  gap: var(--sp-3);
+  padding: 0 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-2xl, 20px);
+  background: var(--surface-2);
+  box-shadow: none;
+  transform: none;
+}
+.refine-ds .om-page .om-product:hover { background: var(--hover); box-shadow: none; transform: none; }
+.refine-ds .om-page .om-product:focus-visible { box-shadow: var(--ring); }
+.refine-ds .om-page .om-thumb { border-radius: var(--r-2xl, 20px) var(--r-2xl, 20px) 0 0; }
+/* No photo: dashed frame with a short label instead of an icon (only on Ombor cards). */
+.refine-ds .om-page .om-thumb[role="img"] {
+  border: 1.5px dashed var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.refine-ds .om-page .om-thumb[role="img"] > svg { display: none; }
+.refine-ds .om-page .om-thumb[role="img"]::after { content: "Rasm yo\2018q"; }
+.refine-ds .om-page .om-info { gap: 4px; padding: 0 var(--sp-4); }
+/* Hierarchy: name (strong) > price (strong, bottom) > SKU / category (one quiet line). */
+.refine-ds .om-page .om-info { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 6px 0; }
+.refine-ds .om-page .om-name {
+  flex: 0 0 100%;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-medium);
+  line-height: 1.3;
+}
+.refine-ds .om-page .om-grid.is-compact .om-name { font-size: var(--fs-md); }
+.refine-ds .om-page .om-sku,
+.refine-ds .om-page .om-cat { color: var(--text-3); font-size: var(--fs-xs); letter-spacing: .02em; }
+.refine-ds .om-page .om-cat { text-transform: uppercase; }
+.refine-ds .om-page .om-sku { flex: 0 1 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.refine-ds .om-page .om-cat { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.refine-ds .om-page .om-sku + .om-cat::before { content: "·"; margin: 0 6px; }
+/* Status badges sit on the photo, top-left; right side stays clear for the "⋮" menu. */
+.refine-ds .om-page .om-badges {
+  position: absolute;
+  z-index: 2;
+  top: var(--sp-4);
+  left: var(--sp-4);
+  max-width: calc(100% - 72px);
+  padding: 0;
+}
+.refine-ds .om-page .om-badges .badge { backdrop-filter: blur(8px); box-shadow: var(--sh-xs); }
+.refine-ds .om-page .om-badges .badge { height: 26px; padding: 0 11px; font-size: 13.5px; font-weight: var(--fw-medium); }
+.refine-ds .om-page .om-price { margin-top: auto; padding: var(--sp-2) var(--sp-4) 0; font-size: var(--fs-xl, 20px); }
+.refine-ds .om-page .om-price .strong { font-weight: var(--fw-semibold); color: var(--text-strong); }
+.refine-ds .om-page .om-price-old { font-size: 13.5px; }
+.refine-ds .om-page .om-menu-btn { border: 0; background: var(--surface); box-shadow: none; }
+.refine-ds .om-page .om-menu-btn:hover { background: var(--primary-soft); }
+
+/* Footer: range + pager on the left, rows-per-page on the right */
+.refine-ds .om-foot-start,
+.refine-ds .om-foot-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.refine-ds .om-page .om-foot-end .btn { height: 44px; }
+.refine-ds .om-size { width: 140px; }
+.refine-ds .om-size select { padding-right: var(--sp-5); }
+.refine-ds .om-size .ic { margin-left: calc(-1 * var(--sp-6)); pointer-events: none; }
+
+/* Detail drawer: flat soft panels */
+.refine-ds .om-page .om-drawer-panels .panel { background: var(--surface-2); border-color: transparent; }
+
+
+.refine-ds .om-page .btn.om-tool .count { background: var(--primary); color: #fff; }
+
+/* Header: one primary button, the rest in a "..." menu */
+.refine-ds .om-more { position: relative; }
+.refine-ds .om-page .om-more-btn { width: 48px; padding: 0; justify-content: center; }
+.refine-ds .om-more-menu { position: absolute; top: calc(100% + var(--sp-1)); right: 0; z-index: 20; width: 220px; }
+
+/* Active filter/sort count on the "..." button and its menu item */
+.refine-ds .om-page .om-more-btn { position: relative; }
+.refine-ds .om-more-dot { position: absolute; top: -6px; right: -6px; display: grid; min-width: 20px; height: 20px; padding: 0 5px; place-items: center; border-radius: 10px; background: var(--primary); color: #fff; font-size: var(--fs-2xs); font-weight: var(--fw-bold); line-height: 1; }
+.refine-ds .om-grow-end { margin-left: auto; background: var(--primary); color: #fff; }
+
+/* One outlined panel ties the search, status tabs, product cards and footer together:
+   toolbar on top, cards in the middle, footer at the bottom, separated by hairlines. */
+.refine-ds .om-page .om-card-wrap {
+  border: 0;
+  border-radius: var(--r-2xl, 20px);
+  background: var(--surface);
+  box-shadow: none;
+}
+.refine-ds .om-page .om-card-wrap .om-bar {
+  margin: 0;
+  padding: var(--sp-4) 0;
+  border-bottom: 2px solid var(--line-soft);
+}
+.refine-ds .om-page .om-card-wrap .om-grid { padding: var(--sp-5) 0; }
+.refine-ds .om-page .om-card-wrap .empty { padding-block: var(--sp-16); }
+.refine-ds .om-page .om-card-wrap .om-error { padding: var(--sp-3) 0 0; }
+.refine-ds .om-page .om-card-wrap .sv-foot {
+  padding: var(--sp-4) 0;
+  border-top: 2px solid var(--line-soft);
+}
+@media (max-width: 720px) {
+  .refine-ds .om-page .om-card-wrap .om-bar,
+  .refine-ds .om-page .om-card-wrap .sv-foot { padding: var(--sp-3) 0; }
+  .refine-ds .om-page .om-card-wrap .om-grid { padding: var(--sp-4) 0; }
 }

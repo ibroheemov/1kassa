@@ -1,7 +1,7 @@
 "use client";
 
 import type { Category } from "@prisma/client";
-import { SlidersHorizontal } from "lucide-react";
+import { Check, SlidersHorizontal } from "lucide-react";
 import { emptyInventoryFilters, type InventoryFilters } from "@/components/inventory/InventoryFilterModal";
 import { RfField, RfModal, RfSelect } from "../RfModal";
 
@@ -11,12 +11,22 @@ export function OmborFilterModal({
   onClose,
   categories,
   value,
+  sortKey,
+  sortOptions,
+  onSortChange,
+  onlyDiscount,
+  onOnlyDiscountChange,
   onApply,
 }: {
   open: boolean;
   onClose: () => void;
   categories: Category[];
   value: InventoryFilters;
+  sortKey: string;
+  sortOptions: [string, string][];
+  onSortChange: (next: string) => void;
+  onlyDiscount: boolean;
+  onOnlyDiscountChange: (next: boolean) => void;
   onApply: (next: InventoryFilters) => void;
 }) {
   function set<K extends keyof InventoryFilters>(key: K, next: InventoryFilters[K]) {
@@ -41,13 +51,18 @@ export function OmborFilterModal({
     <RfModal
       open={open}
       onClose={onClose}
-      title="Filtr"
-      description="Kategoriya, narx va qoldiq bo‘yicha saralang."
+      title="Filter va saralash"
+      description="Tartibni tanlang, kategoriya, narx va qoldiq bo‘yicha toraytiring."
       icon={<SlidersHorizontal className="ic" size={20} />}
       width={480}
       footer={
         <>
-          <button type="button" className="btn btn-outline" onClick={() => onApply(emptyInventoryFilters)}>
+          <button type="button" className="btn btn-outline" onClick={() => {
+              onApply(emptyInventoryFilters);
+              onOnlyDiscountChange(false);
+              onSortChange("default");
+            }}
+          >
             Tozalash
           </button>
           <button type="button" className="btn btn-primary" onClick={onClose}>
@@ -56,6 +71,15 @@ export function OmborFilterModal({
         </>
       }
     >
+      <RfField label="Saralash">
+        <RfSelect value={sortKey} onChange={onSortChange}>
+          {sortOptions.map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </RfSelect>
+      </RfField>
       <RfField label="Kategoriya">
         <RfSelect value={value.categoryId} onChange={(next) => set("categoryId", next)}>
           <option value="">Barchasi</option>
@@ -74,6 +98,13 @@ export function OmborFilterModal({
         <RfField label="Qoldiq (dan)">{numberInput("minStock", "0")}</RfField>
         <RfField label="Qoldiq (gacha)">{numberInput("maxStock", "∞")}</RfField>
       </div>
+      <label className="check">
+        <input type="checkbox" checked={onlyDiscount} onChange={(event) => onOnlyDiscountChange(event.target.checked)} />
+        <span className="box">
+          <Check className="ic" size={14} strokeWidth={3} />
+        </span>
+        Faqat chegirmadagi mahsulotlar
+      </label>
     </RfModal>
   );
 }

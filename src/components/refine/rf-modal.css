@@ -94,3 +94,44 @@
 .refine-ds .rfm-alert p {
   margin-top: 0;
 }
+
+/* Optional groups (RfCollapse): plain rows, same look as the supplier form */
+.refine-ds .rfm-collapse { border-top: 1px solid var(--line-soft); }
+.refine-ds .rfm-collapse-h { display: flex; width: 100%; align-items: center; gap: var(--sp-3); padding: var(--sp-4) 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.refine-ds .rfm-collapse-t { flex: 1; min-width: 0; color: var(--text-strong); font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.refine-ds .rfm-collapse-h:hover .rfm-collapse-t { color: var(--primary-text); }
+.refine-ds .rfm-collapse-opt { color: var(--text-3); font-size: var(--fs-md); }
+.refine-ds .rfm-chev { flex: none; color: var(--text-3); transition: transform var(--dur) var(--ease); }
+.refine-ds .rfm-collapse.is-open .rfm-chev { transform: rotate(180deg); }
+.refine-ds .rfm-collapse-b { display: flex; flex-direction: column; gap: var(--sp-5); padding: 0 0 var(--sp-5); }
+
+/* Roomy form sizing, identical to "Yangi yetkazib beruvchi" (.yb-xl): soft 56px controls, larger labels */
+.refine-ds .rfm-xl .modal-b,
+.refine-ds .rfm-xl .drawer-b { gap: var(--sp-5); }
+.refine-ds .rfm-xl .label { font-size: var(--fs-md); }
+.refine-ds .rfm-xl .field { gap: var(--sp-2); }
+.refine-ds .rfm-xl .control { height: 56px; padding: 0 var(--sp-4); border-radius: var(--r-lg); border-color: transparent; background: var(--field); box-shadow: none; font-size: var(--fs-lg); }
+.refine-ds .rfm-xl .control:hover { background: var(--field-hover); }
+.refine-ds .rfm-xl .control:focus-within { background: var(--surface); border-color: var(--primary); box-shadow: var(--ring); }
+.refine-ds .rfm-xl .control.is-error { border-color: var(--danger); }
+.refine-ds .rfm-xl .control.is-error:focus-within { box-shadow: var(--ring-danger); }
+.refine-ds .rfm-xl .control.is-disabled { opacity: .7; }
+.refine-ds .rfm-xl .control input,
+.refine-ds .rfm-xl .control select { font-size: var(--fs-lg); }
+.refine-ds .rfm-xl .control .addon { font-size: var(--fs-md); }
+.refine-ds .rfm-xl .help { font-size: var(--fs-sm); }
+.refine-ds .rfm-xl .rfm-inline .btn-icon { width: 56px; height: 56px; border-radius: var(--r-lg); }
+.refine-ds .rfm-xl .rfm-seg.seg { padding: 4px; border-radius: var(--r-lg); }
+/* 4px padding + 48px button + 4px padding = 56px, the same height as the inputs */
+.refine-ds .rfm-xl .rfm-seg.seg button { height: 48px; font-size: var(--fs-md); }
+.refine-ds .rfm-xl .rfm-grid-2,
+.refine-ds .rfm-xl .rfm-grid-3 { gap: var(--sp-4); }
+
+/* Drawer shell (RfDrawer). Below z-50 so the Old camera / scanner overlays still open on top; nested modals sit above. */
+.refine-ds .rfm-drawer-overlay { position: fixed; inset: 0; z-index: 45; display: flex; background: var(--overlay); }
+.refine-ds .rfm-drawer { min-height: 0; }
+.refine-ds .rfm-drawer .sv-drawer-title b { font-size: var(--fs-xl); }
+.refine-ds .rfm-drawer-f { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--sp-3); }
+.refine-ds .rfm-drawer-f .btn { height: var(--h-lg, 48px); }
+.refine-ds .rfm-drawer-f .btn-link { grid-column: 1 / -1; }
+@media (max-width: 720px) { .refine-ds .rfm-drawer { width: 100% !important; } }
