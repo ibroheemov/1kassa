@@ -331,11 +331,16 @@
 }
 .refine-ds .om-page .om-product:hover { background: var(--hover); box-shadow: none; transform: none; }
 .refine-ds .om-page .om-product:focus-visible { box-shadow: var(--ring); }
-.refine-ds .om-page .om-thumb { border-radius: var(--r-2xl, 20px) var(--r-2xl, 20px) 0 0; }
+/* Photo and placeholder both float inside the card with a little room around them and rounded corners. */
+.refine-ds .om-page .om-thumb {
+  width: calc(100% - 2 * var(--sp-3));
+  margin: var(--sp-3) var(--sp-3) 0;
+  border-radius: var(--r-xl);
+}
 /* No photo: dashed frame with a short label instead of an icon (only on Ombor cards). */
 .refine-ds .om-page .om-thumb[role="img"] {
   border: 1.5px dashed var(--border-strong);
-  background: var(--bg-subtle);
+  background: var(--surface-2);
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
@@ -409,14 +414,14 @@
 .refine-ds .om-page .om-card-wrap .om-bar {
   margin: 0;
   padding: var(--sp-4) 0;
-  border-bottom: 2px solid var(--line-soft);
+  border-bottom: 1.5px solid var(--line-soft);
 }
 .refine-ds .om-page .om-card-wrap .om-grid { padding: var(--sp-5) 0; }
 .refine-ds .om-page .om-card-wrap .empty { padding-block: var(--sp-16); }
 .refine-ds .om-page .om-card-wrap .om-error { padding: var(--sp-3) 0 0; }
 .refine-ds .om-page .om-card-wrap .sv-foot {
   padding: var(--sp-4) 0;
-  border-top: 2px solid var(--line-soft);
+  border-top: 1.5px solid var(--line-soft);
 }
 @media (max-width: 720px) {
   .refine-ds .om-page .om-card-wrap .om-bar,

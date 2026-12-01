@@ -246,3 +246,63 @@
     width: 100%;
   }
 }
+
+/* ---------- Employee drawer: Ma'lumot / Davomat ---------- */
+.refine-ds .xd-drawer-tabs {
+  display: flex;
+  width: 100%;
+}
+
+.refine-ds .xd-drawer-tabs button {
+  flex: 1;
+  justify-content: center;
+  height: 44px;
+}
+
+.refine-ds .xd-att {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.refine-ds .xd-att-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.refine-ds .xd-att-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.refine-ds .xd-att-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4) 0;
+  border-top: 1.5px solid var(--line-soft);
+}
+
+.refine-ds .xd-att-row:first-child {
+  border-top: 0;
+}
+
+.refine-ds .xd-att-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* ---------- Row menu (fixed so the table scroller can't clip it) ---------- */
+.refine-ds .xd-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 210px;
+}

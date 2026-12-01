@@ -63,11 +63,6 @@ export function Hero({
   );
 }
 
-/** Page header + tab switch; each tab renders it first and passes its own primary action. */
-export type Head = (acts?: ReactNode) => ReactNode;
-
-export type XodimlarTab = "xodimlar" | "yetkazish" | "davomat" | "oylik";
-
 /** Small segmented switch (period filters). */
 export function PeriodSwitch<T extends string>({
   value,

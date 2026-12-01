@@ -2,10 +2,12 @@
 
 import { useRef, useState } from "react";
 import type { Employee } from "@prisma/client";
-import { AlertTriangle, Camera, Check, CheckCircle2, Eye, EyeOff, Loader2, MapPin, ScanFace } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, Eye, EyeOff, Loader2, MapPin, ScanFace } from "lucide-react";
 import { detectFaceDescriptor } from "@/lib/faceapi-client";
 import { GroupedInput } from "../GroupedInput";
 import { RfCollapse, RfDrawer, RfField, RfSegment } from "../RfModal";
+import { EmployeeAttendance } from "./EmployeeAttendance";
+import type { Period } from "./PayModal";
 import { TimeSelect, readError, type SalaryType } from "./shared";
 
 function safeParseDescriptor(raw: string): number[] | null {
@@ -32,10 +34,15 @@ const SALARY_HINT: Record<SalaryType, string> = {
 /** Add / edit an employee (same /api/employees payload as the Old form), in a drawer. */
 export function EmployeeFormDrawer({
   employee,
+  initialTab = "info",
+  period = "month",
   onClose,
   onSaved,
 }: {
   employee: Employee | null;
+  /** "attendance" opens the person's attendance records first (editing only). */
+  initialTab?: "info" | "attendance";
+  period?: Period;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -46,7 +53,8 @@ export function EmployeeFormDrawer({
   const [login, setLogin] = useState(employee?.login ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [isCourier, setIsCourier] = useState(employee?.isCourier ?? false);
+  // No longer edited here; kept so saving an edit leaves an existing employee's courier flag as it was.
+  const [isCourier] = useState(employee?.isCourier ?? false);
   const [salaryType, setSalaryType] = useState<SalaryType>((employee?.salaryType as SalaryType) ?? "MONTHLY");
   const [salary, setSalary] = useState(employee ? String(employee.salary) : "");
   const [workStartTime, setWorkStartTime] = useState(employee?.workStartTime ?? "");
@@ -71,6 +79,7 @@ export function EmployeeFormDrawer({
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState<"info" | "attendance">(employee ? initialTab : "info");
   const [cameraBusy, setCameraBusy] = useState(false);
 
   const missing = {
@@ -144,194 +153,222 @@ export function EmployeeFormDrawer({
     <RfDrawer
       onClose={onClose}
       busy={saving || cameraBusy}
-      onSubmit={save}
-      title={isEdit ? "Xodimni tahrirlash" : "Yangi xodim"}
+      onSubmit={tab === "info" ? save : undefined}
+      title={employee ? employee.name : "Yangi xodim"}
       width={640}
       className="rfm-xl"
       footer={
-        <>
-          <button type="button" className="btn btn-secondary btn-lg" onClick={onClose} disabled={saving}>
-            Bekor qilish
+        tab === "info" ? (
+          <>
+            <button type="button" className="btn btn-secondary btn-lg" onClick={onClose} disabled={saving}>
+              Bekor qilish
+            </button>
+            <button type="submit" className={`btn btn-primary btn-lg${saving ? " is-loading" : ""}`} disabled={saving}>
+              {isEdit ? "Saqlash" : "Qo‘shish"}
+            </button>
+          </>
+        ) : (
+          <button type="button" className="btn btn-secondary btn-lg" onClick={onClose}>
+            Yopish
           </button>
-          <button type="submit" className={`btn btn-primary btn-lg${saving ? " is-loading" : ""}`} disabled={saving}>
-            {isEdit ? "Saqlash" : "Qo‘shish"}
-          </button>
-        </>
+        )
       }
     >
-      <RfField label="Ism" required error={showErr(missing.name)}>
-        <span className={`control${tried && missing.name ? " is-error" : ""}`}>
-          <input
-            autoFocus
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Masalan: Aziz Karimov"
-          />
-        </span>
-      </RfField>
-
-      <RfField label="Telefon" optional>
-        <span className="control">
-          <input
-            type="tel"
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            placeholder="+998 90 123 45 67"
-          />
-        </span>
-      </RfField>
-
-      <div className="rfm-grid-2">
-        <RfField label="Login" required error={showErr(missing.login)}>
-          <span className={`control${tried && missing.login ? " is-error" : ""}`}>
-            <input
-              value={login}
-              onChange={(event) => setLogin(event.target.value)}
-              placeholder="login"
-              autoComplete="off"
-            />
-          </span>
-        </RfField>
-        <RfField
-          label={isEdit ? "Yangi parol" : "Parol"}
-          required={!isEdit}
-          optional={isEdit}
-          error={showErr(missing.password)}
-          help={isEdit ? "O‘zgartirish uchun to‘ldiring." : undefined}
-        >
-          <span className={`control${tried && missing.password ? " is-error" : ""}`}>
-            <input
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={isEdit ? "••••••••" : ""}
-              autoComplete="new-password"
-            />
-            <button
-              type="button"
-              className="btn btn-ghost btn-icon"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? "Parolni yashirish" : "Parolni ko‘rsatish"}
-              title={showPassword ? "Parolni yashirish" : "Parolni ko‘rsatish"}
-            >
-              {showPassword ? <EyeOff className="ic" size={18} /> : <Eye className="ic" size={18} />}
-            </button>
-          </span>
-        </RfField>
-      </div>
-
-      <label className="check">
-        <input type="checkbox" checked={isCourier} onChange={(event) => setIsCourier(event.target.checked)} />
-        <span className="box">
-          <Check className="ic" size={14} strokeWidth={3} />
-        </span>
-        <span>
-          <b className="t-label">Kuriyer</b>
-          <span className="opt-desc">Yetkazib berish buyurtmalari shu xodimga tayinlanishi mumkin.</span>
-        </span>
-      </label>
-
-      <RfField label="Maosh turi" group>
-        <RfSegment
-          value={salaryType}
-          onChange={setSalaryType}
-          ariaLabel="Maosh turi"
-          options={[
-            ["MONTHLY", "Oylik"],
-            ["DAILY", "Kunlik"],
-            ["HOURLY", "Soatlik"],
-          ]}
-        />
-      </RfField>
-
-      <RfField label={SALARY_LABEL[salaryType]} help={SALARY_HINT[salaryType]}>
-        <span className="control">
-          <GroupedInput value={salary} onChange={setSalary} />
-          <span className="addon">so‘m</span>
-        </span>
-      </RfField>
-
-      <RfCollapse
-        title="Ish vaqti"
-        count={timeCount}
-        open={open.time}
-        onToggle={() => setOpen((o) => ({ ...o, time: !o.time }))}
-      >
-        <div className="rfm-grid-2">
-          <RfField label="Ish boshlanishi" group>
-            <TimeSelect value={workStartTime} onChange={setWorkStartTime} label="Ish boshlanishi" />
-          </RfField>
-          <RfField label="Ish tugashi" group>
-            <TimeSelect value={workEndTime} onChange={setWorkEndTime} label="Ish tugashi" />
-          </RfField>
+      {employee && (
+        <div className="seg xd-drawer-tabs" role="tablist" aria-label="Bo‘limlar">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "info"}
+            className={tab === "info" ? "is-active" : ""}
+            onClick={() => setTab("info")}
+          >
+            Ma’lumot
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "attendance"}
+            className={tab === "attendance" ? "is-active" : ""}
+            onClick={() => setTab("attendance")}
+          >
+            Davomat
+          </button>
         </div>
-        <p className="xd-note">
-          Belgilansa, oylik hisoblashda xodim qachon kelib-ketganini shu jadvalga solishtirib, kech kelgan yoki erta
-          ketgan vaqt uchun kunlik stavka mutanosib ravishda kamaytiriladi.
-        </p>
-      </RfCollapse>
+      )}
 
-      <RfCollapse
-        title="Yuz rasmi (Face ID)"
-        count={faceCount}
-        open={open.face}
-        onToggle={() => setOpen((o) => ({ ...o, face: !o.face }))}
-      >
-        <PhotoCapture
-          value={photoUrl}
-          onChange={setPhotoUrl}
-          descriptor={faceDescriptor}
-          onDescriptor={setFaceDescriptor}
-          onBusy={setCameraBusy}
+      {tab === "attendance" && employee ? (
+        <EmployeeAttendance
+          employee={{ id: employee.id, name: employee.name }}
+          initialPeriod={period}
+          onChanged={onSaved}
         />
-      </RfCollapse>
-
-      <RfCollapse
-        title="Ruxsat etilgan joylashuv"
-        count={lat != null ? 1 : 0}
-        open={open.place}
-        onToggle={() => setOpen((o) => ({ ...o, place: !o.place }))}
-      >
-        <div className="rfm-grid-2">
-          <RfField label="Joylashuv nomi">
-            <span className="control">
+      ) : (
+        <>
+          <RfField label="Ism" required error={showErr(missing.name)}>
+            <span className={`control${tried && missing.name ? " is-error" : ""}`}>
               <input
-                value={locationName}
-                onChange={(event) => setLocationName(event.target.value)}
-                placeholder="Masalan: Do‘kon"
+                autoFocus
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Masalan: Aziz Karimov"
               />
             </span>
           </RfField>
-          <RfField label="Ruxsat doirasi">
+
+          <RfField label="Telefon" optional>
             <span className="control">
-              <GroupedInput value={radius} onChange={setRadius} />
-              <span className="addon">metr</span>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="+998 90 123 45 67"
+              />
             </span>
           </RfField>
-        </div>
-        <div>
-          <button type="button" className="btn btn-secondary" disabled={locating} onClick={detectLocation}>
-            {locating ? <Loader2 className="ic xd-spin" size={16} /> : <MapPin className="ic" size={16} />}
-            Joylashuvni aniqlash
-          </button>
-        </div>
-        {lat != null && lng != null && (
-          <p className="xd-status-line xd-pos">
-            <CheckCircle2 className="ic" size={14} /> Aniqlandi
-            {locAccuracy != null && <> · aniqligi ~{Math.round(locAccuracy)} metr</>}
-          </p>
-        )}
-        {locError && (
-          <p className="xd-status-line xd-neg">
-            <AlertTriangle className="ic" size={14} /> {locError}
-          </p>
-        )}
-      </RfCollapse>
 
-      {error && (
-        <div className="alert alert-danger rfm-alert" role="alert">
-          <p>{error}</p>
-        </div>
+          <div className="rfm-grid-2">
+            <RfField label="Login" required error={showErr(missing.login)}>
+              <span className={`control${tried && missing.login ? " is-error" : ""}`}>
+                <input
+                  value={login}
+                  onChange={(event) => setLogin(event.target.value)}
+                  placeholder="login"
+                  autoComplete="off"
+                />
+              </span>
+            </RfField>
+            <RfField
+              label={isEdit ? "Yangi parol" : "Parol"}
+              required={!isEdit}
+              optional={isEdit}
+              error={showErr(missing.password)}
+              help={isEdit ? "O‘zgartirish uchun to‘ldiring." : undefined}
+            >
+              <span className={`control${tried && missing.password ? " is-error" : ""}`}>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder={isEdit ? "••••••••" : ""}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-icon"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Parolni yashirish" : "Parolni ko‘rsatish"}
+                  title={showPassword ? "Parolni yashirish" : "Parolni ko‘rsatish"}
+                >
+                  {showPassword ? <EyeOff className="ic" size={18} /> : <Eye className="ic" size={18} />}
+                </button>
+              </span>
+            </RfField>
+          </div>
+
+          <RfField label="Maosh turi" group>
+            <RfSegment
+              value={salaryType}
+              onChange={setSalaryType}
+              ariaLabel="Maosh turi"
+              options={[
+                ["MONTHLY", "Oylik"],
+                ["DAILY", "Kunlik"],
+                ["HOURLY", "Soatlik"],
+              ]}
+            />
+          </RfField>
+
+          <RfField label={SALARY_LABEL[salaryType]} help={SALARY_HINT[salaryType]}>
+            <span className="control">
+              <GroupedInput value={salary} onChange={setSalary} />
+              <span className="addon">so‘m</span>
+            </span>
+          </RfField>
+
+          <RfCollapse
+            title="Ish vaqti"
+            count={timeCount}
+            open={open.time}
+            onToggle={() => setOpen((o) => ({ ...o, time: !o.time }))}
+          >
+            <div className="rfm-grid-2">
+              <RfField label="Ish boshlanishi" group>
+                <TimeSelect value={workStartTime} onChange={setWorkStartTime} label="Ish boshlanishi" />
+              </RfField>
+              <RfField label="Ish tugashi" group>
+                <TimeSelect value={workEndTime} onChange={setWorkEndTime} label="Ish tugashi" />
+              </RfField>
+            </div>
+            <p className="xd-note">
+              Belgilansa, oylik hisoblashda xodim qachon kelib-ketganini shu jadvalga solishtirib, kech kelgan yoki erta
+              ketgan vaqt uchun kunlik stavka mutanosib ravishda kamaytiriladi.
+            </p>
+          </RfCollapse>
+
+          <RfCollapse
+            title="Yuz rasmi (Face ID)"
+            count={faceCount}
+            open={open.face}
+            onToggle={() => setOpen((o) => ({ ...o, face: !o.face }))}
+          >
+            <PhotoCapture
+              value={photoUrl}
+              onChange={setPhotoUrl}
+              descriptor={faceDescriptor}
+              onDescriptor={setFaceDescriptor}
+              onBusy={setCameraBusy}
+            />
+          </RfCollapse>
+
+          <RfCollapse
+            title="Ruxsat etilgan joylashuv"
+            count={lat != null ? 1 : 0}
+            open={open.place}
+            onToggle={() => setOpen((o) => ({ ...o, place: !o.place }))}
+          >
+            <div className="rfm-grid-2">
+              <RfField label="Joylashuv nomi">
+                <span className="control">
+                  <input
+                    value={locationName}
+                    onChange={(event) => setLocationName(event.target.value)}
+                    placeholder="Masalan: Do‘kon"
+                  />
+                </span>
+              </RfField>
+              <RfField label="Ruxsat doirasi">
+                <span className="control">
+                  <GroupedInput value={radius} onChange={setRadius} />
+                  <span className="addon">metr</span>
+                </span>
+              </RfField>
+            </div>
+            <div>
+              <button type="button" className="btn btn-secondary" disabled={locating} onClick={detectLocation}>
+                {locating ? <Loader2 className="ic xd-spin" size={16} /> : <MapPin className="ic" size={16} />}
+                Joylashuvni aniqlash
+              </button>
+            </div>
+            {lat != null && lng != null && (
+              <p className="xd-status-line xd-pos">
+                <CheckCircle2 className="ic" size={14} /> Aniqlandi
+                {locAccuracy != null && <> · aniqligi ~{Math.round(locAccuracy)} metr</>}
+              </p>
+            )}
+            {locError && (
+              <p className="xd-status-line xd-neg">
+                <AlertTriangle className="ic" size={14} /> {locError}
+              </p>
+            )}
+          </RfCollapse>
+
+          {error && (
+            <div className="alert alert-danger rfm-alert" role="alert">
+              <p>{error}</p>
+            </div>
+          )}
+        </>
       )}
     </RfDrawer>
   );
