@@ -21,6 +21,8 @@ async function main() {
     data: { name: "Texno Chegirma", currency: "so'm" },
   });
 
+  await prisma.branch.create({ data: { storeId: store.id, name: "Asosiy filial", isMain: true } });
+
   const passwordHash = await bcrypt.hash("demo1234", 10);
   await prisma.user.create({
     data: {

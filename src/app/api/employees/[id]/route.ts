@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { isLoginTaken } from "@/lib/loginUnique";
+import { ALL_WEEKDAYS, normalizeWorkDays } from "@/lib/workDays";
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/employees/[id]">) {
   const session = await getSession();
@@ -16,11 +17,21 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/employees/
   if (newLogin && newLogin !== employee.login && (await isLoginTaken(newLogin, id))) {
     return NextResponse.json({ error: "Bu login band" }, { status: 400 });
   }
+  if (
+    body.branchId &&
+    !(await prisma.branch.findFirst({
+      where: { id: String(body.branchId), storeId: session.storeId },
+      select: { id: true },
+    }))
+  ) {
+    return NextResponse.json({ error: "Filial topilmadi" }, { status: 400 });
+  }
   const updated = await prisma.employee.update({
     where: { id },
     data: {
       name: body.name,
-      position: body.position || null,
+      position: body.position !== undefined ? body.position || null : employee.position,
+      branchId: body.branchId !== undefined ? body.branchId || null : employee.branchId,
       phone: body.phone || null,
       salary: Number(body.salary ?? employee.salary),
       salaryType:
@@ -31,6 +42,12 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/employees/
             : body.salaryType === "MONTHLY"
               ? "MONTHLY"
               : employee.salaryType,
+      // An empty list means "no days chosen": every day counts as a working day.
+      workDays:
+        Array.isArray(body.workDays) && body.workDays.length === 0
+          ? ALL_WEEKDAYS
+          : (normalizeWorkDays(body.workDays) ?? employee.workDays),
+      deductLateEarly: body.deductLateEarly !== undefined ? Boolean(body.deductLateEarly) : employee.deductLateEarly,
       workStartTime: body.workStartTime !== undefined ? body.workStartTime || null : employee.workStartTime,
       workEndTime: body.workEndTime !== undefined ? body.workEndTime || null : employee.workEndTime,
       login: newLogin || employee.login,
@@ -40,10 +57,24 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/employees/
       faceDescriptor: body.faceDescriptor !== undefined ? body.faceDescriptor || null : employee.faceDescriptor,
       allowedLocationName:
         body.allowedLocationName !== undefined ? body.allowedLocationName || null : employee.allowedLocationName,
-      allowedLat: body.allowedLat !== undefined ? (body.allowedLat != null ? Number(body.allowedLat) : null) : employee.allowedLat,
-      allowedLng: body.allowedLng !== undefined ? (body.allowedLng != null ? Number(body.allowedLng) : null) : employee.allowedLng,
+      allowedLat:
+        body.allowedLat !== undefined
+          ? body.allowedLat != null
+            ? Number(body.allowedLat)
+            : null
+          : employee.allowedLat,
+      allowedLng:
+        body.allowedLng !== undefined
+          ? body.allowedLng != null
+            ? Number(body.allowedLng)
+            : null
+          : employee.allowedLng,
       allowedRadius:
-        body.allowedRadius !== undefined ? (body.allowedRadius != null ? Number(body.allowedRadius) : null) : employee.allowedRadius,
+        body.allowedRadius !== undefined
+          ? body.allowedRadius != null
+            ? Number(body.allowedRadius)
+            : null
+          : employee.allowedRadius,
       active: body.active ?? employee.active,
     },
   });
