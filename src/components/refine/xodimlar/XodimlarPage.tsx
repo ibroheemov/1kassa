@@ -18,17 +18,19 @@ import {
   UserRound,
 } from "lucide-react";
 import type { Employee } from "@prisma/client";
-import { formatCompact, formatSom } from "@/lib/format";
+import { formatCompact } from "@/lib/format";
 import { LegacyScope } from "../LegacyScope";
 import { RfField, RfModal } from "../RfModal";
 import { FaceCheckInModal } from "@/components/employees/FaceCheckInModal";
 import type { EmployeeRow } from "@/components/employees/EmployeeTable";
 import { EmployeeFormDrawer } from "./EmployeeFormDrawer";
+import type { BranchOption } from "../filiallar/types";
+import { checkInPlace } from "@/lib/branchLocation";
 import { PERIOD_LABELS, PayModal, type PayKind, type PayrollRow, type Period } from "./PayModal";
 import {
   Hero,
   Loading,
-  PeriodSwitch,
+  FilterSelect,
   TableFoot,
   TimeSelect,
   exportCsv,
@@ -39,15 +41,6 @@ import {
   usePaged,
 } from "./shared";
 
-type Totals = {
-  employeeCount: number;
-  totalAbsentDays: number;
-  totalPay: number;
-  totalPaid: number;
-  totalBonus: number;
-};
-const EMPTY_TOTALS: Totals = { employeeCount: 0, totalAbsentDays: 0, totalPay: 0, totalPaid: 0, totalBonus: 0 };
-
 type MenuState = { id: string; right: number; top?: number; bottom?: number } | null;
 
 // Rough height of the longest row menu, used to open it upward when there is no room below.
@@ -57,9 +50,11 @@ const MENU_HEIGHT = 330;
  * New design -> Xodimlar, one page: the staff list with today's check-in, plus attendance and payroll for the chosen
  * period in the same row. Day-by-day attendance lives in the employee drawer (Davomat tab).
  */
-export function XodimlarPage({ employees }: { employees: EmployeeRow[] }) {
+export function XodimlarPage({ employees, branches }: { employees: EmployeeRow[]; branches: BranchOption[] }) {
   const router = useRouter();
-  const [period, setPeriod] = useState<Period>("month");
+  // Payroll is always the current month here; the Bugun/Hafta/Oy switch was replaced by the branch filter.
+  const period: Period = "month";
+  const [branchFilter, setBranchFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [drawer, setDrawer] = useState<{ employee: Employee | "new"; tab: "info" | "attendance" } | null>(null);
   const [payTarget, setPayTarget] = useState<{ row: PayrollRow; kind: PayKind } | null>(null);
@@ -74,19 +69,27 @@ export function XodimlarPage({ employees }: { employees: EmployeeRow[] }) {
   const [fixSaving, setFixSaving] = useState(false);
   const [menu, setMenu] = useState<MenuState>(null);
 
-  const payroll = useApi<{ rows?: PayrollRow[]; totals?: Totals }>(`/api/payroll?period=${period}`);
-  const payrollById = useMemo(() => new Map((payroll.data?.rows ?? []).map((r) => [r.id, r])), [payroll.data]);
-  const totals = payroll.data?.totals ?? EMPTY_TOTALS;
+  const branchNames = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
 
-  const total = employees.length;
-  const presentCount = employees.filter((e) => e.presentToday).length;
-  const onShiftCount = employees.filter((e) => e.onShift).length;
+  const payroll = useApi<{ rows?: PayrollRow[] }>(`/api/payroll?period=${period}`);
+  const payrollById = useMemo(() => new Map((payroll.data?.rows ?? []).map((r) => [r.id, r])), [payroll.data]);
+
+  // Everything below (cards and table) follows the branch filter.
+  const scoped = useMemo(
+    () => (branchFilter === "all" ? employees : employees.filter((e) => e.branchId === branchFilter)),
+    [employees, branchFilter],
+  );
+  const total = scoped.length;
+  const presentCount = scoped.filter((e) => e.presentToday).length;
+  const onShiftCount = scoped.filter((e) => e.onShift).length;
+  const totalPay = scoped.reduce((sum, e) => sum + (payrollById.get(e.id)?.pay ?? 0), 0);
+  const totalPaid = scoped.reduce((sum, e) => sum + (payrollById.get(e.id)?.paid ?? 0), 0);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return employees;
-    return employees.filter((e) => e.name.toLowerCase().includes(q) || e.phone?.toLowerCase().includes(q));
-  }, [employees, query]);
+    if (!q) return scoped;
+    return scoped.filter((e) => e.name.toLowerCase().includes(q) || e.phone?.toLowerCase().includes(q));
+  }, [scoped, query]);
   const paged = usePaged(visible);
 
   // The row menu is fixed-positioned; close it on any outside click, scroll, resize or Escape.
@@ -117,6 +120,8 @@ export function XodimlarPage({ employees }: { employees: EmployeeRow[] }) {
       [
         "Ism",
         "Telefon",
+        "Lavozim",
+        "Filial",
         "Maosh turi",
         "Maosh",
         "Bugun",
@@ -132,6 +137,8 @@ export function XodimlarPage({ employees }: { employees: EmployeeRow[] }) {
         return [
           e.name,
           e.phone ?? "",
+          e.position ?? "",
+          branchNames.get(e.branchId ?? "") ?? "",
           salaryUnit(e.salaryType),
           e.salary,
           e.onShift ? "Ishda" : e.presentToday ? "Keldi" : "Kelmagan",
@@ -222,16 +229,16 @@ export function XodimlarPage({ employees }: { employees: EmployeeRow[] }) {
         <Hero
           tone="secondary"
           label="Jami oylik"
-          value={formatCompact(totals.totalPay)}
+          value={formatCompact(totalPay)}
           unit="UZS"
           foot={PERIOD_LABELS[period]}
         />
         <Hero
           tone="success"
           label="To‘langan"
-          value={formatCompact(totals.totalPaid)}
+          value={formatCompact(totalPaid)}
           unit="UZS"
-          foot={`Qoldiq ${formatCompact(Math.max(0, totals.totalPay - totals.totalPaid))} UZS`}
+          foot={`Qoldiq ${formatCompact(Math.max(0, totalPay - totalPaid))} UZS`}
         />
       </div>
 
@@ -250,16 +257,21 @@ export function XodimlarPage({ employees }: { employees: EmployeeRow[] }) {
             />
           </div>
           <span className="grow" />
-          <PeriodSwitch
-            ariaLabel="Davr"
-            value={period}
-            onChange={setPeriod}
-            options={[
-              ["today", "Bugun"],
-              ["week", "Hafta"],
-              ["month", "Oy"],
-            ]}
-          />
+          <FilterSelect
+            value={branchFilter}
+            onChange={(next) => {
+              setBranchFilter(next);
+              paged.setPage(1);
+            }}
+            ariaLabel="Filial bo‘yicha"
+          >
+            <option value="all">Barcha filiallar</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </FilterSelect>
         </div>
 
         {visible.length === 0 ? (
@@ -292,16 +304,15 @@ export function XodimlarPage({ employees }: { employees: EmployeeRow[] }) {
               <thead>
                 <tr>
                   <th>Xodim</th>
+                  <th>Lavozim</th>
+                  <th>Filial</th>
                   <th>Bugun</th>
-                  <th className="r">Davomat</th>
-                  <th className="r">Oylik</th>
-                  <th>To‘langan</th>
+                  <th>Telefon</th>
                   <th className="yb-col-act" aria-label="Amallar" />
                 </tr>
               </thead>
               <tbody>
                 {paged.rows.map((e) => {
-                  const p = payrollById.get(e.id);
                   return (
                     <tr
                       key={e.id}
@@ -321,12 +332,11 @@ export function XodimlarPage({ employees }: { employees: EmployeeRow[] }) {
                           )}
                           <div className="sv-cell">
                             <b className="rf-ellipsis">{e.name}</b>
-                            <span>
-                              {formatSom(e.salary)} / {salaryUnit(e.salaryType)}
-                            </span>
                           </div>
                         </div>
                       </td>
+                      <td>{e.position || <span className="xd-muted">—</span>}</td>
+                      <td>{branchNames.get(e.branchId ?? "") || <span className="xd-muted">—</span>}</td>
                       <td>
                         <div className="xd-acts" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
                           {e.onShift ? (
@@ -350,52 +360,7 @@ export function XodimlarPage({ employees }: { employees: EmployeeRow[] }) {
                           )}
                         </div>
                       </td>
-                      <td className="r">
-                        {p ? (
-                          <div className="sv-cell sv-amount">
-                            <b className="mono">{p.presentDays} kun</b>
-                            {p.absentDays > 0 ? (
-                              <span className="xd-neg">{p.absentDays} kelmagan</span>
-                            ) : (
-                              <span>Kelmagan yo‘q</span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="xd-muted">—</span>
-                        )}
-                      </td>
-                      <td className="r">
-                        {p ? (
-                          <div className="sv-cell sv-amount">
-                            <b className="mono">{formatSom(p.pay)}</b>
-                            {p.deduction + p.partialDeduction > 0 && (
-                              <span className="xd-neg">−{formatSom(p.deduction + p.partialDeduction)}</span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="xd-muted">—</span>
-                        )}
-                      </td>
-                      <td>
-                        {!p ? (
-                          <span className="xd-muted">—</span>
-                        ) : p.pay > 0 && p.remaining === 0 ? (
-                          <div className="sv-cell">
-                            <span className="badge badge-success">To‘langan</span>
-                            {p.bonus > 0 && <span>+{formatSom(p.bonus)} mukofot</span>}
-                          </div>
-                        ) : p.paid > 0 ? (
-                          <div className="sv-cell">
-                            <b className="mono">{formatSom(p.paid)}</b>
-                            <span>qoldiq {formatSom(p.remaining)}</span>
-                          </div>
-                        ) : (
-                          <div className="sv-cell">
-                            <span className="xd-muted">—</span>
-                            {p.bonus > 0 && <span>+{formatSom(p.bonus)} mukofot</span>}
-                          </div>
-                        )}
-                      </td>
+                      <td className="mono">{e.phone || <span className="xd-muted">—</span>}</td>
                       <td className="yb-col-act r" onClick={(event) => event.stopPropagation()}>
                         <button
                           type="button"
@@ -558,6 +523,7 @@ export function XodimlarPage({ employees }: { employees: EmployeeRow[] }) {
           key={drawer.employee === "new" ? "new" : `${drawer.employee.id}:${drawer.tab}`}
           employee={drawer.employee === "new" ? null : drawer.employee}
           initialTab={drawer.tab}
+          branches={branches}
           period={period}
           onClose={() => setDrawer(null)}
           onSaved={refreshAll}
@@ -654,7 +620,12 @@ export function XodimlarPage({ employees }: { employees: EmployeeRow[] }) {
             onClose={() => setCheckInTarget(null)}
             employeeId={checkInTarget.id}
             employeeName={checkInTarget.name}
-            requireLocation={checkInTarget.allowedLat != null && checkInTarget.allowedLng != null}
+            requireLocation={
+              checkInPlace(
+                checkInTarget,
+                branches.find((b) => b.id === checkInTarget.branchId),
+              ) != null
+            }
             requireFace={!!checkInTarget.faceDescriptor}
             onSuccess={refreshAll}
           />

@@ -2,13 +2,16 @@
 
 import { useRef, useState } from "react";
 import type { Employee } from "@prisma/client";
-import { AlertTriangle, Camera, CheckCircle2, Eye, EyeOff, Loader2, MapPin, ScanFace } from "lucide-react";
+import { AlertTriangle, Camera, Eye, EyeOff, Loader2, ScanFace, X } from "lucide-react";
 import { detectFaceDescriptor } from "@/lib/faceapi-client";
+import { formatUzLocalInput, formatUzPhone, isValidUzPhone } from "@/lib/phone";
+import { WEEKDAY_LABELS, WEEKDAY_NAMES } from "@/lib/workDays";
 import { GroupedInput } from "../GroupedInput";
-import { RfCollapse, RfDrawer, RfField, RfSegment } from "../RfModal";
+import { RfCollapse, RfDrawer, RfField, RfSegment, RfSelect } from "../RfModal";
+import type { BranchOption } from "../filiallar/types";
 import { EmployeeAttendance } from "./EmployeeAttendance";
 import type { Period } from "./PayModal";
-import { TimeSelect, readError, type SalaryType } from "./shared";
+import { TimeInput, readError, type SalaryType } from "./shared";
 
 function safeParseDescriptor(raw: string): number[] | null {
   try {
@@ -18,6 +21,9 @@ function safeParseDescriptor(raw: string): number[] | null {
     return null;
   }
 }
+
+// Suggestions for the Lavozim field; any text is accepted.
+const POSITIONS = ["Sotuvchi", "Kassir", "Menejer", "Omborchi", "Kuriyer", "Direktor"];
 
 const SALARY_LABEL: Record<SalaryType, string> = {
   MONTHLY: "Oylik maosh",
@@ -31,11 +37,13 @@ const SALARY_HINT: Record<SalaryType, string> = {
   HOURLY: "Masalan: 15,000 so‘m/soat",
 };
 
+
 /** Add / edit an employee (same /api/employees payload as the Old form), in a drawer. */
 export function EmployeeFormDrawer({
   employee,
   initialTab = "info",
   period = "month",
+  branches,
   onClose,
   onSaved,
 }: {
@@ -43,13 +51,23 @@ export function EmployeeFormDrawer({
   /** "attendance" opens the person's attendance records first (editing only). */
   initialTab?: "info" | "attendance";
   period?: Period;
+  /** The store's branches (filiallar), for the Filial select. */
+  branches: BranchOption[];
   onClose: () => void;
   onSaved: () => void;
 }) {
   const isEdit = Boolean(employee);
 
   const [name, setName] = useState(employee?.name ?? "");
-  const [phone, setPhone] = useState(employee?.phone ?? "");
+  // Same phone field as Kassa > Yangi mijoz: "+998" beside it, typed as "90 123 45 67", saved as "+998 90 123 45 67".
+  const [phone, setPhone] = useState(
+    employee?.phone ? (isValidUzPhone(employee.phone) ? formatUzPhone(employee.phone) : employee.phone) : "",
+  );
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const [position, setPosition] = useState(employee?.position ?? "");
+  const [branchId, setBranchId] = useState(
+    employee?.branchId ?? branches.find((b) => b.isMain)?.id ?? branches[0]?.id ?? "",
+  );
   const [login, setLogin] = useState(employee?.login ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -57,24 +75,18 @@ export function EmployeeFormDrawer({
   const [isCourier] = useState(employee?.isCourier ?? false);
   const [salaryType, setSalaryType] = useState<SalaryType>((employee?.salaryType as SalaryType) ?? "MONTHLY");
   const [salary, setSalary] = useState(employee ? String(employee.salary) : "");
+  // ISO weekdays (1 = Dushanba ... 7 = Yakshanba). Optional: none selected means every day counts as a working day.
+  const [workDays, setWorkDays] = useState<number[]>(employee?.workDays ?? []);
   const [workStartTime, setWorkStartTime] = useState(employee?.workStartTime ?? "");
   const [workEndTime, setWorkEndTime] = useState(employee?.workEndTime ?? "");
   const [photoUrl, setPhotoUrl] = useState(employee?.photoUrl ?? "");
   const [faceDescriptor, setFaceDescriptor] = useState<number[] | null>(
     employee?.faceDescriptor ? safeParseDescriptor(employee.faceDescriptor) : null,
   );
-  const [locationName, setLocationName] = useState(employee?.allowedLocationName ?? "");
-  const [radius, setRadius] = useState(employee?.allowedRadius != null ? String(employee.allowedRadius) : "100");
-  const [lat, setLat] = useState<number | null>(employee?.allowedLat ?? null);
-  const [lng, setLng] = useState<number | null>(employee?.allowedLng ?? null);
-  const [locAccuracy, setLocAccuracy] = useState<number | null>(null);
-  const [locating, setLocating] = useState(false);
-  const [locError, setLocError] = useState("");
+  const [deductLateEarly, setDeductLateEarly] = useState(employee?.deductLateEarly ?? false);
 
   const [open, setOpen] = useState({
-    time: Boolean(employee?.workStartTime || employee?.workEndTime),
-    face: Boolean(employee?.photoUrl || employee?.faceDescriptor),
-    place: employee?.allowedLat != null,
+    time: Boolean(employee?.workStartTime || employee?.workEndTime || employee?.deductLateEarly),
   });
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
@@ -84,37 +96,19 @@ export function EmployeeFormDrawer({
 
   const missing = {
     name: !name.trim(),
+    phone: !isValidUzPhone(phone),
+    // The late/early deduction compares check-ins with the schedule, so it needs both times.
+    times: deductLateEarly && (!workStartTime || !workEndTime),
     login: !login.trim(),
     password: !isEdit && !password,
   };
   const showErr = (bad: boolean) => (tried && bad ? "Kiriting" : undefined);
 
-  function detectLocation() {
-    if (!navigator.geolocation) {
-      setLocError("Brauzer joylashuvni qo‘llab-quvvatlamaydi");
-      return;
-    }
-    setLocating(true);
-    setLocError("");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLat(pos.coords.latitude);
-        setLng(pos.coords.longitude);
-        setLocAccuracy(pos.coords.accuracy);
-        setLocating(false);
-      },
-      () => {
-        setLocError("Joylashuvga ruxsat berilmadi");
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
-  }
-
   async function save() {
     setError("");
     setTried(true);
-    if (missing.name || missing.login || missing.password) return;
+    if (missing.times) setOpen((o) => ({ ...o, time: true }));
+    if (missing.name || missing.phone || missing.times || missing.login || missing.password) return;
     setSaving(true);
     const res = await fetch(employee ? `/api/employees/${employee.id}` : "/api/employees", {
       method: employee ? "PATCH" : "POST",
@@ -122,19 +116,19 @@ export function EmployeeFormDrawer({
       body: JSON.stringify({
         name: name.trim(),
         phone,
+        position: position.trim(),
+        branchId: branchId || null,
         login: login.trim(),
         password: password || undefined,
         isCourier,
         salary,
         salaryType,
+        workDays,
+        deductLateEarly,
         workStartTime: workStartTime || null,
         workEndTime: workEndTime || null,
         photoUrl,
         faceDescriptor: faceDescriptor ? JSON.stringify(faceDescriptor) : null,
-        allowedLocationName: locationName,
-        allowedLat: lat,
-        allowedLng: lng,
-        allowedRadius: radius,
       }),
     });
     setSaving(false);
@@ -146,8 +140,7 @@ export function EmployeeFormDrawer({
     onClose();
   }
 
-  const timeCount = (workStartTime ? 1 : 0) + (workEndTime ? 1 : 0);
-  const faceCount = (photoUrl ? 1 : 0) + (faceDescriptor ? 1 : 0);
+  const timeCount = (workStartTime ? 1 : 0) + (workEndTime ? 1 : 0) + (deductLateEarly ? 1 : 0);
 
   return (
     <RfDrawer
@@ -205,27 +198,83 @@ export function EmployeeFormDrawer({
         />
       ) : (
         <>
-          <RfField label="Ism" required error={showErr(missing.name)}>
-            <span className={`control${tried && missing.name ? " is-error" : ""}`}>
-              <input
-                autoFocus
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Masalan: Aziz Karimov"
-              />
-            </span>
-          </RfField>
+          <div className="xd-top">
+            <div className="xd-top-fields">
+              <RfField label="Ism" required error={showErr(missing.name)}>
+                <span className={`control${tried && missing.name ? " is-error" : ""}`}>
+                  <input
+                    autoFocus
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Masalan: Aziz Karimov"
+                  />
+                </span>
+              </RfField>
 
-          <RfField label="Telefon" optional>
-            <span className="control">
-              <input
-                type="tel"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                placeholder="+998 90 123 45 67"
+              <RfField
+                label="Telefon raqami"
+                required
+                error={
+                  (tried || phoneTouched) && missing.phone
+                    ? "Telefon raqamini to‘liq kiriting: +998 XX XXX XX XX"
+                    : undefined
+                }
+              >
+                <span className={`control${(tried || phoneTouched) && missing.phone ? " is-error" : ""}`}>
+                  <span className="yb-prefix" aria-hidden="true">
+                    +998
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    value={phone.replace(/^\+998\s?/, "")}
+                    onChange={(event) => setPhone(formatUzLocalInput(event.target.value))}
+                    onBlur={() => setPhoneTouched(true)}
+                    placeholder="90 123 45 67"
+                    maxLength={14}
+                    autoComplete="off"
+                  />
+                </span>
+              </RfField>
+            </div>
+            <RfField label="Yuz rasmi" optional group>
+              <FaceTile
+                value={photoUrl}
+                onChange={setPhotoUrl}
+                descriptor={faceDescriptor}
+                onDescriptor={setFaceDescriptor}
+                onBusy={setCameraBusy}
               />
-            </span>
-          </RfField>
+            </RfField>
+          </div>
+
+          <div className="rfm-grid-2">
+            <RfField label="Lavozim" optional>
+              <span className="control">
+                <input
+                  list="xd-positions"
+                  value={position}
+                  onChange={(event) => setPosition(event.target.value)}
+                  placeholder="Masalan: Sotuvchi"
+                  maxLength={60}
+                />
+                <datalist id="xd-positions">
+                  {POSITIONS.map((p) => (
+                    <option key={p} value={p} />
+                  ))}
+                </datalist>
+              </span>
+            </RfField>
+            <RfField label="Filial" group>
+              <RfSelect value={branchId} onChange={setBranchId} ariaLabel="Filial">
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </RfSelect>
+            </RfField>
+          </div>
 
           <div className="rfm-grid-2">
             <RfField label="Login" required error={showErr(missing.login)}>
@@ -294,72 +343,64 @@ export function EmployeeFormDrawer({
           >
             <div className="rfm-grid-2">
               <RfField label="Ish boshlanishi" group>
-                <TimeSelect value={workStartTime} onChange={setWorkStartTime} label="Ish boshlanishi" />
+                <TimeInput value={workStartTime} onChange={setWorkStartTime} label="Ish boshlanishi" />
               </RfField>
               <RfField label="Ish tugashi" group>
-                <TimeSelect value={workEndTime} onChange={setWorkEndTime} label="Ish tugashi" />
+                <TimeInput value={workEndTime} onChange={setWorkEndTime} label="Ish tugashi" />
               </RfField>
             </div>
-            <p className="xd-note">
-              Belgilansa, oylik hisoblashda xodim qachon kelib-ketganini shu jadvalga solishtirib, kech kelgan yoki erta
-              ketgan vaqt uchun kunlik stavka mutanosib ravishda kamaytiriladi.
-            </p>
-          </RfCollapse>
+            <RfField
+              label="Ish kunlari"
+              optional
+              group
+              help={workDays.length === 0 ? "Belgilanmasa, har kuni ish kuni hisoblanadi." : undefined}
+            >
+              <div className="xd-days" role="group" aria-label="Ish kunlari">
+                {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+                  const on = workDays.includes(day);
+                  return (
+                    <button
+                      type="button"
+                      key={day}
+                      className={`xd-day${on ? " is-on" : ""}`}
+                      aria-pressed={on}
+                      aria-label={WEEKDAY_NAMES[day]}
+                      title={WEEKDAY_NAMES[day]}
+                      onClick={() =>
+                        setWorkDays((days) =>
+                          days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort(),
+                        )
+                      }
+                    >
+                      {WEEKDAY_LABELS[day]}
+                    </button>
+                  );
+                })}
+              </div>
+            </RfField>
 
-          <RfCollapse
-            title="Yuz rasmi (Face ID)"
-            count={faceCount}
-            open={open.face}
-            onToggle={() => setOpen((o) => ({ ...o, face: !o.face }))}
-          >
-            <PhotoCapture
-              value={photoUrl}
-              onChange={setPhotoUrl}
-              descriptor={faceDescriptor}
-              onDescriptor={setFaceDescriptor}
-              onBusy={setCameraBusy}
-            />
-          </RfCollapse>
-
-          <RfCollapse
-            title="Ruxsat etilgan joylashuv"
-            count={lat != null ? 1 : 0}
-            open={open.place}
-            onToggle={() => setOpen((o) => ({ ...o, place: !o.place }))}
-          >
-            <div className="rfm-grid-2">
-              <RfField label="Joylashuv nomi">
-                <span className="control">
-                  <input
-                    value={locationName}
-                    onChange={(event) => setLocationName(event.target.value)}
-                    placeholder="Masalan: Do‘kon"
-                  />
+            <label className="xd-switch-row">
+              <span className="xd-switch-text">
+                <b>Kech kelish va erta ketishni hisobga olish</b>
+                <span>
+                  Yoqilsa, oylik hisoblashda xodim qachon kelib-ketganini yuqoridagi jadvalga solishtirib, kech kelgan
+                  yoki erta ketgan vaqt uchun kunlik stavka mutanosib ravishda kamaytiriladi.
                 </span>
-              </RfField>
-              <RfField label="Ruxsat doirasi">
-                <span className="control">
-                  <GroupedInput value={radius} onChange={setRadius} />
-                  <span className="addon">metr</span>
-                </span>
-              </RfField>
-            </div>
-            <div>
-              <button type="button" className="btn btn-secondary" disabled={locating} onClick={detectLocation}>
-                {locating ? <Loader2 className="ic xd-spin" size={16} /> : <MapPin className="ic" size={16} />}
-                Joylashuvni aniqlash
-              </button>
-            </div>
-            {lat != null && lng != null && (
-              <p className="xd-status-line xd-pos">
-                <CheckCircle2 className="ic" size={14} /> Aniqlandi
-                {locAccuracy != null && <> · aniqligi ~{Math.round(locAccuracy)} metr</>}
-              </p>
-            )}
-            {locError && (
-              <p className="xd-status-line xd-neg">
-                <AlertTriangle className="ic" size={14} /> {locError}
-              </p>
+              </span>
+              <span className="switch">
+                <input
+                  type="checkbox"
+                  checked={deductLateEarly}
+                  onChange={(event) => setDeductLateEarly(event.target.checked)}
+                  aria-label="Kech kelish va erta ketishni hisobga olish"
+                />
+                <span className="track" />
+              </span>
+            </label>
+            {tried && missing.times && (
+              <span className="help is-error" role="alert">
+                Buning uchun ish boshlanishi va tugashini kiriting
+              </span>
             )}
           </RfCollapse>
 
@@ -374,7 +415,11 @@ export function EmployeeFormDrawer({
   );
 }
 
-function PhotoCapture({
+/**
+ * The employee's face photo (also used for Face ID check-in). The tile itself is the button: click it to open the
+ * camera, click it again to take the picture, and click a saved photo to retake it.
+ */
+function FaceTile({
   value,
   onChange,
   descriptor,
@@ -406,6 +451,8 @@ function PhotoCapture({
       }
     } catch {
       setError("Kameraga ruxsat berilmadi yoki kamera topilmadi");
+      setCameraOpen(false);
+      onBusy(false);
     }
   }
 
@@ -433,7 +480,7 @@ function PhotoCapture({
     try {
       const result = await detectFaceDescriptor(canvas);
       onDescriptor(result);
-      if (!result) setError("Yuz aniqlanmadi, Face ID ishlashi uchun qayta urinib ko‘ring");
+      if (!result) setError("Yuz aniqlanmadi, qayta urinib ko‘ring");
     } catch {
       onDescriptor(null);
       setError("Yuzni tahlil qilib bo‘lmadi, qayta urinib ko‘ring");
@@ -442,42 +489,57 @@ function PhotoCapture({
   }
 
   return (
-    <div className="field">
-      <div className="xd-photo-field">
-        <div className="xd-photo-box">
-          {cameraOpen ? (
-            <video ref={videoRef} muted playsInline />
-          ) : value ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={value} alt="" />
-          ) : (
-            <Camera className="ic" size={24} />
-          )}
-        </div>
+    <div className="xd-face-wrap">
+      <button
+        type="button"
+        className={`xd-face${value && !cameraOpen ? " has-photo" : ""}${cameraOpen ? " is-live" : ""}`}
+        onClick={cameraOpen ? capture : openCamera}
+        disabled={detecting}
+        aria-label={cameraOpen ? "Suratga olish" : value ? "Qayta suratga olish" : "Kamerani ochish"}
+      >
         {cameraOpen ? (
-          <div className="xd-acts">
-            <button type="button" className="btn btn-primary" onClick={capture}>
+          <>
+            <video ref={videoRef} muted playsInline />
+            <span className="xd-face-hint">
+              <Camera className="ic" size={16} />
               Suratga olish
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={closeCamera}>
-              Bekor qilish
-            </button>
-          </div>
+            </span>
+          </>
+        ) : value ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={value} alt="" />
+            <span className="xd-face-hint">
+              <Camera className="ic" size={16} />
+              Qayta olish
+            </span>
+          </>
         ) : (
-          <button type="button" className="btn btn-secondary" onClick={openCamera}>
-            <Camera className="ic" size={16} />
-            {value ? "Qayta suratga olish" : "Kamerani ochish"}
-          </button>
+          <span className="xd-face-empty">
+            <Camera className="ic" size={28} />
+            <span>Rasm olish</span>
+          </span>
         )}
-      </div>
-      {detecting && (
-        <span className="xd-status-line">
-          <Loader2 className="ic xd-spin" size={14} /> Yuz tahlil qilinmoqda…
-        </span>
+        {detecting && (
+          <span className="xd-face-busy">
+            <Loader2 className="ic xd-spin" size={22} />
+          </span>
+        )}
+      </button>
+      {cameraOpen && (
+        <button
+          type="button"
+          className="xd-face-x"
+          onClick={closeCamera}
+          aria-label="Kamerani yopish"
+          title="Bekor qilish"
+        >
+          <X className="ic" size={14} />
+        </button>
       )}
-      {!detecting && descriptor && (
+      {!detecting && descriptor && !cameraOpen && (
         <span className="xd-status-line xd-pos">
-          <ScanFace className="ic" size={14} /> Face ID uchun yuz saqlandi
+          <ScanFace className="ic" size={14} /> Face ID tayyor
         </span>
       )}
       {!detecting && error && (

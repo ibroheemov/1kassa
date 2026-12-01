@@ -162,6 +162,75 @@ export function TimeSelect({
   );
 }
 
+/**
+ * Keeps only what can still become a valid 24-hour "HHMM": the first hour digit 3-9 gets a leading 0, an hour above 23
+ * is refused, a minute above 59 is refused, and at most four digits are kept.
+ */
+function sanitizeTimeDigits(raw: string): string {
+  let out = "";
+  for (const ch of raw.replace(/\D/g, "")) {
+    if (out.length >= 4) break;
+    if (out.length === 0) out = ch > "2" ? `0${ch}` : ch;
+    else if (out.length === 1) {
+      if (out[0] === "2" && ch > "3") continue;
+      out += ch;
+    } else if (out.length === 2) {
+      if (ch > "5") continue;
+      out += ch;
+    } else out += ch;
+  }
+  return out;
+}
+
+function showTime(digits: string) {
+  return digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
+}
+
+/** Typed 24-hour time ("HH:MM", "" = not set). Hours above 23 and minutes above 59 can't be entered. */
+export function TimeInput({
+  value,
+  onChange,
+  label,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+}) {
+  const [text, setText] = useState(value);
+
+  function handle(raw: string) {
+    const digits = sanitizeTimeDigits(raw);
+    const shown = showTime(digits);
+    setText(shown);
+    // The parent only ever sees a complete time or nothing.
+    onChange(digits.length === 4 ? shown : "");
+  }
+
+  // Leaving the field completes a partial time: "09" -> "09:00", "09:3" -> "09:30".
+  function finish() {
+    const digits = sanitizeTimeDigits(text);
+    if (digits.length === 2 || digits.length === 3) handle(digits.padEnd(4, "0"));
+    else if (digits.length < 2) handle("");
+  }
+
+  return (
+    <span className="control">
+      <input
+        className="mono"
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder="09:00"
+        maxLength={5}
+        aria-label={label}
+        value={text}
+        onChange={(event) => handle(event.target.value)}
+        onBlur={finish}
+      />
+    </span>
+  );
+}
+
 export function Loading() {
   return (
     <div className="empty">

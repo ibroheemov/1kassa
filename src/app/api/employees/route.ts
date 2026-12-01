@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { isLoginTaken } from "@/lib/loginUnique";
+import { ensureMainBranch } from "@/lib/branches";
+import { normalizeWorkDays } from "@/lib/workDays";
 
 export async function GET() {
   const session = await getSession();
@@ -29,18 +31,27 @@ export async function POST(req: NextRequest) {
   const login = String(body.login).trim();
   if (await isLoginTaken(login)) return NextResponse.json({ error: "Bu login band" }, { status: 400 });
   const passwordHash = await bcrypt.hash(String(body.password), 10);
+  // No branch given (for example from the Old design form): the employee joins the main branch.
+  const branchId = body.branchId ? String(body.branchId) : (await ensureMainBranch(session.storeId)).id;
+  if (body.branchId && !(await prisma.branch.findFirst({ where: { id: branchId, storeId: session.storeId }, select: { id: true } }))) {
+    return NextResponse.json({ error: "Filial topilmadi" }, { status: 400 });
+  }
 
   const employee = await prisma.employee.create({
     data: {
       storeId: session.storeId,
       name: body.name,
       position: body.position || null,
+      branchId,
       phone: body.phone || null,
       login,
       passwordHash,
       isCourier: Boolean(body.isCourier),
       salary: Number(body.salary ?? 0),
       salaryType: body.salaryType === "DAILY" ? "DAILY" : body.salaryType === "HOURLY" ? "HOURLY" : "MONTHLY",
+      // Left out (for example by the Old design form): the database default, every day.
+      ...(normalizeWorkDays(body.workDays) ? { workDays: normalizeWorkDays(body.workDays)! } : {}),
+      deductLateEarly: Boolean(body.deductLateEarly),
       workStartTime: body.workStartTime || null,
       workEndTime: body.workEndTime || null,
       photoUrl: body.photoUrl || null,

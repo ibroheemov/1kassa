@@ -1,3 +1,4 @@
+import { checkInPlace } from "@/lib/branchLocation";
 import { productImageOmit, withImageUrls } from "@/lib/productImageUrls";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -45,7 +46,10 @@ export default async function KassaPage() {
   ]);
 
   const me = isEmployee
-    ? await prisma.employee.findUnique({ where: { id: session.employeeId } })
+    ? await prisma.employee.findUnique({
+        where: { id: session.employeeId },
+        include: { branch: { select: { lat: true, lng: true, radius: true } } },
+      })
     : null;
   const todayAttendance = me
     ? await prisma.attendance.findFirst({
@@ -72,7 +76,7 @@ export default async function KassaPage() {
         <MyAttendanceCard
           employeeId={me.id}
           employeeName={me.name}
-          requireLocation={me.allowedLat != null && me.allowedLng != null}
+          requireLocation={checkInPlace(me, me.branch) != null}
           requireFace={!!me.faceDescriptor}
           checkIn={todayAttendance?.checkIn?.toISOString() ?? null}
           checkOut={todayAttendance?.checkOut?.toISOString() ?? null}

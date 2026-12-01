@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { startOfDay } from "@/lib/stats";
 import { distanceMeters } from "@/lib/geo";
+import { checkInPlace } from "@/lib/branchLocation";
 import { euclideanDistance, FACE_MATCH_THRESHOLD } from "@/lib/faceMatch";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/employees/[id]/attendance">) {
@@ -12,8 +13,12 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/employees/[
   if (session.role === "EMPLOYEE" && session.employeeId !== id) {
     return NextResponse.json({ error: "Ruxsat yo'q" }, { status: 403 });
   }
-  const employee = await prisma.employee.findFirst({ where: { id, storeId: session.storeId } });
+  const employee = await prisma.employee.findFirst({
+    where: { id, storeId: session.storeId },
+    include: { branch: { select: { lat: true, lng: true, radius: true } } },
+  });
   if (!employee) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
+  const place = checkInPlace(employee, employee.branch);
 
   const body = await req.json();
   const status: "PRESENT" | "ABSENT" | "LATE" = body.status ?? "PRESENT";
@@ -23,12 +28,12 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/employees/[
   const liveDescriptor: number[] | undefined = Array.isArray(body.faceDescriptor) ? body.faceDescriptor : undefined;
 
   let withinRange: boolean | null = null;
-  if (status === "PRESENT" && employee.allowedLat != null && employee.allowedLng != null) {
+  if (status === "PRESENT" && place) {
     if (lat == null || lng == null) {
       return NextResponse.json({ error: "Joylashuvga ruxsat kerak" }, { status: 400 });
     }
-    const dist = distanceMeters(lat, lng, employee.allowedLat, employee.allowedLng);
-    withinRange = dist <= (employee.allowedRadius ?? 100);
+    const dist = distanceMeters(lat, lng, place.lat, place.lng);
+    withinRange = dist <= place.radius;
     if (!withinRange) {
       return NextResponse.json({ error: "Siz do'kon hududidan tashqarisiz" }, { status: 400 });
     }

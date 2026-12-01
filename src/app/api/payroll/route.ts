@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { moliyaPeriodStart, startOfDay } from "@/lib/stats";
 import { autoCloseOpenShifts } from "@/lib/attendance";
+import { isoWeekday } from "@/lib/workDays";
 
 const MONTHLY_DIVISOR = 30;
 
@@ -92,7 +93,16 @@ export async function GET(req: NextRequest) {
     const rangeStart = startOfDay(e.createdAt) > periodStart ? startOfDay(e.createdAt) : periodStart;
     const elapsedDays = Math.max(0, Math.round((today.getTime() - rangeStart.getTime()) / 86400000) + 1);
     const presentDays = Math.min(e.attendance.length, elapsedDays);
-    const absentDays = Math.max(0, elapsedDays - presentDays);
+    // An absence is a missed WORKING day: days off (per the employee's workDays) are never counted against them,
+    // and attendance on a day off does not cover a missed working day.
+    let workDaysElapsed = 0;
+    for (let i = 0; i < elapsedDays; i++) {
+      const day = new Date(rangeStart);
+      day.setDate(day.getDate() + i);
+      if (e.workDays.includes(isoWeekday(day))) workDaysElapsed += 1;
+    }
+    const presentOnWorkDays = e.attendance.filter((att) => e.workDays.includes(isoWeekday(att.date))).length;
+    const absentDays = Math.max(0, workDaysElapsed - presentOnWorkDays);
 
     let pay: number;
     let deduction = 0;
@@ -114,7 +124,10 @@ export async function GET(req: NextRequest) {
       const dailyRate = e.salaryType === "DAILY" ? e.salary : Math.round(e.salary / MONTHLY_DIVISOR);
       deduction = absentDays * dailyRate;
       for (const att of e.attendance) {
-        const fraction = shiftFraction(att.checkIn, att.checkOut, e.workStartTime, e.workEndTime);
+        // Only employees with the late/early switch on are docked (it also needs a configured schedule).
+        const fraction = e.deductLateEarly
+          ? shiftFraction(att.checkIn, att.checkOut, e.workStartTime, e.workEndTime)
+          : 1;
         if (fraction < 1) {
           partialDays += 1;
           partialDeduction += Math.round(dailyRate * (1 - fraction));

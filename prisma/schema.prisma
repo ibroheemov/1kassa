@@ -99,6 +99,7 @@ model Store {
   telegramSessions TelegramSession[]
   salaryPayments   SalaryPayment[]
   customerGroups   CustomerGroup[]
+  branches         Branch[]
   customerTags     CustomerTag[]
   loyaltyProgram   LoyaltyProgram?
   layawayOrders    LayawayOrder[]
@@ -558,6 +559,26 @@ model LayawayPayment {
   @@index([orderId])
 }
 
+// A branch (filial) of the store. For now only employees point at it; products, stock and accounting stay
+// store-wide until branch-level separation is built.
+model Branch {
+  id        String     @id @default(cuid())
+  storeId   String
+  store     Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name      String
+  address   String?
+  // Every store has exactly one main branch ("Asosiy filial"); new employees default to it.
+  isMain    Boolean    @default(false)
+  // Where the branch is; employees of the branch can only check in within `radius` metres of it (when set).
+  lat       Float?
+  lng       Float?
+  radius    Int        @default(100)
+  createdAt DateTime   @default(now())
+  employees Employee[]
+
+  @@unique([storeId, name])
+}
+
 model Employee {
   id                  String     @id @default(cuid())
   storeId             String
@@ -565,6 +586,8 @@ model Employee {
   name                String
   phone               String?
   position            String?
+  branchId            String?
+  branch              Branch?    @relation(fields: [branchId], references: [id], onDelete: SetNull)
   salary              Int        @default(0)
   salaryType          SalaryType @default(MONTHLY)
   login               String?
@@ -578,6 +601,10 @@ model Employee {
   allowedRadius       Int?       @default(100)
   workStartTime       String?
   workEndTime         String?
+  // ISO weekdays the employee works: 1 = Monday ... 7 = Sunday. Absences are only counted on these days.
+  workDays            Int[]      @default([1, 2, 3, 4, 5, 6, 7])
+  // Dock pay for arriving late / leaving early (needs workStartTime and workEndTime). Off unless switched on.
+  deductLateEarly     Boolean    @default(false)
   active              Boolean    @default(true)
   createdAt           DateTime   @default(now())
 
