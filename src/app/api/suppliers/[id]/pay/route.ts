@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getScope } from "@/lib/scope";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[id]/pay">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   const { id } = await ctx.params;
+  // The money leaves the branch's cash book and pays off that branch's purchases.
+  const branchId = scope.branchId;
+  if (!branchId) return NextResponse.json({ error: "To‘lov uchun avval filialni tanlang" }, { status: 400 });
 
   const supplier = await prisma.supplier.findFirst({ where: { id, storeId: session.storeId } });
   if (!supplier) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
@@ -24,6 +28,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[
   const unpaidReceipts = await prisma.goodsReceipt.findMany({
     where: {
       storeId: session.storeId,
+      branchId,
       supplierId: id,
       paymentMethod: "CREDIT",
       ...(receiptIds.length ? { id: { in: receiptIds } } : {}),
@@ -60,6 +65,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[
       await tx.ledgerEntry.create({
         data: {
           storeId: session.storeId,
+          branchId,
           direction: "OUT",
           amount: somTotal,
           method,
@@ -70,6 +76,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[
       await tx.supplierPayment.create({
         data: {
           storeId: session.storeId,
+          branchId,
           supplierId: id,
           amount: somTotal,
           method,
@@ -112,6 +119,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[
     await tx.ledgerEntry.create({
       data: {
         storeId: session.storeId,
+        branchId,
         direction: "OUT",
         amount,
         method,
@@ -122,6 +130,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[
     await tx.supplierPayment.create({
       data: {
         storeId: session.storeId,
+        branchId,
         supplierId: id,
         amount,
         method,

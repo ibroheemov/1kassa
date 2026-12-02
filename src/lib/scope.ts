@@ -173,3 +173,8 @@ export function scopedDb(scope: Pick<Scope, "storeId" | "branchId">) {
 }
 
 export type ScopedDb = ReturnType<typeof scopedDb>;
+
+/** Where-filter for a branch table: the scope's branch, or nothing extra in the admin's "all branches" view. */
+export function branchWhere(scope: Pick<Scope, "branchId">): { branchId?: string } {
+  return scope.branchId ? { branchId: scope.branchId } : {};
+}
