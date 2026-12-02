@@ -17,6 +17,7 @@ const BRANCH_SELECT = {
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/branches/[id]">) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  if (session.role !== "ADMIN") return NextResponse.json({ error: "Faqat administrator uchun" }, { status: 403 });
   const { id } = await ctx.params;
   const branch = await prisma.branch.findFirst({ where: { id, storeId: session.storeId } });
   if (!branch) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
@@ -57,6 +58,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/branches/[
 export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/branches/[id]">) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  if (session.role !== "ADMIN") return NextResponse.json({ error: "Faqat administrator uchun" }, { status: 403 });
   const { id } = await ctx.params;
   const branch = await prisma.branch.findFirst({
     where: { id, storeId: session.storeId },
