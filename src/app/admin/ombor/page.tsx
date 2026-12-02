@@ -5,10 +5,12 @@ import { getInventorySummary } from "@/lib/stats";
 import { getUsdRate, syncUsdPrices } from "@/lib/usdRate";
 import { InventoryTable } from "@/components/inventory/InventoryTable";
 import { InventorySummaryCards } from "@/components/inventory/InventorySummaryCards";
+import { retireForBranches } from "@/lib/oldDesign";
 
 export default async function OmborPage() {
   const session = await getSession();
   if (!session) return null;
+  await retireForBranches(session.storeId, "/admin/yangi-dizayn/ombor");
 
   await syncUsdPrices(session.storeId);
 

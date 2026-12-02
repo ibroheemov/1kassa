@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { RefineShell } from "@/components/refine/RefineShell";
 import { resolveFeatures } from "@/lib/features";
 import { BRANCH_SWITCHER_LIVE, getScope } from "@/lib/scope";
+import { hasSeveralBranches } from "@/lib/oldDesign";
 
 // Shared Refine shell (sidebar + top bar) for New design pages other than Kassa.
 // Kassa (/admin/yangi-dizayn) keeps its own Figma layout and sits outside this route group.
@@ -30,9 +31,16 @@ export default async function NewDesignShellLayout({ children }: { children: Rea
       })
     : [];
   const branchSwitcher = scope && branches.length > 1 ? { branches, activeId: scope.branchId } : undefined;
+  const severalBranches = await hasSeveralBranches(session.storeId);
 
   return (
-    <RefineShell storeName={store.name} userName={user.name} features={resolveFeatures(store.features)} branchSwitcher={branchSwitcher}>
+    <RefineShell
+      storeName={store.name}
+      userName={user.name}
+      features={resolveFeatures(store.features)}
+      branchSwitcher={branchSwitcher}
+      oldDesignLink={!severalBranches}
+    >
       {children}
     </RefineShell>
   );
