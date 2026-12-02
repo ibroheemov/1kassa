@@ -1,19 +1,20 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { dueOrdersWhere, sendTelegramDeliveryReminders } from "@/lib/deliveryReminders";
 
 /** Undelivered orders whose delivery time is near or past, for the in-app reminders. Also nudges Telegram reminders. */
 export async function GET() {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   if (session.role === "EMPLOYEE") return NextResponse.json({ error: "Ruxsat yo'q" }, { status: 403 });
 
   const store = await prisma.store.findUnique({ where: { id: session.storeId } });
   if (!store || !store.deliveryReminders) return NextResponse.json({ enabled: false, orders: [] });
 
   const orders = await prisma.onlineOrder.findMany({
-    where: dueOrdersWhere(store.id, store.deliveryReminderMinutes),
+    where: { ...dueOrdersWhere(store.id, store.deliveryReminderMinutes), ...branchWhere(scope) },
     include: { courier: { select: { name: true } } },
     orderBy: { deliveryDate: "asc" },
   });

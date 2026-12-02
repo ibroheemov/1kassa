@@ -11,6 +11,7 @@ import {
 } from "./telegram";
 import type { Store } from "@prisma/client";
 import { syncUsdPrices } from "./usdRate";
+import { routeOrderItems } from "./orderRouting";
 
 type TgUser = { id: number; first_name: string; last_name?: string };
 type TgChat = { id: number };
@@ -648,20 +649,27 @@ async function placeOrder(
   }
   const total = items.reduce((s, i) => s + i.price * i.qty, 0);
 
-  const order = await prisma.onlineOrder.create({
-    data: {
-      storeId: store.id,
-      customerName: session.customerName || "Telegram mijoz",
-      customerPhone: session.customerPhone,
-      customerAddress: session.customerAddress || null,
-      customerLat: session.customerLat,
-      customerLng: session.customerLng,
-      paymentMethod: session.paymentMethod === "CARD" ? "CARD" : "CASH",
-      items,
-      total,
-      source: "TELEGRAM",
-    },
-  });
+  // Each branch that has the goods gets its own order (one order when a single branch can fill it).
+  const groups = await routeOrderItems(store.id, items);
+  const orders = await prisma.$transaction(
+    groups.map((group) =>
+      prisma.onlineOrder.create({
+        data: {
+          storeId: store.id,
+          branchId: group.branchId,
+          customerName: session.customerName || "Telegram mijoz",
+          customerPhone: session.customerPhone!,
+          customerAddress: session.customerAddress || null,
+          customerLat: session.customerLat,
+          customerLng: session.customerLng,
+          paymentMethod: session.paymentMethod === "CARD" ? "CARD" : "CASH",
+          items: group.items,
+          total: group.items.reduce((s, i) => s + i.price * i.qty, 0),
+          source: "TELEGRAM",
+        },
+      })
+    )
+  );
 
   await prisma.telegramSession.update({
     where: { id: session.id },
@@ -669,16 +677,20 @@ async function placeOrder(
   });
 
   if (store.notifyNewOrders) {
-    notifyNewOrder(
-      {
-        storeName: store.name,
-        customerName: order.customerName,
-        customerPhone: order.customerPhone,
-        total,
-        items,
-      },
-      { token: store.telegramBotToken, chatId: store.telegramChatId }
-    ).catch(() => {});
+    const showBranch = (await prisma.branch.count({ where: { storeId: store.id } })) > 1;
+    for (const [index, order] of orders.entries()) {
+      notifyNewOrder(
+        {
+          storeName: store.name,
+          customerName: order.customerName,
+          customerPhone: order.customerPhone,
+          total: order.total,
+          items: groups[index].items,
+          branchName: showBranch ? groups[index].branchName : null,
+        },
+        { token: store.telegramBotToken, chatId: store.telegramChatId }
+      ).catch(() => {});
+    }
   }
 
   await sendMessage(

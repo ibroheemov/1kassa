@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 
 export async function GET() {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const couriers = await prisma.employee.findMany({
-    where: { storeId: session.storeId, isCourier: true },
+    where: { storeId: session.storeId, isCourier: true, ...branchWhere(scope) },
     orderBy: { name: "asc" },
     include: { deliveries: true },
   });

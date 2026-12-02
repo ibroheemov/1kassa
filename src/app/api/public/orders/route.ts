@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { notifyNewOrder } from "@/lib/telegram";
 import { verifyWebAppInitData } from "@/lib/telegramWebApp";
 import { applyInstallmentMarkup } from "@/lib/installment";
+import { routeOrderItems } from "@/lib/orderRouting";
 
 export async function POST(req: NextRequest) {
   const store = await prisma.store.findFirst();
@@ -58,30 +59,47 @@ export async function POST(req: NextRequest) {
     });
     orderItems = applyInstallmentMarkup(items, new Map(products.map((p) => [p.id, p.installmentMarkups])), months);
   }
-  const total = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
-
-  const order = await prisma.onlineOrder.create({
-    data: {
-      storeId: store.id,
-      customerName,
-      customerPhone,
-      extraPhone,
-      customerAddress: customerAddress || null,
-      customerLat: Number.isFinite(customerLat) ? customerLat : null,
-      customerLng: Number.isFinite(customerLng) ? customerLng : null,
-      paymentMethod: months ? "CUSTOM" : paymentMethod === "CARD" ? "CARD" : "CASH",
-      installmentMonths: months,
-      items: orderItems,
-      total,
-    },
-  });
+  // Each branch that has the goods gets its own order (one order when a single branch can fill it).
+  const groups = await routeOrderItems(store.id, orderItems);
+  const orders = await prisma.$transaction(
+    groups.map((group) =>
+      prisma.onlineOrder.create({
+        data: {
+          storeId: store.id,
+          branchId: group.branchId,
+          customerName,
+          customerPhone,
+          extraPhone,
+          customerAddress: customerAddress || null,
+          customerLat: Number.isFinite(customerLat) ? customerLat : null,
+          customerLng: Number.isFinite(customerLng) ? customerLng : null,
+          paymentMethod: months ? "CUSTOM" : paymentMethod === "CARD" ? "CARD" : "CASH",
+          installmentMonths: months,
+          items: group.items,
+          total: group.items.reduce((sum, i) => sum + i.price * i.qty, 0),
+        },
+      })
+    )
+  );
 
   if (store.notifyNewOrders) {
-    notifyNewOrder(
-      { storeName: store.name, customerName, customerPhone, extraPhone, total, items: orderItems, installmentMonths: months },
-      { token: store.telegramBotToken, chatId: store.telegramChatId }
-    ).catch(() => {});
+    const showBranch = (await prisma.branch.count({ where: { storeId: store.id } })) > 1;
+    for (const [index, order] of orders.entries()) {
+      notifyNewOrder(
+        {
+          storeName: store.name,
+          customerName,
+          customerPhone,
+          extraPhone,
+          total: order.total,
+          items: groups[index].items,
+          installmentMonths: months,
+          branchName: showBranch ? groups[index].branchName : null,
+        },
+        { token: store.telegramBotToken, chatId: store.telegramChatId }
+      ).catch(() => {});
+    }
   }
 
-  return NextResponse.json({ order }, { status: 201 });
+  return NextResponse.json({ order: orders[0], orders }, { status: 201 });
 }
