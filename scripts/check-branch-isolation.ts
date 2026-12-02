@@ -26,8 +26,8 @@ async function main() {
   const { wipeStoreData } = await import("../src/lib/storeWipe");
 
   const tag = Date.now().toString(36);
-  const store = await prisma.store.create({ data: { name: `ISO ${tag}` } });
-  const other = await prisma.store.create({ data: { name: `ISO ${tag} other` } });
+  const store = await prisma.store.create({ data: { name: `ISO ${tag}`, slug: `iso-${tag}` } });
+  const other = await prisma.store.create({ data: { name: `ISO ${tag} other`, slug: `iso-${tag}-other` } });
   let failures = 0;
   const check = async (label: string, fn: () => Promise<void>) => {
     try {

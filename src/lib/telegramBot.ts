@@ -62,10 +62,10 @@ const SUPPORT_TELEGRAM_USERNAME = "zafarovich_14";
 // (the latter pre-filtered to discounted products).
 function mainKeyboard(store: Store): ReplyKeyboard {
   return [
-    ...(store.publicUrl ? [[{ text: BTN_OPEN_STORE, web_app: { url: `${store.publicUrl}/do-kon` } }]] : []),
+    ...(store.publicUrl ? [[{ text: BTN_OPEN_STORE, web_app: { url: `${store.publicUrl}/${store.slug}` } }]] : []),
     [
       store.publicUrl
-        ? { text: BTN_DISCOUNTS, web_app: { url: `${store.publicUrl}/do-kon?aksiya=1` } }
+        ? { text: BTN_DISCOUNTS, web_app: { url: `${store.publicUrl}/${store.slug}?aksiya=1` } }
         : { text: BTN_DISCOUNTS },
       { text: BTN_INFO },
     ],

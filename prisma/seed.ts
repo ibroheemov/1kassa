@@ -18,7 +18,7 @@ async function main() {
   await prisma.store.deleteMany();
 
   const store = await prisma.store.create({
-    data: { name: "Texno Chegirma", currency: "so'm" },
+    data: { name: "Texno Chegirma", slug: "texno-chegirma", currency: "so'm" },
   });
 
   const mainBranch = await prisma.branch.create({ data: { storeId: store.id, name: "Asosiy filial", isMain: true } });
