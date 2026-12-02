@@ -19,6 +19,7 @@ import { PaymentMethodsDrawer, type PaymentMethodsState } from "./PaymentMethods
 import { orderPaymentMethods } from "@/lib/paymentMethods";
 import type { Features } from "@/lib/features";
 import { isValidUzPhone } from "@/lib/phone";
+import { ShiftStatus } from "../shift/ShiftGate";
 import "./FigmaPosView.css";
 
 const iconFiles = [
@@ -926,6 +927,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               <span><Shortcut>Del</Shortcut> o&apos;chirish</span>
               <span><Shortcut>/</Shortcut> qidirish</span>
               <span><Shortcut>F4</Shortcut> chegirma</span>
+              <ShiftStatus />
             </div>
           </section>
 
