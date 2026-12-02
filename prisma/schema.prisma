@@ -136,6 +136,10 @@ model OnlineOrder {
   // Human-friendly sequential order number (1, 2, 3...) shown in the #ID column.
   number            Int           @default(autoincrement())
   storeId           String
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId          String?
+  branch            Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store             Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   customerName      String
   customerPhone     String
@@ -164,6 +168,7 @@ model OnlineOrder {
   createdAt         DateTime      @default(now())
 
   @@index([storeId, status])
+  @@index([branchId])
 }
 
 model User {
@@ -174,6 +179,9 @@ model User {
   login     String   @unique
   password  String
   role      Role     @default(ADMIN)
+  // Cashier accounts work in one branch (the main one when empty). Admins switch branches instead.
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
 }
 
@@ -188,56 +196,58 @@ model Category {
 }
 
 model Product {
-  id           String    @id @default(cuid())
-  storeId      String
-  store        Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  categoryId   String?
-  category     Category? @relation(fields: [categoryId], references: [id])
-  name         String
-  sku          String
-  price        Int
-  costPrice    Int       @default(0)
-  stock        Int       @default(0)
-  lowStockAt   Int       @default(3)
-  imageUrl     String?
-  images       Json?
-  unit         String    @default("dona")
-  barcodePrice Int?
-  onSale       Boolean   @default(false)
-  salePrice    Int?
+  id                 String    @id @default(cuid())
+  storeId            String
+  store              Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  categoryId         String?
+  category           Category? @relation(fields: [categoryId], references: [id])
+  name               String
+  sku                String
+  price              Int
+  costPrice          Int       @default(0)
+  // Store-wide total: always the sum of BranchStock.qty for this product. Each branch's own count is in BranchStock.
+  stock              Int       @default(0)
+  lowStockAt         Int       @default(3)
+  imageUrl           String?
+  images             Json?
+  unit               String    @default("dona")
+  barcodePrice       Int?
+  onSale             Boolean   @default(false)
+  salePrice          Int?
   // Set for products priced in dollars: the USD/UZS rate their so'm prices
   // were last calculated at. Prices are rescaled whenever the CBU rate moves.
-  usdRate      Float?
+  usdRate            Float?
   // Exact (unrounded) selling prices as dollar amounts. A dollar-priced product's so'm prices are
   // these times the rate, rounded UP to the next 1,000, so repeated rate changes can't ratchet the
   // rounded price upward. Filled in by syncUsdPrices; reset whenever a price is saved by hand.
-  priceUsd        Float?
-  salePriceUsd    Float?
-  barcodePriceUsd Float?
+  priceUsd           Float?
+  salePriceUsd       Float?
+  barcodePriceUsd    Float?
   // Installment markup per length, in percent: {"3": 30, "6": 45, "12": 70}. See lib/installment.ts.
   installmentMarkups Json?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   saleItems     SaleItem[]
   receipts      GoodsReceipt[]
   layawayOrders LayawayOrder[]
+  branchStock   BranchStock[]
 
   @@unique([storeId, sku])
   @@index([storeId, name])
 }
 
 model Customer {
-  id             String   @id @default(cuid())
+  id             String         @id @default(cuid())
   storeId        String
-  store          Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  store          Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name           String
   phone          String?
   address        String?
   note           String?
   // Set when the customer registered through the Telegram bot.
   telegramChatId String?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime       @default(now())
   // New design -> Mijozlar -> Guruhlar va teglar.
   groupId        String?
   group          CustomerGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
@@ -293,6 +303,10 @@ model LoyaltyProgram {
 model Sale {
   id             String        @id @default(cuid())
   storeId        String
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId       String?
+  branch         Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store          Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   customerId     String?
   customer       Customer?     @relation(fields: [customerId], references: [id])
@@ -319,6 +333,7 @@ model Sale {
   settlements   ThirdPartySettlement[]
 
   @@index([storeId, createdAt])
+  @@index([branchId, createdAt])
 }
 
 // Tracks money owed to the store by a third-party installment company for a
@@ -329,6 +344,10 @@ model Sale {
 model ThirdPartySettlement {
   id             String         @id @default(cuid())
   storeId        String
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId       String?
+  branch         Branch?        @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store          Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
   saleId         String
   sale           Sale           @relation(fields: [saleId], references: [id], onDelete: Cascade)
@@ -343,6 +362,7 @@ model ThirdPartySettlement {
 
   @@index([storeId, received])
   @@index([saleId])
+  @@index([branchId])
 }
 
 model SaleItem {
@@ -360,6 +380,10 @@ model SaleItem {
 model CreditLedger {
   id          String          @id @default(cuid())
   storeId     String
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId    String?
+  branch      Branch?         @relation(fields: [branchId], references: [id], onDelete: NoAction)
   saleId      String?         @unique
   sale        Sale?           @relation(fields: [saleId], references: [id])
   customerId  String
@@ -371,6 +395,7 @@ model CreditLedger {
   payments    CreditPayment[]
 
   @@index([storeId, dueDate])
+  @@index([branchId])
 }
 
 model CreditPayment {
@@ -387,6 +412,10 @@ model CreditPayment {
 model LedgerEntry {
   id        String          @id @default(cuid())
   storeId   String
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId  String?
+  branch    Branch?         @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store     Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
   saleId    String?         @unique
   sale      Sale?           @relation(fields: [saleId], references: [id])
@@ -398,6 +427,7 @@ model LedgerEntry {
   createdAt DateTime        @default(now())
 
   @@index([storeId, createdAt])
+  @@index([branchId, createdAt])
 }
 
 enum HandoverStatus {
@@ -409,6 +439,10 @@ enum HandoverStatus {
 model CashHandover {
   id           String         @id @default(cuid())
   storeId      String
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId     String?
+  branch       Branch?        @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store        Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
   handedOverBy String
   receivedBy   String
@@ -422,6 +456,7 @@ model CashHandover {
   decidedAt    DateTime?
 
   @@index([storeId, status])
+  @@index([branchId])
 }
 
 model Supplier {
@@ -454,6 +489,10 @@ model Supplier {
 model GoodsReceipt {
   id            String        @id @default(cuid())
   storeId       String
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId      String?
+  branch        Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store         Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   supplierId    String
   supplier      Supplier      @relation(fields: [supplierId], references: [id])
@@ -473,6 +512,7 @@ model GoodsReceipt {
   paymentAllocations SupplierPaymentReceipt[]
 
   @@index([storeId, supplierId])
+  @@index([branchId])
 }
 
 // A single payment made toward a supplier's debt. Linked to the specific
@@ -482,6 +522,10 @@ model GoodsReceipt {
 model SupplierPayment {
   id         String        @id @default(cuid())
   storeId    String
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId   String?
+  branch     Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
   supplierId String
   supplier   Supplier      @relation(fields: [supplierId], references: [id], onDelete: Cascade)
   amount     Int
@@ -493,6 +537,7 @@ model SupplierPayment {
   receipts SupplierPaymentReceipt[]
 
   @@index([storeId, supplierId, createdAt])
+  @@index([branchId])
 }
 
 model SupplierPaymentReceipt {
@@ -521,6 +566,10 @@ enum LayawayStatus {
 model LayawayOrder {
   id          String        @id @default(cuid())
   storeId     String
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId    String?
+  branch      Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store       Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   customerId  String
   customer    Customer      @relation(fields: [customerId], references: [id])
@@ -545,6 +594,7 @@ model LayawayOrder {
 
   @@index([storeId, status])
   @@index([storeId, customerId])
+  @@index([branchId])
 }
 
 model LayawayPayment {
@@ -559,24 +609,53 @@ model LayawayPayment {
   @@index([orderId])
 }
 
-// A branch (filial) of the store. For now only employees point at it; products, stock and accounting stay
-// store-wide until branch-level separation is built.
+// A branch (filial) of the store. The product catalog, prices, customers, suppliers and settings are shared by
+// the whole store; stock (BranchStock), sales, the cash book, receipts and employees belong to one branch.
 model Branch {
-  id        String     @id @default(cuid())
+  id        String        @id @default(cuid())
   storeId   String
-  store     Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  store     Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name      String
   address   String?
   // Every store has exactly one main branch ("Asosiy filial"); new employees default to it.
-  isMain    Boolean    @default(false)
+  isMain    Boolean       @default(false)
   // Where the branch is; employees of the branch can only check in within `radius` metres of it (when set).
   lat       Float?
   lng       Float?
-  radius    Int        @default(100)
-  createdAt DateTime   @default(now())
+  radius    Int           @default(100)
+  createdAt DateTime      @default(now())
   employees Employee[]
+  users     User[]
+  stock     BranchStock[]
+
+  sales            Sale[]
+  ledger           LedgerEntry[]
+  saleDrafts       SaleDraft[]
+  layawayOrders    LayawayOrder[]
+  handovers        CashHandover[]
+  receipts         GoodsReceipt[]
+  supplierPayments SupplierPayment[]
+  salaryPayments   SalaryPayment[]
+  settlements      ThirdPartySettlement[]
+  orders           OnlineOrder[]
+  creditLedgers    CreditLedger[]
+  debtEntries      DebtEntry[]
 
   @@unique([storeId, name])
+}
+
+// How many units of a product one branch holds. Product.stock is the sum over all branches.
+model BranchStock {
+  id        String   @id @default(cuid())
+  branchId  String
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  qty       Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, productId])
+  @@index([productId])
 }
 
 model Employee {
@@ -639,19 +718,24 @@ enum SalaryPaymentKind {
 }
 
 model SalaryPayment {
-  id            String        @id @default(cuid())
+  id            String            @id @default(cuid())
   storeId       String
-  store         Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId      String?
+  branch        Branch?           @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  store         Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
   employeeId    String
-  employee      Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee      Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   amount        Int
   kind          SalaryPaymentKind @default(SALARY)
-  method        PaymentMethod @default(CASH)
+  method        PaymentMethod     @default(CASH)
   note          String?
   ledgerEntryId String?
-  createdAt     DateTime      @default(now())
+  createdAt     DateTime          @default(now())
 
   @@index([storeId, employeeId, createdAt])
+  @@index([branchId])
 }
 
 // "Qarz daftari": a standalone ledger of money people owe the owner for things
@@ -661,6 +745,10 @@ model SalaryPayment {
 model DebtEntry {
   id          String    @id @default(cuid())
   storeId     String
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId    String?
+  branch      Branch?   @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store       Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
   debtorName  String
   phone       String?
@@ -676,6 +764,7 @@ model DebtEntry {
   payments DebtPayment[]
 
   @@index([storeId, dueDate])
+  @@index([branchId])
 }
 
 model DebtPayment {
@@ -701,6 +790,10 @@ model SaleDraft {
   // Shown as the sale number (#000123).
   number        Int           @default(autoincrement())
   storeId       String
+  // The branch this row belongs to. Filled with the main branch by a database trigger until every
+  // writer passes it explicitly (branch separation, Phase 2).
+  branchId      String?
+  branch        Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store         Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   kind          SaleDraftKind @default(DRAFT)
   // [{ productId, qty, adjustment }]; product data is joined live when the draft is read.
@@ -721,4 +814,5 @@ model SaleDraft {
   updatedAt     DateTime      @updatedAt
 
   @@index([storeId, kind, updatedAt])
+  @@index([branchId])
 }

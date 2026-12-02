@@ -21,7 +21,7 @@ async function main() {
     data: { name: "Texno Chegirma", currency: "so'm" },
   });
 
-  await prisma.branch.create({ data: { storeId: store.id, name: "Asosiy filial", isMain: true } });
+  const mainBranch = await prisma.branch.create({ data: { storeId: store.id, name: "Asosiy filial", isMain: true } });
 
   const passwordHash = await bcrypt.hash("demo1234", 10);
   await prisma.user.create({
@@ -64,6 +64,8 @@ async function main() {
           costPrice,
           stock,
           lowStockAt: 3,
+          // All seed stock sits in the main branch; Product.stock is the total over branches.
+          branchStock: { create: { branchId: mainBranch.id, qty: stock } },
         },
       })
     )

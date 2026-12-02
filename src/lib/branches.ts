@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export const MAIN_BRANCH_NAME = "Asosiy filial";
@@ -22,4 +23,13 @@ export function readBranchPlace(body: Record<string, unknown>) {
   if (!Number.isFinite(radius) || radius < 10 || radius > 100000)
     return { error: "Ruxsat doirasi 10 metrdan kam bo‘lmasin" };
   return { lat, lng, radius };
+}
+
+type BranchDb = Pick<Prisma.TransactionClient, "branch">;
+
+/** Id of the store's main branch; creates it when missing. Works inside a transaction when given `tx`. */
+export async function getMainBranchId(storeId: string, db: BranchDb = prisma): Promise<string> {
+  const main = await db.branch.findFirst({ where: { storeId, isMain: true }, select: { id: true } });
+  if (main) return main.id;
+  return (await ensureMainBranch(storeId)).id;
 }

@@ -77,6 +77,34 @@ export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/branches
     );
   }
 
+  // A branch that holds stock or has its own sales, cash book or other records can't be removed.
+  const [stockLeft, records] = await Promise.all([
+    prisma.branchStock.count({ where: { branchId: id, qty: { not: 0 } } }),
+    prisma.branch.findUnique({
+      where: { id },
+      select: {
+        _count: {
+          select: {
+            sales: true, ledger: true, saleDrafts: true, layawayOrders: true, handovers: true, receipts: true,
+            supplierPayments: true, salaryPayments: true, settlements: true, orders: true, creditLedgers: true, debtEntries: true,
+          },
+        },
+      },
+    }),
+  ]);
+  if (stockLeft > 0) {
+    return NextResponse.json(
+      { error: `Bu filialda ${stockLeft} xil tovar qoldig‘i bor. Avval tovarlarni boshqa filialga o‘tkazing.` },
+      { status: 409 },
+    );
+  }
+  if (records && Object.values(records._count).some((n) => n > 0)) {
+    return NextResponse.json(
+      { error: "Bu filialda savdo yoki kassa yozuvlari bor, uni o‘chirib bo‘lmaydi." },
+      { status: 409 },
+    );
+  }
+
   await prisma.branch.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }
