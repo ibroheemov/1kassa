@@ -29,6 +29,7 @@ async function main() {
       storeId: store.id,
       name: "Admin",
       login: "demo",
+      phone: "+998900000000",
       password: passwordHash,
       role: "ADMIN",
     },
@@ -223,7 +224,7 @@ async function main() {
     });
   }
 
-  console.log("Seed complete. Login: demo / demo1234");
+  console.log("Seed complete. Admin: +998 90 000 00 00 / demo1234 at /login; staff-style: demo / demo1234 at /texno-chegirma/login");
 }
 
 main()

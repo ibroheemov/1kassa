@@ -182,13 +182,18 @@ model User {
   storeId   String
   store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name      String
-  login     String   @unique
+  // Unique within the store; staff sign in with it at /<slug>/login.
+  login     String
+  // Admins sign in with this at /login, so it is unique across all stores. Stored as +998XXXXXXXXX.
+  phone     String?  @unique
   password  String
   role      Role     @default(ADMIN)
   // Cashier accounts work in one branch (the main one when empty). Admins switch branches instead.
   branchId  String?
   branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
+
+  @@unique([storeId, login])
 }
 
 model Category {
@@ -779,6 +784,9 @@ model Employee {
   sales          Sale[]
   creditPayments CreditPayment[]
   salaryPayments SalaryPayment[]
+
+  // Within a store, a login names one account across User and Employee (src/lib/loginUnique.ts checks both).
+  @@unique([storeId, login])
 }
 
 model Attendance {

@@ -2,32 +2,48 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/auth";
+import { normalizeUzPhone } from "@/lib/phone";
+import { findStoreBySlug } from "@/lib/storefront";
+import { LAST_STORE_COOKIE, LAST_STORE_MAX_AGE } from "@/lib/storeLogin";
 
+// Two ways in:
+// - { phone, password }: a store administrator at /login. The phone is unique across all stores, so it finds the store.
+// - { store, login, password }: anyone in the store (admin, cashier or employee) at /<slug>/login. Logins are only
+//   unique within a store, so the store's slug comes with them.
 export async function POST(req: NextRequest) {
-  const { login, password } = await req.json();
-  if (!login || !password) {
-    return NextResponse.json({ error: "Login va parolni kiriting" }, { status: 400 });
-  }
+  const body = (await req.json().catch(() => ({}))) as { phone?: string; store?: string; login?: string; password?: string };
+  const password = body.password ?? "";
 
-  const invalid = NextResponse.json({ error: "Login yoki parol noto'g'ri" }, { status: 401 });
+  if (body.phone !== undefined) {
+    const phone = normalizeUzPhone(body.phone);
+    if (!phone || !password) return NextResponse.json({ error: "Telefon raqam va parolni kiriting" }, { status: 400 });
+    const invalid = NextResponse.json({ error: "Telefon raqam yoki parol noto'g'ri" }, { status: 401 });
 
-  const user = await prisma.user.findUnique({ where: { login } });
-  if (user) {
-    if (!(await bcrypt.compare(password, user.password))) return invalid;
+    const user = await prisma.user.findUnique({ where: { phone } });
+    if (!user || user.role !== "ADMIN" || !(await bcrypt.compare(password, user.password))) return invalid;
     await createSession({ userId: user.id, storeId: user.storeId, role: user.role });
     return NextResponse.json({ ok: true });
   }
 
-  // Not an admin/cashier account — try store employees.
-  const employee = await prisma.employee.findFirst({ where: { login, active: true } });
-  if (!employee || !employee.passwordHash) return invalid;
-  if (!(await bcrypt.compare(password, employee.passwordHash))) return invalid;
+  const login = body.login?.trim() ?? "";
+  if (!body.store || !login || !password) {
+    return NextResponse.json({ error: "Login va parolni kiriting" }, { status: 400 });
+  }
+  const store = await findStoreBySlug(body.store);
+  if (!store) return NextResponse.json({ error: "Do'kon topilmadi" }, { status: 404 });
+  const invalid = NextResponse.json({ error: "Login yoki parol noto'g'ri" }, { status: 401 });
 
-  await createSession({
-    userId: employee.id,
-    employeeId: employee.id,
-    storeId: employee.storeId,
-    role: "EMPLOYEE",
-  });
-  return NextResponse.json({ ok: true });
+  const user = await prisma.user.findUnique({ where: { storeId_login: { storeId: store.id, login } } });
+  if (user) {
+    if (!(await bcrypt.compare(password, user.password))) return invalid;
+    await createSession({ userId: user.id, storeId: user.storeId, role: user.role });
+  } else {
+    const employee = await prisma.employee.findFirst({ where: { storeId: store.id, login, active: true } });
+    if (!employee?.passwordHash || !(await bcrypt.compare(password, employee.passwordHash))) return invalid;
+    await createSession({ userId: employee.id, employeeId: employee.id, storeId: store.id, role: "EMPLOYEE" });
+  }
+
+  const res = NextResponse.json({ ok: true });
+  res.cookies.set(LAST_STORE_COOKIE, store.slug, { sameSite: "lax", path: "/", maxAge: LAST_STORE_MAX_AGE });
+  return res;
 }

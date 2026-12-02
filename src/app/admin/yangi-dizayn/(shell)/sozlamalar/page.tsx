@@ -10,6 +10,15 @@ export default async function NewDesignSozlamalarPage() {
   // Switching features on and off is for the store's administrator only.
   if (session.role !== "ADMIN") redirect("/admin/yangi-dizayn");
 
-  const store = await prisma.store.findUnique({ where: { id: session.storeId } });
-  return <SozlamalarView initialFeatures={resolveFeatures(store?.features)} />;
+  const [store, user] = await Promise.all([
+    prisma.store.findUnique({ where: { id: session.storeId } }),
+    prisma.user.findUnique({ where: { id: session.userId }, select: { phone: true } }),
+  ]);
+  return (
+    <SozlamalarView
+      initialFeatures={resolveFeatures(store?.features)}
+      loginPhone={user?.phone ?? null}
+      storeSlug={store?.slug ?? ""}
+    />
+  );
 }

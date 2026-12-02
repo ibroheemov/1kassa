@@ -32,3 +32,9 @@ export function formatUzLocalInput(raw: string): string {
   const local = raw.trim().startsWith("+") || digits.length > 9 ? uzPhoneDigits(raw) : digits.slice(0, 9);
   return formatUzDigits(local);
 }
+
+/** "+998901234567" for a complete Uzbek number in any typed form, else null. How sign-in phones are stored. */
+export function normalizeUzPhone(value: string): string | null {
+  const digits = uzPhoneDigits(value);
+  return digits.length === 9 ? `+998${digits}` : null;
+}
