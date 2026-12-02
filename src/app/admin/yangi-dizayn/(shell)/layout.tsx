@@ -3,7 +3,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { RefineShell } from "@/components/refine/RefineShell";
 import { resolveFeatures } from "@/lib/features";
-import { BRANCH_SWITCHER_LIVE, getScope } from "@/lib/scope";
+import { getScope } from "@/lib/scope";
 import { hasSeveralBranches } from "@/lib/oldDesign";
 
 // Shared Refine shell (sidebar + top bar) for New design pages other than Kassa.
@@ -21,8 +21,8 @@ export default async function NewDesignShellLayout({ children }: { children: Rea
   ]);
   if (!store || !user) redirect("/login");
 
-  // Admins of a store with several branches pick the branch they work in.
-  const scope = BRANCH_SWITCHER_LIVE && session.role === "ADMIN" ? await getScope() : null;
+  // Admins of a store with several branches pick the branch they work in (shown only when there are several).
+  const scope = session.role === "ADMIN" ? await getScope() : null;
   const branches = scope
     ? await prisma.branch.findMany({
         where: { storeId: session.storeId },

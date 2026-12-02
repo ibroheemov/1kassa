@@ -8,18 +8,11 @@ import { getMainBranchId } from "./branches";
 // Branch separation: which store and branch the current request works in, and a Prisma client that filters by it.
 //
 // - Cashiers and employees always work in their own branch (Employee.branchId / User.branchId, else the main one).
-// - Admins pick a branch with the switcher (cookie below), or "all" for read-only totals across branches.
-//
-// Phase 1 only adds these pieces; routes move onto `scopedDb` area by area in Phase 2.
+// - Admins of a store with several branches pick one with the switcher (cookie below), or "all" for read-only
+//   totals across branches. A store with one branch always works in it.
 
 export const BRANCH_COOKIE = "savdo_branch";
 export const ALL_BRANCHES = "all";
-
-/**
- * Shows the admin's branch switcher. Off in production until every area reads per-branch data; set
- * BRANCH_SWITCHER=1 (e.g. in .env) to try the areas that are already separated.
- */
-export const BRANCH_SWITCHER_LIVE = process.env.BRANCH_SWITCHER === "1";
 
 export type Scope = {
   session: SessionPayload;
@@ -67,8 +60,10 @@ export const getScope = cache(async (): Promise<Scope | null> => {
   // Admin: the branch picked in the switcher, if it still belongs to this store; the main branch otherwise.
   const picked = (await cookies()).get(BRANCH_COOKIE)?.value;
   let branchId: string | null = mainBranchId;
-  if (BRANCH_SWITCHER_LIVE && picked === ALL_BRANCHES) branchId = null;
-  else if (BRANCH_SWITCHER_LIVE && picked && picked !== mainBranchId) {
+  // "All branches" only means something with several; otherwise an old cookie would block every save.
+  if (picked === ALL_BRANCHES) {
+    if ((await prisma.branch.count({ where: { storeId: session.storeId } })) > 1) branchId = null;
+  } else if (picked && picked !== mainBranchId) {
     const branch = await prisma.branch.findFirst({ where: { id: picked, storeId: session.storeId }, select: { id: true } });
     if (branch) branchId = branch.id;
   }
