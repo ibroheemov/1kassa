@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { moliyaPeriodStart } from "@/lib/stats";
 import { parseAttendanceEdit, parseDayKey } from "@/lib/attendanceEdit";
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const { searchParams } = new URL(req.url);
   const period = searchParams.get("period") ?? "today";
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
 
   const records = await prisma.attendance.findMany({
     where: {
-      employee: { storeId: session.storeId },
+      employee: { storeId: session.storeId, ...branchWhere(scope) },
       ...(employeeId ? { employeeId } : {}),
       ...(start ? { date: { gte: start } } : {}),
     },
@@ -53,13 +54,14 @@ export async function GET(req: NextRequest) {
 // Admin-only: add an attendance record by hand (e.g. the employee forgot to
 // mark it). Replaces any existing record for that employee and day.
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   if (session.role === "EMPLOYEE") return NextResponse.json({ error: "Ruxsat yo'q" }, { status: 403 });
 
   const body = await req.json().catch(() => ({}));
   const employee = await prisma.employee.findFirst({
-    where: { id: String(body.employeeId ?? ""), storeId: session.storeId },
+    where: { id: String(body.employeeId ?? ""), storeId: session.storeId, ...branchWhere(scope) },
   });
   if (!employee) return NextResponse.json({ error: "Xodim topilmadi" }, { status: 404 });
   const day = parseDayKey(body.date);

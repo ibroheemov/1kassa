@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { prisma } from "@/lib/prisma";
 import { startOfDay } from "@/lib/stats";
 import { autoCloseOpenShifts, findUnclosedShifts } from "@/lib/attendance";
@@ -8,8 +8,9 @@ import { XodimlarView } from "@/components/refine/XodimlarView";
 
 // Same data as the Old Xodimlar page: each employee with today's attendance and any shift left open.
 export default async function NewDesignXodimlarPage() {
-  const session = await getSession();
-  if (!session) return null;
+  const scope = await getScope();
+  if (!scope) return null;
+  const { session } = scope;
 
   await autoCloseOpenShifts(session.storeId);
   const unclosed = await findUnclosedShifts(session.storeId);
@@ -23,8 +24,10 @@ export default async function NewDesignXodimlarPage() {
     select: { id: true, name: true, isMain: true, lat: true, lng: true, radius: true },
     orderBy: [{ isMain: "desc" }, { name: "asc" }],
   });
+  // The branch's own employees (all of them in the admin's "all branches" view). Every branch stays listed for
+  // the employee form, so an employee can be moved to another branch.
   const employees = await prisma.employee.findMany({
-    where: { storeId: session.storeId },
+    where: { storeId: session.storeId, ...branchWhere(scope) },
     orderBy: { name: "asc" },
     include: { attendance: { where: { date: today } } },
   });

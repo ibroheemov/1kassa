@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { BONUS_CATEGORY, SALARY_CATEGORY } from "@/lib/stats";
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const body = await req.json();
   const amount = Math.round(Number(body.amount));
@@ -19,14 +20,17 @@ export async function POST(req: NextRequest) {
   }
 
   const employee = await prisma.employee.findFirst({
-    where: { id: String(body.employeeId ?? ""), storeId: session.storeId },
+    where: { id: String(body.employeeId ?? ""), storeId: session.storeId, ...branchWhere(scope) },
   });
   if (!employee) return NextResponse.json({ error: "Xodim topilmadi" }, { status: 404 });
+  // Pay comes out of the cash book of the employee's own branch.
+  const branchId = employee.branchId ?? scope.branchId ?? scope.mainBranchId;
 
   const payment = await prisma.$transaction(async (tx) => {
     const entry = await tx.ledgerEntry.create({
       data: {
         storeId: session.storeId,
+        branchId,
         direction: "OUT",
         amount,
         method,
@@ -37,6 +41,7 @@ export async function POST(req: NextRequest) {
     return tx.salaryPayment.create({
       data: {
         storeId: session.storeId,
+        branchId,
         employeeId: employee.id,
         amount,
         kind,
