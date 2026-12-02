@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { SALE_CANCEL_CATEGORY } from "@/lib/stats";
+import { changeStock } from "@/lib/stock";
+import { getMainBranchId } from "@/lib/branches";
 
 export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]/cancel">) {
   const session = await getSession();
@@ -33,11 +35,9 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
       data: { canceled: true, canceledAt: new Date() },
     });
 
+    const branchId = sale.branchId ?? (await getMainBranchId(session.storeId, tx));
     for (const item of sale.items) {
-      await tx.product.update({
-        where: { id: item.productId },
-        data: { stock: { increment: item.qty } },
-      });
+      await changeStock(tx, { productId: item.productId, branchId, delta: item.qty });
     }
 
     if (sale.creditDebt) {

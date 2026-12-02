@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { getSalesList, parseSalesQuery } from "@/lib/salesList";
+import { changeStock } from "@/lib/stock";
+import { getMainBranchId } from "@/lib/branches";
 
 export async function GET(req: NextRequest) {
   const session = await getSession();
@@ -138,11 +140,10 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // Phase 1 of branch separation: stock still moves in the main branch only.
+    const branchId = await getMainBranchId(session.storeId, tx);
     for (const item of items) {
-      await tx.product.update({
-        where: { id: item.productId },
-        data: { stock: { decrement: item.qty } },
-      });
+      await changeStock(tx, { productId: item.productId, branchId, delta: -item.qty });
     }
 
     if (cashAmount > 0 || cardAmount > 0 || instantCustomTotal > 0) {

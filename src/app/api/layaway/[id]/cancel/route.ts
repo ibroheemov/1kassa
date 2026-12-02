@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { LAYAWAY_PAYMENT_CATEGORY } from "@/lib/stats";
+import { changeStock } from "@/lib/stock";
+import { getMainBranchId } from "@/lib/branches";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id]/cancel">) {
   const session = await getSession();
@@ -25,7 +27,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id
 
     // Release the reserved stock back to the warehouse.
     if (order.productId) {
-      await tx.product.update({ where: { id: order.productId }, data: { stock: { increment: order.qty } } });
+      const branchId = order.branchId ?? (await getMainBranchId(session.storeId, tx));
+      await changeStock(tx, { productId: order.productId, branchId, delta: order.qty });
     }
 
     // Refund whatever the customer had already paid in.

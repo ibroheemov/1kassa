@@ -238,3 +238,10 @@
     animation: none;
   }
 }
+
+/* Branch switcher (sidebar footer): a sidebar row with an invisible native select laid over it. */
+.refine-ds .rf-branch-switch {position: relative; cursor: pointer;}
+.refine-ds .rf-branch-switch-body {display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2;}
+.refine-ds .rf-branch-switch-body small {font-size: var(--fs-xs); opacity: .7;}
+.refine-ds .rf-branch-switch-body b {font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--sb-text-strong);}
+.refine-ds .rf-branch-switch select {position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;}

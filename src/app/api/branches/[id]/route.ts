@@ -17,6 +17,7 @@ const BRANCH_SELECT = {
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/branches/[id]">) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  if (session.role !== "ADMIN") return NextResponse.json({ error: "Faqat administrator uchun" }, { status: 403 });
   const { id } = await ctx.params;
   const branch = await prisma.branch.findFirst({ where: { id, storeId: session.storeId } });
   if (!branch) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
@@ -57,6 +58,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/branches/[
 export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/branches/[id]">) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  if (session.role !== "ADMIN") return NextResponse.json({ error: "Faqat administrator uchun" }, { status: 403 });
   const { id } = await ctx.params;
   const branch = await prisma.branch.findFirst({
     where: { id, storeId: session.storeId },
@@ -73,6 +75,34 @@ export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/branches
   if (branch._count.employees > 0) {
     return NextResponse.json(
       { error: `Bu filialda ${branch._count.employees} ta xodim bor. Avval ularni boshqa filialga o‘tkazing.` },
+      { status: 409 },
+    );
+  }
+
+  // A branch that holds stock or has its own sales, cash book or other records can't be removed.
+  const [stockLeft, records] = await Promise.all([
+    prisma.branchStock.count({ where: { branchId: id, qty: { not: 0 } } }),
+    prisma.branch.findUnique({
+      where: { id },
+      select: {
+        _count: {
+          select: {
+            sales: true, ledger: true, saleDrafts: true, layawayOrders: true, handovers: true, receipts: true,
+            supplierPayments: true, salaryPayments: true, settlements: true, orders: true, creditLedgers: true, debtEntries: true,
+          },
+        },
+      },
+    }),
+  ]);
+  if (stockLeft > 0) {
+    return NextResponse.json(
+      { error: `Bu filialda ${stockLeft} xil tovar qoldig‘i bor. Avval tovarlarni boshqa filialga o‘tkazing.` },
+      { status: 409 },
+    );
+  }
+  if (records && Object.values(records._count).some((n) => n > 0)) {
+    return NextResponse.json(
+      { error: "Bu filialda savdo yoki kassa yozuvlari bor, uni o‘chirib bo‘lmaydi." },
       { status: 409 },
     );
   }

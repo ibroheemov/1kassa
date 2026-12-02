@@ -5,6 +5,8 @@ import { getSession } from "@/lib/auth";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { installmentMarkupsForStorage } from "@/lib/installment";
+import { changeStock } from "@/lib/stock";
+import { getMainBranchId } from "@/lib/branches";
 
 export async function GET(req: NextRequest) {
   const session = await getSession();
@@ -94,7 +96,7 @@ export async function POST(req: NextRequest) {
         sku: body.sku,
         price: Number(body.price),
         costPrice,
-        stock: supplier ? 0 : intakeQty,
+        stock: 0,
         lowStockAt: Number(body.lowStockAt ?? 3),
         categoryId: body.categoryId || null,
         imageUrl: images[0] ?? body.imageUrl ?? null,
@@ -108,6 +110,10 @@ export async function POST(req: NextRequest) {
         installmentMarkups: installmentMarkupsForStorage(body.installmentMarkups) ?? undefined,
       },
     });
+
+    // New stock goes into the main branch (Phase 1 of branch separation).
+    await changeStock(tx, { productId: created.id, branchId: await getMainBranchId(session.storeId, tx), delta: intakeQty });
+    created.stock = intakeQty;
 
     if (supplier && intakeQty > 0) {
       const totalCost = costPrice * intakeQty;
@@ -126,7 +132,6 @@ export async function POST(req: NextRequest) {
           paidAmount: paymentMethod === "CREDIT" ? 0 : totalCost,
         },
       });
-      await tx.product.update({ where: { id: created.id }, data: { stock: { increment: intakeQty } } });
 
       if (paymentMethod !== "CREDIT" && totalCost > 0) {
         await tx.ledgerEntry.create({

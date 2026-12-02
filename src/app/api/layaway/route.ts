@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { changeStock } from "@/lib/stock";
+import { getMainBranchId } from "@/lib/branches";
 
 export async function GET() {
   const session = await getSession();
@@ -69,7 +71,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (product) {
-      await tx.product.update({ where: { id: product.id }, data: { stock: { decrement: qty } } });
+      await changeStock(tx, { productId: product.id, branchId: await getMainBranchId(session.storeId, tx), delta: -qty });
     }
 
     if (initialPayment > 0) {

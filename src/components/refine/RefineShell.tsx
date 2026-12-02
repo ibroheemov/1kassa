@@ -29,6 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { KassaMark, KassaWordmark } from "./KassaMark";
+import { BranchSwitcher, type SwitcherBranch } from "./BranchSwitcher";
 import type { Features, FeatureKey } from "@/lib/features";
 import "./refine-tokens.css";
 import "./refine-ui.css";
@@ -81,10 +82,13 @@ export function RefineShell({
   storeName,
   userName,
   features,
+  branchSwitcher,
   children,
 }: {
   storeName: string;
   userName: string;
+  /** Set only for admins of a store with several branches (and once branch data is separated). */
+  branchSwitcher?: { branches: SwitcherBranch[]; activeId: string | null };
   /** Optional features the store has switched on; hidden ones drop out of the sub-menus. */
   features: Features;
   children: React.ReactNode;
@@ -229,6 +233,7 @@ export function RefineShell({
           </nav>
 
           <div className="sb-foot">
+            {branchSwitcher && <BranchSwitcher branches={branchSwitcher.branches} activeId={branchSwitcher.activeId} />}
             <div className="sb-card hide-c">
               <b>Bosqichma-bosqich o‘tish</b>
               Kassa, Sotuvlar, Ombor, Mijozlar, Kategoriyalar va Qarz daftari yangi dizaynda. Qolgan bo‘limlar tayyor bo‘lguncha eski dizaynda ochiladi.

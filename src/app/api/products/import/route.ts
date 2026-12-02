@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { setStock } from "@/lib/stock";
+import { getMainBranchId } from "@/lib/branches";
 
 type ImportRow = {
   name: string;
@@ -58,6 +60,7 @@ export async function POST(req: NextRequest) {
     return created.id;
   }
 
+  const branchId = await getMainBranchId(storeId);
   let created = 0;
   let updated = 0;
   const skipped: { row: number; reason: string }[] = [];
@@ -75,12 +78,13 @@ export async function POST(req: NextRequest) {
     const sku = (r.sku || "").trim() || `AUTO-${Date.now()}${i}`;
     const categoryId = r.category ? await resolveCategoryId(r.category) : null;
     const onSale = Boolean(r.onSale && Number(r.salePrice) > 0);
+    // Imported stock is the main branch's count (Phase 1 of branch separation).
+    const stock = Math.max(0, Math.round(Number(r.stock) || 0));
     const data = {
       name,
       price,
       costPrice: Math.max(0, Math.round(Number(r.costPrice) || 0)),
       barcodePrice: r.barcodePrice && Number(r.barcodePrice) > 0 ? Math.round(Number(r.barcodePrice)) : null,
-      stock: Math.max(0, Math.round(Number(r.stock) || 0)),
       unit: (r.unit || "").trim() || "dona",
       categoryId,
       lowStockAt: r.lowStockAt != null && Number(r.lowStockAt) >= 0 ? Math.round(Number(r.lowStockAt)) : 3,
@@ -97,7 +101,6 @@ export async function POST(req: NextRequest) {
         const updateData: Partial<typeof data> = { name, price };
         if (mappedFields.has("costPrice")) updateData.costPrice = data.costPrice;
         if (mappedFields.has("barcodePrice")) updateData.barcodePrice = data.barcodePrice;
-        if (mappedFields.has("stock")) updateData.stock = data.stock;
         if (mappedFields.has("unit")) updateData.unit = data.unit;
         if (mappedFields.has("category")) updateData.categoryId = data.categoryId;
         if (mappedFields.has("lowStockAt")) updateData.lowStockAt = data.lowStockAt;
@@ -107,13 +110,19 @@ export async function POST(req: NextRequest) {
         }
         if (mappedFields.has("costPrice") && costCurrencyUsd) updateData.usdRate = data.usdRate;
         // Imported prices are hand-set: drop the dollar bases so syncUsdPrices re-derives them.
-        await prisma.product.update({
-          where: { id: existingProduct.id },
-          data: { ...updateData, priceUsd: null, salePriceUsd: null, barcodePriceUsd: null },
+        await prisma.$transaction(async (tx) => {
+          await tx.product.update({
+            where: { id: existingProduct.id },
+            data: { ...updateData, priceUsd: null, salePriceUsd: null, barcodePriceUsd: null },
+          });
+          if (mappedFields.has("stock")) await setStock(tx, { productId: existingProduct.id, branchId, qty: stock });
         });
         updated++;
       } else {
-        await prisma.product.create({ data: { ...data, storeId, sku } });
+        await prisma.$transaction(async (tx) => {
+          const product = await tx.product.create({ data: { ...data, storeId, sku } });
+          await setStock(tx, { productId: product.id, branchId, qty: stock });
+        });
         created++;
       }
     } catch {

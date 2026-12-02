@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { setStock } from "@/lib/stock";
+import { getMainBranchId } from "@/lib/branches";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { installmentMarkupsForStorage } from "@/lib/installment";
 import { productImageOmit, resolveSubmittedImages } from "@/lib/productImageUrls";
@@ -30,31 +32,35 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
   const currency = body.currency === "usd" ? "usd" : "som";
   const usdRate = currency === "usd" && Number(body.usdRate) > 0 ? Number(body.usdRate) : null;
 
-  const updated = await prisma.product.update({
-    where: { id },
-    data: {
-      name: body.name,
-      sku: body.sku,
-      price: Number(body.price),
-      costPrice: Number(body.costPrice ?? 0),
-      stock: Number(body.stock ?? 0),
-      lowStockAt: Number(body.lowStockAt ?? 3),
-      categoryId: body.categoryId || null,
-      imageUrl: images[0] ?? null,
-      // The first photo already lives in imageUrl; only keep the list when there are several.
-      images: images.length > 1 ? images : Prisma.JsonNull,
-      unit: body.unit || "dona",
-      barcodePrice: body.barcodePrice ? Number(body.barcodePrice) : null,
-      onSale: Boolean(body.onSale),
-      salePrice: body.onSale && body.salePrice ? Number(body.salePrice) : null,
-      usdRate,
-      installmentMarkups: installmentMarkupsForStorage(body.installmentMarkups) ?? Prisma.JsonNull,
-      // A hand-saved price is the new truth: drop the dollar bases so syncUsdPrices re-derives them.
-      priceUsd: null,
-      salePriceUsd: null,
-      barcodePriceUsd: null,
-    },
-    omit: productImageOmit,
+  const mainBranchId = await getMainBranchId(session.storeId);
+  const updated = await prisma.$transaction(async (tx) => {
+    // The stock field sets the main branch's count (Phase 1 of branch separation); Product.stock follows as the total.
+    await setStock(tx, { productId: id, branchId: mainBranchId, qty: Number(body.stock ?? 0) });
+    return tx.product.update({
+      where: { id },
+      data: {
+        name: body.name,
+        sku: body.sku,
+        price: Number(body.price),
+        costPrice: Number(body.costPrice ?? 0),
+        lowStockAt: Number(body.lowStockAt ?? 3),
+        categoryId: body.categoryId || null,
+        imageUrl: images[0] ?? null,
+        // The first photo already lives in imageUrl; only keep the list when there are several.
+        images: images.length > 1 ? images : Prisma.JsonNull,
+        unit: body.unit || "dona",
+        barcodePrice: body.barcodePrice ? Number(body.barcodePrice) : null,
+        onSale: Boolean(body.onSale),
+        salePrice: body.onSale && body.salePrice ? Number(body.salePrice) : null,
+        usdRate,
+        installmentMarkups: installmentMarkupsForStorage(body.installmentMarkups) ?? Prisma.JsonNull,
+        // A hand-saved price is the new truth: drop the dollar bases so syncUsdPrices re-derives them.
+        priceUsd: null,
+        salePriceUsd: null,
+        barcodePriceUsd: null,
+      },
+      omit: productImageOmit,
+    });
   });
 
   return NextResponse.json({ product: updated });

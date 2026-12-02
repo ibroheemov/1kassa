@@ -1,9 +1,12 @@
 import type { Prisma } from "@prisma/client";
 import { SALE_CANCEL_CATEGORY } from "./stats";
+import { changeStock } from "./stock";
+import { getMainBranchId } from "./branches";
 
 type OrderRow = {
   id: string;
   storeId: string;
+  branchId: string | null;
   source: string;
   saleId: string | null;
   customerPhone: string;
@@ -69,9 +72,11 @@ export async function recordSaleForDeliveredOrder(tx: Prisma.TransactionClient, 
     },
   });
 
+  // Never below zero, as before. The order's branch is the main one until online orders are routed (Phase 2).
+  const branchId = order.branchId ?? (await getMainBranchId(order.storeId, tx));
   for (const l of lines) {
     const p = productMap.get(l.productId)!;
-    await tx.product.update({ where: { id: p.id }, data: { stock: Math.max(0, p.stock - l.qty) } });
+    await changeStock(tx, { productId: p.id, branchId, delta: Math.max(0, p.stock - l.qty) - p.stock });
   }
 
   if (total > 0) {
@@ -99,11 +104,11 @@ export async function revertSaleForOrder(tx: Prisma.TransactionClient, order: Or
 
   await tx.sale.update({ where: { id: sale.id }, data: { canceled: true, canceledAt: new Date() } });
 
+  const branchId = sale.branchId ?? (await getMainBranchId(sale.storeId, tx));
   for (const item of sale.items) {
-    await tx.product.updateMany({
-      where: { id: item.productId },
-      data: { stock: { increment: item.qty } },
-    });
+    // The product may have been deleted since; its stock is gone with it.
+    if (!(await tx.product.findUnique({ where: { id: item.productId }, select: { id: true } }))) continue;
+    await changeStock(tx, { productId: item.productId, branchId, delta: item.qty });
   }
 
   const cashBack = sale.cashAmount + sale.cardAmount;
