@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id]/deliver">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   const { id } = await ctx.params;
 
-  const order = await prisma.layawayOrder.findFirst({ where: { id, storeId: session.storeId } });
+  const order = await prisma.layawayOrder.findFirst({ where: { id, storeId: session.storeId, ...branchWhere(scope) } });
   if (!order) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
   if (order.status !== "COMPLETED") {
     return NextResponse.json({ error: "Mahsulot faqat to'liq to'langandan keyin berilishi mumkin" }, { status: 400 });
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id
         await tx.sale.create({
           data: {
             storeId: session.storeId,
+            branchId: order.branchId,
             layawayOrderId: order.id,
             customerId: order.customerId,
             total: order.totalCost,

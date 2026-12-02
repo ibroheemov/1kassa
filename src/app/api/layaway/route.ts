@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
-import { changeStock } from "@/lib/stock";
-import { getMainBranchId } from "@/lib/branches";
+import { branchWhere, getScope } from "@/lib/scope";
+import { branchStockQty, changeStock } from "@/lib/stock";
 
 export async function GET() {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const orders = await prisma.layawayOrder.findMany({
-    where: { storeId: session.storeId },
+    where: { storeId: session.storeId, ...branchWhere(scope) },
     include: { customer: true, payments: { orderBy: { createdAt: "desc" } } },
     orderBy: { createdAt: "desc" },
   });
@@ -18,8 +18,13 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
+
+  // The order and its reserved stock belong to the branch being worked in.
+  const branchId = scope.branchId;
+  if (!branchId) return NextResponse.json({ error: "Avval filialni tanlang" }, { status: 400 });
 
   const body = await req.json();
   const customerId: string | undefined = body.customerId || undefined;
@@ -46,9 +51,10 @@ export async function POST(req: NextRequest) {
   if (productId) {
     product = await prisma.product.findFirst({ where: { id: productId, storeId: session.storeId } });
     if (!product) return NextResponse.json({ error: "Mahsulot topilmadi" }, { status: 400 });
-    if (product.stock < qty) {
+    const available = await branchStockQty(prisma, product.id, branchId);
+    if (available < qty) {
       return NextResponse.json(
-        { error: `Omborda yetarli mahsulot yo'q (${product.stock} dona qoldi)` },
+        { error: `Bu filialda yetarli mahsulot yo'q (${available} dona qoldi)` },
         { status: 400 }
       );
     }
@@ -58,6 +64,7 @@ export async function POST(req: NextRequest) {
     const created = await tx.layawayOrder.create({
       data: {
         storeId: session.storeId,
+        branchId,
         customerId,
         productId: product?.id,
         productName: product?.name ?? productName,
@@ -71,7 +78,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (product) {
-      await changeStock(tx, { productId: product.id, branchId: await getMainBranchId(session.storeId, tx), delta: -qty });
+      await changeStock(tx, { productId: product.id, branchId, delta: -qty });
     }
 
     if (initialPayment > 0) {
@@ -80,6 +87,7 @@ export async function POST(req: NextRequest) {
       await tx.ledgerEntry.create({
         data: {
           storeId: session.storeId,
+          branchId,
           direction: "IN",
           amount: initialPayment,
           method,

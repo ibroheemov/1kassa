@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getScope } from "@/lib/scope";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/credit/[id]/pay">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   const { id } = await ctx.params;
+  // Customers' nasiya is shared by the store; the money goes into the cash book of the branch that takes it.
+  if (!scope.branchId) return NextResponse.json({ error: "To‘lov uchun avval filialni tanlang" }, { status: 400 });
 
   const ledger = await prisma.creditLedger.findFirst({ where: { id, storeId: session.storeId } });
   if (!ledger) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
@@ -31,6 +34,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/credit/[id]
     prisma.ledgerEntry.create({
       data: {
         storeId: session.storeId,
+        branchId: scope.branchId,
         direction: "IN",
         amount,
         method: "CASH",

@@ -1,6 +1,7 @@
 import { checkInPlace } from "@/lib/branchLocation";
 import { productImageOmit, withImageUrls } from "@/lib/productImageUrls";
-import { getSession } from "@/lib/auth";
+import { getScope } from "@/lib/scope";
+import { inStockWhere, withBranchStock } from "@/lib/stock";
 import { prisma } from "@/lib/prisma";
 import { getDaySummary, startOfDay } from "@/lib/stats";
 import { syncUsdPrices } from "@/lib/usdRate";
@@ -10,8 +11,9 @@ import { MyAttendanceCard } from "@/components/employees/MyAttendanceCard";
 import { PendingOrders } from "@/components/orders/PendingOrders";
 
 export default async function KassaPage() {
-  const session = await getSession();
-  if (!session) return null;
+  const scope = await getScope();
+  if (!scope) return null;
+  const { session } = scope;
 
   await syncUsdPrices(session.storeId);
 
@@ -21,22 +23,29 @@ export default async function KassaPage() {
 
   const isEmployee = session.role === "EMPLOYEE";
   const [summary, prevSummary, products, categories, customers, store, employees, currentUser] = await Promise.all([
-    getDaySummary(session.storeId, today),
-    getDaySummary(session.storeId, yesterday),
+    getDaySummary(session.storeId, today, scope.branchId),
+    getDaySummary(session.storeId, yesterday, scope.branchId),
+    // Employees sell here: products in stock in their branch, with the branch's counts.
     prisma.product.findMany({
-      where: { storeId: session.storeId, stock: { gt: 0 } },
+      where: { storeId: session.storeId, ...inStockWhere(scope.branchId) },
       orderBy: { name: "asc" },
       take: 24,
       include: { category: true },
       omit: productImageOmit,
-    }).then(withImageUrls),
+    })
+      .then((rows) => withBranchStock(rows, scope.branchId))
+      .then(withImageUrls),
     prisma.category.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
     prisma.customer.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
     prisma.store.findUnique({ where: { id: session.storeId } }),
     isEmployee
       ? Promise.resolve([] as { id: string; name: string }[])
       : prisma.employee.findMany({
-          where: { storeId: session.storeId, active: true },
+          where: {
+            storeId: session.storeId,
+            active: true,
+            ...(scope.branchId ? { OR: [{ branchId: scope.branchId }, { branchId: null }] } : {}),
+          },
           orderBy: { name: "asc" },
           select: { id: true, name: true },
         }),

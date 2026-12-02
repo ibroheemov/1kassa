@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { LAYAWAY_PAYMENT_CATEGORY } from "@/lib/stats";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id]/pay">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   const { id } = await ctx.params;
 
   const order = await prisma.layawayOrder.findFirst({
-    where: { id, storeId: session.storeId },
+    where: { id, storeId: session.storeId, ...branchWhere(scope) },
     include: { customer: true },
   });
   if (!order) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
@@ -36,6 +37,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id
     prisma.ledgerEntry.create({
       data: {
         storeId: session.storeId,
+        // Payments go into the cash book of the order's branch.
+        branchId: order.branchId,
         direction: "IN",
         amount,
         method,
