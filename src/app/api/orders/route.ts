@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { startOfDay, endOfDay } from "@/lib/stats";
 
 function periodRange(period: string) {
@@ -20,8 +20,9 @@ function periodRange(period: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const { searchParams } = new URL(req.url);
   const status = searchParams.get("status");
@@ -32,7 +33,8 @@ export async function GET(req: NextRequest) {
   const createdAt = periodRange(period);
 
   const periodOrders = await prisma.onlineOrder.findMany({
-    where: { storeId: session.storeId, ...(createdAt ? { createdAt } : {}) },
+    // The branch's own orders (every branch's in the admin's "all branches" view).
+    where: { storeId: session.storeId, ...branchWhere(scope), ...(createdAt ? { createdAt } : {}) },
     orderBy: { createdAt: "desc" },
     include: { courier: true },
   });

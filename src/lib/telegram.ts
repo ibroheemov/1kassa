@@ -8,6 +8,8 @@ type OrderNotification = {
   total: number;
   items: { name: string; qty: number; price: number }[];
   installmentMonths?: number | null;
+  /** Set when the store has several branches: the branch that handles this order. */
+  branchName?: string | null;
 };
 
 // Sends a Telegram message when a new online order comes in. No-op unless a
@@ -26,6 +28,7 @@ export async function notifyNewOrder(
     `🛒 *Yangi buyurtma* — ${order.storeName}`,
     `Mijoz: ${order.customerName} (${order.customerPhone})`,
     order.extraPhone ? `Qo'shimcha tel: ${order.extraPhone}` : null,
+    order.branchName ? `Filial: ${order.branchName}` : null,
     "",
     ...order.items.map((i) => `• ${i.name} × ${i.qty} = ${formatSom(i.price * i.qty)}`),
     "",

@@ -59,9 +59,12 @@ export async function recordSaleForDeliveredOrder(tx: Prisma.TransactionClient, 
       )
     : undefined;
 
+  // The sale, its cash and the stock all belong to the branch that handled the order.
+  const branchId = order.branchId ?? (await getMainBranchId(order.storeId, tx));
   const sale = await tx.sale.create({
     data: {
       storeId: order.storeId,
+      branchId,
       customerId: customer?.id,
       total,
       profit,
@@ -72,8 +75,7 @@ export async function recordSaleForDeliveredOrder(tx: Prisma.TransactionClient, 
     },
   });
 
-  // Never below zero, as before. The order's branch is the main one until online orders are routed (Phase 2).
-  const branchId = order.branchId ?? (await getMainBranchId(order.storeId, tx));
+  // Never below zero, as before.
   for (const l of lines) {
     const p = productMap.get(l.productId)!;
     await changeStock(tx, { productId: p.id, branchId, delta: Math.max(0, p.stock - l.qty) - p.stock });
@@ -83,6 +85,7 @@ export async function recordSaleForDeliveredOrder(tx: Prisma.TransactionClient, 
     await tx.ledgerEntry.create({
       data: {
         storeId: order.storeId,
+        branchId,
         saleId: sale.id,
         direction: "IN",
         amount: total,
@@ -116,6 +119,7 @@ export async function revertSaleForOrder(tx: Prisma.TransactionClient, order: Or
     await tx.ledgerEntry.create({
       data: {
         storeId: sale.storeId,
+        branchId,
         direction: "OUT",
         amount: cashBack,
         method: sale.cardAmount > 0 ? "CARD" : "CASH",
