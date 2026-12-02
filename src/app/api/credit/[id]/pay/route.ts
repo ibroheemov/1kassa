@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
+import { shiftBlock } from "@/lib/shift";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/credit/[id]/pay">) {
   const scope = await getScope();
@@ -9,6 +10,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/credit/[id]
   const { id } = await ctx.params;
   // Customers' nasiya is shared by the store; the money goes into the cash book of the branch that takes it.
   if (!scope.branchId) return NextResponse.json({ error: "To‘lov uchun avval filialni tanlang" }, { status: 400 });
+  const noShift = await shiftBlock(session, scope.branchId);
+  if (noShift) return noShift;
 
   const ledger = await prisma.creditLedger.findFirst({ where: { id, storeId: session.storeId } });
   if (!ledger) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });

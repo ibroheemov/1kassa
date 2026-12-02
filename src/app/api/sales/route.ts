@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSalesList, parseSalesQuery } from "@/lib/salesList";
 import { branchStockQty, changeStock } from "@/lib/stock";
 import { getScope } from "@/lib/scope";
+import { shiftBlock } from "@/lib/shift";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -72,6 +73,8 @@ export async function POST(req: NextRequest) {
   if (!items.length) {
     return NextResponse.json({ error: "Savatcha bo'sh" }, { status: 400 });
   }
+  const noShift = await shiftBlock(session, scope.branchId);
+  if (noShift) return noShift;
   if ((paymentMethod === "CREDIT" || creditAmount > 0) && !customerId) {
     return NextResponse.json({ error: "Nasiya uchun mijoz tanlang" }, { status: 400 });
   }

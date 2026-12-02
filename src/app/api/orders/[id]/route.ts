@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { recordSaleForDeliveredOrder, revertSaleForOrder } from "@/lib/orderSales";
+import { shiftBlock } from "@/lib/shift";
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/orders/[id]">) {
   const scope = await getScope();
@@ -39,6 +40,12 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/orders/[id
   }
 
   const statusChanged = data.status !== undefined && data.status !== order.status;
+
+  // Marking an online order delivered (or taking that back) takes or refunds money; an order from Kassa is already paid.
+  if (statusChanged && order.source !== "POS" && (data.status === "DELIVERED" || order.status === "DELIVERED")) {
+    const noShift = await shiftBlock(session, order.branchId);
+    if (noShift) return noShift;
+  }
 
   const updated = await prisma.$transaction(async (tx) => {
     if (statusChanged) {

@@ -106,6 +106,7 @@ model Store {
   debtEntries      DebtEntry[]
   saleDrafts       SaleDraft[]
   stockTransfers   StockTransfer[]
+  shifts Shift[]
 }
 
 // Per-chat state for the Telegram shopping bot. A bot webhook handles one
@@ -433,6 +434,45 @@ enum HandoverStatus {
   REJECTED
 }
 
+enum ShiftStatus {
+  OPEN
+  CLOSED
+}
+
+// A cashier's shift on a branch's drawer: counted when opened and when closed. One open shift per branch
+// (enforced in lib/shift.ts). Count differences become SHIFT rows in CashHandover for an admin to approve.
+model Shift {
+  id              String         @id @default(cuid())
+  storeId         String
+  branchId        String
+  branch          Branch         @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  store           Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  status          ShiftStatus    @default(OPEN)
+  // userId of the session that opened it (the employee id for employee logins).
+  openedById      String
+  openedByName    String
+  openedAt        DateTime       @default(now())
+  openingExpected Int
+  openingCounted  Int
+  closedByName    String?
+  closedAt        DateTime?
+  closingExpected Int?
+  closingCounted  Int?
+  // Closed by an admin without counting the drawer.
+  forceClosed     Boolean        @default(false)
+  note            String?
+  differences     CashHandover[]
+
+  @@index([storeId, openedAt])
+  @@index([branchId, status])
+}
+
+// REMOVAL: cash leaves the till. SHIFT: the till is counted and passes to the next cashier; the cash stays.
+enum HandoverKind {
+  REMOVAL
+  SHIFT
+}
+
 model CashHandover {
   id           String         @id @default(cuid())
   storeId      String
@@ -447,6 +487,14 @@ model CashHandover {
   cardAmount   Int            @default(0)
   creditAmount Int            @default(0)
   totalAmount  Int            @default(0)
+  kind         HandoverKind   @default(REMOVAL)
+  // SHIFT only: cash the system expected and the cashier counted. `difference` (counted - expected) is added to the
+  // cash balance once the row is APPROVED; it stays 0 for a REMOVAL.
+  expectedCash Int?
+  countedCash  Int?
+  difference   Int            @default(0)
+  shiftId      String?
+  shift        Shift?         @relation(fields: [shiftId], references: [id], onDelete: SetNull)
   status       HandoverStatus @default(PENDING)
   createdAt    DateTime       @default(now())
   decidedAt    DateTime?
@@ -635,6 +683,8 @@ model Branch {
   debtEntries      DebtEntry[]
   transfersOut     StockTransfer[]        @relation("TransfersOut")
   transfersIn      StockTransfer[]        @relation("TransfersIn")
+
+  shifts Shift[]
 
   @@unique([storeId, name])
 }

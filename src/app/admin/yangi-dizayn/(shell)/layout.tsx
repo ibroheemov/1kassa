@@ -40,6 +40,7 @@ export default async function NewDesignShellLayout({ children }: { children: Rea
       features={resolveFeatures(store.features)}
       branchSwitcher={branchSwitcher}
       oldDesignLink={!severalBranches}
+      kassaOnly={isEmployee}
     >
       {children}
     </RefineShell>

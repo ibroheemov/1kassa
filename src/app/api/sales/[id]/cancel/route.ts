@@ -4,6 +4,7 @@ import { getScope } from "@/lib/scope";
 import { SALE_CANCEL_CATEGORY } from "@/lib/stats";
 import { changeStock } from "@/lib/stock";
 import { getMainBranchId } from "@/lib/branches";
+import { shiftBlock } from "@/lib/shift";
 
 export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]/cancel">) {
   const scope = await getScope();
@@ -18,6 +19,8 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
   });
   if (!sale) return NextResponse.json({ error: "Savdo topilmadi" }, { status: 404 });
   if (sale.canceled) return NextResponse.json({ error: "Bu savdo allaqachon bekor qilingan" }, { status: 409 });
+  const noShift = await shiftBlock(session, sale.branchId);
+  if (noShift) return noShift;
   if (sale.creditDebt && sale.creditDebt.paidAmount > 0) {
     return NextResponse.json(
       { error: "Qisman to'langan nasiya savdosini bekor qilib bo'lmaydi" },

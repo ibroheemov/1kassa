@@ -67,7 +67,7 @@ export async function getBranchReport(storeId: string, start: Date, end: Date): 
     prisma.cashHandover.groupBy({
       by: ["branchId"],
       where: { storeId, status: "APPROVED" },
-      _sum: { cashAmount: true },
+      _sum: { cashAmount: true, difference: true },
     }),
     prisma.$queryRaw<{ branchId: string; cost: bigint | null; value: bigint | null }[]>`
       SELECT bs."branchId", SUM(bs."qty"::bigint * p."costPrice") AS cost, SUM(bs."qty"::bigint * p."price") AS value
@@ -94,7 +94,9 @@ export async function getBranchReport(storeId: string, start: Date, end: Date): 
     const sign = entry.direction === "IN" ? 1 : -1;
     cashBy.set(entry.branchId, (cashBy.get(entry.branchId) ?? 0) + sign * (entry._sum.amount ?? 0));
   }
-  for (const h of handovers) cashBy.set(h.branchId, (cashBy.get(h.branchId) ?? 0) - (h._sum.cashAmount ?? 0));
+  for (const h of handovers) {
+    cashBy.set(h.branchId, (cashBy.get(h.branchId) ?? 0) - (h._sum.cashAmount ?? 0) + (h._sum.difference ?? 0));
+  }
   const stockBy = new Map(stock.map((s) => [s.branchId, { cost: Number(s.cost ?? 0), value: Number(s.value ?? 0) }]));
   const debtBy = new Map(receipts.map((r) => [r.branchId, (r._sum.totalCost ?? 0) - (r._sum.paidAmount ?? 0)]));
   const employeesBy = new Map(employees.filter((e) => e.branchId).map((e) => [e.branchId!, e._count._all]));

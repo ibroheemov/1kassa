@@ -1,0 +1,143 @@
+/* Cashier shift: the bar above Kassa, the block screen and the price check. Scoped under .refine-ds. */
+.refine-ds .sh-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.refine-ds .sh-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--surface);
+}
+.refine-ds .sh-bar-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.refine-ds .sh-bar-text b {
+  color: var(--text-strong);
+  font-weight: var(--fw-semibold);
+}
+.refine-ds .sh-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warning-text);
+}
+.refine-ds .sh-dot.is-on {
+  background: var(--success-text);
+}
+.refine-ds .sh-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.refine-ds .sh-content {
+  height: 100%;
+  min-height: 0;
+}
+.refine-ds .sh-block {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  padding: 48px 16px;
+  background: var(--surface);
+}
+.refine-ds .sh-card {
+  display: flex;
+  width: 100%;
+  max-width: 460px;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.refine-ds .sh-card p {
+  margin: 0;
+  color: var(--text-2);
+}
+.refine-ds .sh-ic {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.refine-ds .sh-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.refine-ds .sh-price {
+  align-items: stretch;
+  max-width: 560px;
+  text-align: left;
+}
+.refine-ds .sh-back {
+  align-self: flex-start;
+}
+.refine-ds .sh-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.refine-ds .sh-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.refine-ds .sh-list div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.refine-ds .sh-list b {
+  color: var(--text-strong);
+  font-weight: var(--fw-semibold);
+}
+.refine-ds .sh-list span {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.refine-ds .sh-result {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+.refine-ds .sh-result.is-diff {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+.refine-ds .sh-result div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.refine-ds .sh-result span {
+  color: var(--text);
+}

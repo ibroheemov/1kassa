@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
+import { shiftBlock } from "@/lib/shift";
 import { SUPPLIER_PAYMENT_CATEGORY, SALE_CANCEL_CATEGORY } from "@/lib/stats";
 
 function periodStart(period: string) {
@@ -62,10 +63,15 @@ export async function GET(req: NextRequest) {
     }),
     prisma.cashHandover.aggregate({
       where: { storeId: session.storeId, ...branchWhere(scope), status: "APPROVED" },
-      _sum: { cashAmount: true },
+      _sum: { cashAmount: true, difference: true },
     }),
   ]);
-  const cashBalance = (cashInAllAgg._sum.amount ?? 0) - (cashOutAllAgg._sum.amount ?? 0) - (handedOverAllAgg._sum.cashAmount ?? 0);
+  // Cash removed from the till, plus confirmed shortages / surpluses from shift counts (see lib/cashHandover.ts).
+  const cashBalance =
+    (cashInAllAgg._sum.amount ?? 0) -
+    (cashOutAllAgg._sum.amount ?? 0) -
+    (handedOverAllAgg._sum.cashAmount ?? 0) +
+    (handedOverAllAgg._sum.difference ?? 0);
   const cardBalance = (cardInAllAgg._sum.amount ?? 0) - (cardOutAllAgg._sum.amount ?? 0);
 
   const creditOutstanding = await prisma.creditLedger.aggregate({
@@ -137,6 +143,12 @@ export async function POST(req: NextRequest) {
   const amount = Number(body.amount);
   if (!amount || amount <= 0) {
     return NextResponse.json({ error: "Summani kiriting" }, { status: 400 });
+  }
+
+  // Taking money out needs an open shift; an income (such as the starting change) may be recorded without one.
+  if (body.direction === "OUT") {
+    const noShift = await shiftBlock(session, scope.branchId);
+    if (noShift) return noShift;
   }
 
   const entry = await prisma.ledgerEntry.create({
