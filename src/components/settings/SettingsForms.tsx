@@ -216,8 +216,8 @@ export function StorefrontLinkCard({ slug }: { slug: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    setLink(`${window.location.origin}/do-kon`);
-  }, []);
+    setLink(`${window.location.origin}/${slug}`);
+  }, [slug]);
 
   useEffect(() => {
     if (!link) return;

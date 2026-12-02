@@ -49,6 +49,8 @@ enum OrderStatus {
 model Store {
   id                      String   @id @default(cuid())
   name                    String
+  // Public address: the storefront is /<slug>. Rules and reserved names: src/lib/storeSlug.ts.
+  slug                    String   @unique
   currency                String   @default("so'm")
   phone                   String?
   address                 String?
