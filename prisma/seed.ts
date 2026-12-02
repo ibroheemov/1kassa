@@ -110,6 +110,7 @@ async function main() {
     const sale = await prisma.sale.create({
       data: {
         storeId: store.id,
+        branchId: mainBranch.id,
         customerId: opts.customerId,
         total,
         profit,
@@ -136,6 +137,7 @@ async function main() {
       await prisma.ledgerEntry.create({
         data: {
           storeId: store.id,
+          branchId: mainBranch.id,
           saleId: sale.id,
           direction: "IN",
           amount: total,
@@ -147,6 +149,7 @@ async function main() {
       await prisma.creditLedger.create({
         data: {
           storeId: store.id,
+          branchId: mainBranch.id,
           saleId: sale.id,
           customerId: opts.customerId,
           totalAmount: total,
@@ -194,6 +197,7 @@ async function main() {
   await prisma.ledgerEntry.create({
     data: {
       storeId: store.id,
+      branchId: mainBranch.id,
       direction: "OUT",
       amount: 150000,
       method: "CASH",

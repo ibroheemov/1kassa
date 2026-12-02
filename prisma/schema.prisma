@@ -137,10 +137,9 @@ model OnlineOrder {
   // Human-friendly sequential order number (1, 2, 3...) shown in the #ID column.
   number            Int           @default(autoincrement())
   storeId           String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId          String?
-  branch            Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId          String
+  branch            Branch        @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store             Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   customerName      String
   customerPhone     String
@@ -305,10 +304,9 @@ model LoyaltyProgram {
 model Sale {
   id             String        @id @default(cuid())
   storeId        String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId       String?
-  branch         Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId       String
+  branch         Branch        @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store          Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   customerId     String?
   customer       Customer?     @relation(fields: [customerId], references: [id])
@@ -346,10 +344,9 @@ model Sale {
 model ThirdPartySettlement {
   id             String         @id @default(cuid())
   storeId        String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId       String?
-  branch         Branch?        @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId       String
+  branch         Branch         @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store          Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
   saleId         String
   sale           Sale           @relation(fields: [saleId], references: [id], onDelete: Cascade)
@@ -382,10 +379,9 @@ model SaleItem {
 model CreditLedger {
   id          String          @id @default(cuid())
   storeId     String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId    String?
-  branch      Branch?         @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId    String
+  branch      Branch          @relation(fields: [branchId], references: [id], onDelete: NoAction)
   saleId      String?         @unique
   sale        Sale?           @relation(fields: [saleId], references: [id])
   customerId  String
@@ -414,10 +410,9 @@ model CreditPayment {
 model LedgerEntry {
   id        String          @id @default(cuid())
   storeId   String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId  String?
-  branch    Branch?         @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId  String
+  branch    Branch          @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store     Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
   saleId    String?         @unique
   sale      Sale?           @relation(fields: [saleId], references: [id])
@@ -441,10 +436,9 @@ enum HandoverStatus {
 model CashHandover {
   id           String         @id @default(cuid())
   storeId      String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId     String?
-  branch       Branch?        @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId     String
+  branch       Branch         @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store        Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
   handedOverBy String
   receivedBy   String
@@ -491,10 +485,9 @@ model Supplier {
 model GoodsReceipt {
   id            String        @id @default(cuid())
   storeId       String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId      String?
-  branch        Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId      String
+  branch        Branch        @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store         Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   supplierId    String
   supplier      Supplier      @relation(fields: [supplierId], references: [id])
@@ -524,10 +517,9 @@ model GoodsReceipt {
 model SupplierPayment {
   id         String        @id @default(cuid())
   storeId    String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId   String?
-  branch     Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId   String
+  branch     Branch        @relation(fields: [branchId], references: [id], onDelete: NoAction)
   supplierId String
   supplier   Supplier      @relation(fields: [supplierId], references: [id], onDelete: Cascade)
   amount     Int
@@ -568,10 +560,9 @@ enum LayawayStatus {
 model LayawayOrder {
   id          String        @id @default(cuid())
   storeId     String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId    String?
-  branch      Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId    String
+  branch      Branch        @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store       Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   customerId  String
   customer    Customer      @relation(fields: [customerId], references: [id])
@@ -761,10 +752,9 @@ enum SalaryPaymentKind {
 model SalaryPayment {
   id            String            @id @default(cuid())
   storeId       String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId      String?
-  branch        Branch?           @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId      String
+  branch        Branch            @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store         Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
   employeeId    String
   employee      Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -786,10 +776,9 @@ model SalaryPayment {
 model DebtEntry {
   id          String    @id @default(cuid())
   storeId     String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId    String?
-  branch      Branch?   @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId    String
+  branch      Branch    @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store       Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
   debtorName  String
   phone       String?
@@ -831,10 +820,9 @@ model SaleDraft {
   // Shown as the sale number (#000123).
   number        Int           @default(autoincrement())
   storeId       String
-  // The branch this row belongs to. Filled with the main branch by a database trigger until every
-  // writer passes it explicitly (branch separation, Phase 2).
-  branchId      String?
-  branch        Branch?       @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The branch this row belongs to (branch separation).
+  branchId      String
+  branch        Branch        @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store         Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   kind          SaleDraftKind @default(DRAFT)
   // [{ productId, qty, adjustment }]; product data is joined live when the draft is read.
