@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { resolveFeatures } from "@/lib/features";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { PosView } from "@/components/pos/PosView";
+import { ShiftGate } from "@/components/shift/ShiftGate";
+import { currentShift } from "@/lib/shiftView";
 
 export default async function NewDesignKassaPage() {
   const scope = await getScope();
@@ -16,13 +18,14 @@ export default async function NewDesignKassaPage() {
   const isEmployee = session.role === "EMPLOYEE";
   const [products, categories, customers, store, employees, currentUser] = await Promise.all([
     // Products in stock in this branch, with this branch's counts.
-    prisma.product.findMany({
-      where: { storeId: session.storeId, ...inStockWhere(scope.branchId) },
-      orderBy: { name: "asc" },
-      take: 24,
-      include: { category: true },
-      omit: productImageOmit,
-    })
+    prisma.product
+      .findMany({
+        where: { storeId: session.storeId, ...inStockWhere(scope.branchId) },
+        orderBy: { name: "asc" },
+        take: 24,
+        include: { category: true },
+        omit: productImageOmit,
+      })
       .then((rows) => withBranchStock(rows, scope.branchId))
       .then(withImageUrls),
     prisma.category.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
@@ -58,24 +61,30 @@ export default async function NewDesignKassaPage() {
     autoPrint: store?.autoPrintReceipt ?? false,
   };
 
+  const shift = await currentShift(scope);
+
   return (
-    <PosView
-      design="figma"
-      initialProducts={products}
-      categories={categories}
-      customers={customers}
-      employees={employees}
-      currentUserName={currentUser?.name ?? "Men"}
-      enableMixedPayment={store?.enableMixedPayment ?? true}
-      customPaymentMethods={Array.isArray(store?.customPaymentMethods) ? (store.customPaymentMethods as string[]) : []}
-      features={resolveFeatures(store?.features)}
-      paymentMethodOrder={Array.isArray(store?.paymentMethodOrder) ? (store.paymentMethodOrder as string[]) : []}
-      deferredPaymentMethods={
-        store?.deferredPaymentMethods && typeof store.deferredPaymentMethods === "object"
-          ? (store.deferredPaymentMethods as Record<string, boolean>)
-          : {}
-      }
-      receipt={receipt}
-    />
+    <ShiftGate initial={shift}>
+      <PosView
+        design="figma"
+        initialProducts={products}
+        categories={categories}
+        customers={customers}
+        employees={employees}
+        currentUserName={currentUser?.name ?? "Men"}
+        enableMixedPayment={store?.enableMixedPayment ?? true}
+        customPaymentMethods={
+          Array.isArray(store?.customPaymentMethods) ? (store.customPaymentMethods as string[]) : []
+        }
+        features={resolveFeatures(store?.features)}
+        paymentMethodOrder={Array.isArray(store?.paymentMethodOrder) ? (store.paymentMethodOrder as string[]) : []}
+        deferredPaymentMethods={
+          store?.deferredPaymentMethods && typeof store.deferredPaymentMethods === "object"
+            ? (store.deferredPaymentMethods as Record<string, boolean>)
+            : {}
+        }
+        receipt={receipt}
+      />
+    </ShiftGate>
   );
 }

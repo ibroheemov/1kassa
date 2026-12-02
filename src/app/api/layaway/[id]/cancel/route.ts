@@ -4,6 +4,7 @@ import { branchWhere, getScope } from "@/lib/scope";
 import { LAYAWAY_PAYMENT_CATEGORY } from "@/lib/stats";
 import { changeStock } from "@/lib/stock";
 import { getMainBranchId } from "@/lib/branches";
+import { shiftBlock } from "@/lib/shift";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id]/cancel">) {
   const scope = await getScope();
@@ -16,6 +17,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id
     include: { customer: true },
   });
   if (!order) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
+  const noShift = await shiftBlock(session, order.branchId);
+  if (noShift) return noShift;
   if (order.status === "DELIVERED" || order.status === "CANCELED") {
     return NextResponse.json({ error: "Bu buyurtmani bekor qilib bo'lmaydi" }, { status: 400 });
   }

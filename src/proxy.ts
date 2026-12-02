@@ -4,8 +4,9 @@ import { jwtVerify } from "jose";
 const secret = new TextEncoder().encode(process.env.SESSION_SECRET ?? "dev-secret-change-me");
 
 /**
- * Employee accounts (role EMPLOYEE) may only: open the Kassa page, sell
- * (products/customers lookups + POST /api/sales) and mark their OWN attendance.
+ * Employee accounts (role EMPLOYEE) may only: open the Kassa pages, sell
+ * (products/customers lookups, sale drafts, POST /api/sales), open and close their shift, and mark their OWN
+ * attendance.
  * Everything else under /admin and /api is admin/cashier-only.
  */
 function employeeMayCall(method: string, path: string, employeeId: string): boolean {
@@ -13,6 +14,11 @@ function employeeMayCall(method: string, path: string, employeeId: string): bool
   if (path === "/api/products") return method === "GET";
   if (path === "/api/customers") return method === "GET" || method === "POST";
   if (path === "/api/sales") return method === "POST";
+  if (path === "/api/sale-drafts") return method === "GET" || method === "POST";
+  if (/^\/api\/sale-drafts\/[^/]+$/.test(path)) return true;
+  if (path === "/api/shifts/current") return method === "GET";
+  // Opening, and closing (lib/shift.ts lets an employee close only their own). The shift history stays admin-only.
+  if (path === "/api/shifts" || /^\/api\/shifts\/[^/]+\/close$/.test(path)) return method === "POST";
   if (path === `/api/employees/${employeeId}/attendance`) return method === "POST" || method === "PATCH";
   return false;
 }
@@ -37,8 +43,8 @@ export async function proxy(req: NextRequest) {
     if (employeeMayCall(req.method, pathname, employeeId)) return NextResponse.next();
     return NextResponse.json({ error: "Ruxsat yo'q" }, { status: 403 });
   }
-  // Pages: only the Kassa page (/admin) itself.
-  if (pathname !== "/admin") return NextResponse.redirect(new URL("/admin", req.url));
+  // Pages: only the two Kassa pages (Old design /admin, New design /admin/yangi-dizayn).
+  if (pathname !== "/admin" && pathname !== "/admin/yangi-dizayn") return NextResponse.redirect(new URL("/admin", req.url));
   return NextResponse.next();
 }
 

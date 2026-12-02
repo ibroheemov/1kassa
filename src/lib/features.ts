@@ -1,7 +1,7 @@
 // Optional features of the New design. A store switches each one on in Sozlamalar; until then it stays hidden.
 // Turning a feature off only hides it: the data behind it (groups, tags, loyalty tiers, orders) is kept.
 
-export type FeatureKey = "wholesale" | "delivery" | "customerGroups" | "loyalty";
+export type FeatureKey = "requireShift" | "wholesale" | "delivery" | "customerGroups" | "loyalty";
 
 export type FeatureDefinition = {
   key: FeatureKey;
@@ -12,6 +12,13 @@ export type FeatureDefinition = {
 };
 
 export const FEATURES: FeatureDefinition[] = [
+  {
+    key: "requireShift",
+    label: "Smenasiz sotishni taqiqlash",
+    description: "Kassir smena ochmaguncha sotuv, to‘lov qabul qilish va kassadan pul chiqarish mumkin emas.",
+    area: "Kassa",
+    default: false,
+  },
   {
     key: "wholesale",
     label: "Ulgurji savdo",

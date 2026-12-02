@@ -1,0 +1,43 @@
+/* New design -> Moliya (Kassa, Kirim va chiqim) */
+.refine-ds .mo-page .ttl p {display: inline-flex; align-items: center; gap: 8px;}
+.refine-ds .mo-spin {animation: mo-spin 1s linear infinite;}
+@keyframes mo-spin { to { transform: rotate(360deg); } }
+.refine-ds .mo-page .acts {flex-wrap: wrap;}
+.refine-ds .mo-bar {flex-wrap: wrap;}
+
+.refine-ds .mo-dir {display: inline-flex; align-items: center; gap: 4px;}
+.refine-ds .mo-in {color: var(--success-text, var(--success));}
+.refine-ds .mo-out {color: var(--danger-text, var(--danger));}
+.refine-ds .mo-row-muted td {opacity: .55;}
+.refine-ds .mo-note {max-width: 320px; white-space: normal; color: var(--text-2);}
+
+.refine-ds .mo-card {padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-4);}
+.refine-ds .mo-card-h {display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;}
+.refine-ds .mo-card-h > div {display: flex; flex-direction: column; gap: 2px;}
+.refine-ds .mo-empty {color: var(--text-3);}
+.refine-ds .mo-decide {display: inline-flex; gap: 8px; justify-content: flex-end;}
+
+/* Category bars: one hue per direction, thin, rounded only at the data end; each row is a filter button. */
+.refine-ds .mo-bars {list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px;}
+.refine-ds .mo-bar-row {width: 100%; display: grid; grid-template-columns: minmax(90px, 200px) minmax(0, 1fr) 128px; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: var(--r-md); background: transparent; color: inherit; text-align: left; cursor: pointer;}
+.refine-ds .mo-bar-row:hover {background: var(--hover);}
+.refine-ds .mo-bar-row.is-active {background: var(--primary-soft);}
+.refine-ds .mo-bar-row.is-dim {opacity: .5;}
+.refine-ds .mo-bar-name {font-weight: var(--fw-semibold); color: var(--text-strong);}
+.refine-ds .mo-bar-track {height: 12px; border-radius: 0 4px 4px 0; background: var(--bg-subtle); overflow: hidden; display: block;}
+.refine-ds .mo-bar-fill {display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0;}
+.refine-ds .mo-bar-fill.is-in {background: var(--success);}
+.refine-ds .mo-bar-fill.is-out {background: var(--danger);}
+.refine-ds .mo-bar-val {text-align: right; color: var(--text-strong);}
+.refine-ds .mo-bar-val small {color: var(--text-3); font-size: var(--fs-xs);}
+
+/* Entry form */
+.refine-ds .mo-category {display: flex; gap: 8px; align-items: center;}
+.refine-ds .mo-category > :first-child {flex: 1; min-width: 0;}
+.refine-ds .mo-category-add {flex: none;}
+.refine-ds .mo-handover-sum {display: grid; grid-template-columns: 1fr 1fr; gap: 12px;}
+.refine-ds .mo-handover-sum > div {display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--r-md); background: var(--bg-subtle);}
+.refine-ds .mo-handover-sum span {font-size: var(--fs-sm); color: var(--text-2);}
+.refine-ds .mo-handover-sum b {font-size: var(--fs-lg); color: var(--text-strong);}
+.refine-ds .mo-handover-sum b.mo-short, .refine-ds .mo-short {color: var(--danger-text);}
+.refine-ds .mo-handover-sum b.mo-over, .refine-ds .mo-over {color: var(--success-text);}

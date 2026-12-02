@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
+import { createCashHandover } from "@/lib/cashHandover";
+import { shiftBlock } from "@/lib/shift";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -23,45 +25,20 @@ export async function GET(req: NextRequest) {
     rejected: handovers.filter((h) => h.status === "REJECTED").length,
   };
 
-  return NextResponse.json({ handovers, stats });
+  // Only an admin may approve or reject (enforced in [id]/route.ts); the screen uses this to show the buttons.
+  return NextResponse.json({ handovers, stats, canDecide: session.role === "ADMIN" });
 }
 
 export async function POST(req: NextRequest) {
   const scope = await getScope();
   if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
-  const { session } = scope;
-  // The cash is handed over from one branch's till.
+  // The cash belongs to one branch's till.
   if (!scope.branchId) return NextResponse.json({ error: "Avval filialni tanlang" }, { status: 400 });
+  const noShift = await shiftBlock(scope.session, scope.branchId);
+  if (noShift) return noShift;
 
-  const body = await req.json();
-  const handedOverBy = String(body.handedOverBy ?? "").trim();
-  const receivedBy = String(body.receivedBy ?? "").trim();
-  if (!handedOverBy || !receivedBy) {
-    return NextResponse.json({ error: "Topshiruvchi va qabul qiluvchini kiriting" }, { status: 400 });
-  }
-
-  const cashAmount = Math.max(0, Number(body.cashAmount) || 0);
-  const cardAmount = Math.max(0, Number(body.cardAmount) || 0);
-  const creditAmount = Math.max(0, Number(body.creditAmount) || 0);
-  const totalAmount = cashAmount + cardAmount + creditAmount;
-
-  if (totalAmount <= 0) {
-    return NextResponse.json({ error: "Summani kiriting" }, { status: 400 });
-  }
-
-  const handover = await prisma.cashHandover.create({
-    data: {
-      storeId: session.storeId,
-      branchId: scope.branchId,
-      handedOverBy,
-      receivedBy,
-      note: body.note || null,
-      cashAmount,
-      cardAmount,
-      creditAmount,
-      totalAmount,
-    },
-  });
-
-  return NextResponse.json({ handover }, { status: 201 });
+  const body = await req.json().catch(() => ({}));
+  const result = await createCashHandover(scope.storeId, scope.branchId, body);
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  return NextResponse.json({ handover: result.handover }, { status: 201 });
 }

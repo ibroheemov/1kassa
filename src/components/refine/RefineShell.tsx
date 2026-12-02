@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowLeftRight,
   BarChart3,
   BookOpen,
   ChevronLeft,
   ChevronRight,
   Gift,
   HandCoins,
+  History,
   LogOut,
   Moon,
   Sun,
@@ -41,6 +43,7 @@ type NavEntry = { href: string; label: string; icon: LucideIcon; migrated: boole
 
 const MIJOZLAR = "/admin/yangi-dizayn/mijozlar";
 const FILIALLAR = "/admin/yangi-dizayn/filiallar";
+const MOLIYA = "/admin/yangi-dizayn/moliya";
 
 // `migrated` entries exist in the New design; the others still open the Old design page.
 const navEntries: NavEntry[] = [
@@ -62,7 +65,18 @@ const navEntries: NavEntry[] = [
     ],
   },
   { href: "/admin/yangi-dizayn/qarz-daftari", label: "Qarz daftari", icon: BookOpen, migrated: true },
-  { href: "/admin/moliya", label: "Moliya", icon: Wallet, migrated: false },
+  {
+    href: MOLIYA,
+    label: "Moliya",
+    icon: Wallet,
+    migrated: true,
+    sub: [
+      { href: MOLIYA, label: "Kassa", icon: Wallet },
+      { href: `${MOLIYA}/kirim-chiqim`, label: "Kirim va chiqim", icon: ArrowLeftRight },
+      // Hisobot, Sotuvchilar, Xaqdorlar and Ishonch/Yuksalish are still on the Old design Moliya page.
+      { href: "/admin/moliya", label: "Boshqa bo‘limlar (eski)", icon: History },
+    ],
+  },
   { href: "/admin/yangi-dizayn/xodimlar", label: "Xodimlar", icon: UserCog, migrated: true },
   {
     href: FILIALLAR,
@@ -90,6 +104,7 @@ function initials(name: string) {
 }
 
 export function RefineShell({
+  kassaOnly = false,
   storeName,
   userName,
   features,
@@ -99,6 +114,8 @@ export function RefineShell({
 }: {
   storeName: string;
   userName: string;
+  /** Employee logins: only the Kassa page is open to them (src/proxy.ts). */
+  kassaOnly?: boolean;
   /** Set only for admins of a store with several branches (and once branch data is separated). */
   branchSwitcher?: { branches: SwitcherBranch[]; activeId: string | null };
   /** False for stores with several branches: their Old design pages redirect here (see lib/oldDesign.ts). */
@@ -128,6 +145,10 @@ export function RefineShell({
 
   // Kassa is a full-bleed work area: no page padding and no shell top bar, so it fills the whole content column.
   const bleed = pathname === "/admin/yangi-dizayn";
+
+  const entries = kassaOnly
+    ? navEntries.filter((entry) => entry.href === "/admin/yangi-dizayn").map((entry) => ({ ...entry, sub: undefined }))
+    : navEntries;
 
   const current = navEntries.find((entry) => entry.migrated && entry.href !== "/admin/yangi-dizayn" && pathname.startsWith(entry.href));
   const visibleSub = current?.sub?.filter((item) => !item.feature || features[item.feature]);
@@ -202,7 +223,7 @@ export function RefineShell({
               <>
                 <div className="sb-group">
                   <span className="sb-label">Yangi dizayn</span>
-                  {navEntries
+                  {entries
                     .filter((entry) => entry.migrated)
                     .map((entry) => {
                       const Icon = entry.icon;
@@ -228,30 +249,40 @@ export function RefineShell({
                       );
                     })}
                 </div>
-                <div className="sb-group">
-                  <span className="sb-label">Hozircha eski dizaynda</span>
-                  {navEntries
-                    .filter((entry) => !entry.migrated)
-                    .map((entry) => {
-                      const Icon = entry.icon;
-                      return (
-                        <Link key={entry.href} href={entry.href} className="sb-item" title={`${entry.label} (eski dizayn)`}>
-                          <Icon className="ic" size={20} />
-                          <span className="hide-c">{entry.label}</span>
-                        </Link>
-                      );
-                    })}
-                </div>
+                {entries.some((entry) => !entry.migrated) && (
+                  <div className="sb-group">
+                    <span className="sb-label">Hozircha eski dizaynda</span>
+                    {entries
+                      .filter((entry) => !entry.migrated)
+                      .map((entry) => {
+                        const Icon = entry.icon;
+                        return (
+                          <Link key={entry.href} href={entry.href} className="sb-item" title={`${entry.label} (eski dizayn)`}>
+                            <Icon className="ic" size={20} />
+                            <span className="hide-c">{entry.label}</span>
+                          </Link>
+                        );
+                      })}
+                  </div>
+                )}
+                {kassaOnly && (
+                  <div className="sb-group">
+                    <Link href="/admin" className="sb-item" title="Davomat (eski kassa)">
+                      <History className="ic" size={20} />
+                      <span className="hide-c">Davomat (eski kassa)</span>
+                    </Link>
+                  </div>
+                )}
               </>
             )}
           </nav>
 
           <div className="sb-foot">
             {branchSwitcher && <BranchSwitcher branches={branchSwitcher.branches} activeId={branchSwitcher.activeId} />}
-            {oldDesignLink && (
+            {oldDesignLink && !kassaOnly && (
               <div className="sb-card hide-c">
                 <b>Bosqichma-bosqich o‘tish</b>
-                Kassa, Sotuvlar, Ombor, Mijozlar, Kategoriyalar va Qarz daftari yangi dizaynda. Qolgan bo‘limlar tayyor bo‘lguncha eski dizaynda ochiladi.
+                Barcha bo‘limlar yangi dizaynda. Moliyaning Hisobot, Sotuvchilar, Xaqdorlar va uchinchi tomon to‘lovlari hozircha eski dizaynda ochiladi.
                 <Link href="/admin" className="rf-old-link">
                   Eski dizaynga o‘tish
                   <ChevronRight className="ic" size={14} />

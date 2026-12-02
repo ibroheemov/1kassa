@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { branchStockQty, changeStock } from "@/lib/stock";
+import { shiftBlock } from "@/lib/shift";
 
 export async function GET() {
   const scope = await getScope();
@@ -25,6 +26,8 @@ export async function POST(req: NextRequest) {
   // The order and its reserved stock belong to the branch being worked in.
   const branchId = scope.branchId;
   if (!branchId) return NextResponse.json({ error: "Avval filialni tanlang" }, { status: 400 });
+  const noShift = await shiftBlock(session, branchId);
+  if (noShift) return noShift;
 
   const body = await req.json();
   const customerId: string | undefined = body.customerId || undefined;
