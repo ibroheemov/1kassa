@@ -12,16 +12,14 @@ type OrderNotification = {
   branchName?: string | null;
 };
 
-// Sends a Telegram message when a new online order comes in. No-op unless a
-// bot token and chat id are available — either passed in (Sozlamalar →
-// Telegram bot, stored on Store) or via the TELEGRAM_BOT_TOKEN /
-// TELEGRAM_CHAT_ID env vars as a fallback.
+// Sends a Telegram message when a new online order comes in, through the store's own bot to the store's own chat
+// (Sozlamalar → Telegram bot). No-op when the store hasn't set both: there is deliberately no deployment-wide
+// fallback, which would send every store's orders to one chat.
 export async function notifyNewOrder(
   order: OrderNotification,
-  credentials?: { token?: string | null; chatId?: string | null }
+  credentials: { token: string | null; chatId: string | null }
 ) {
-  const token = credentials?.token || process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = credentials?.chatId || process.env.TELEGRAM_CHAT_ID;
+  const { token, chatId } = credentials;
   if (!token || !chatId) return;
 
   const lines = [
@@ -133,13 +131,14 @@ export function sendLocation(token: string, chatId: string | number, lat: number
   return api(token, "sendLocation", { chat_id: chatId, latitude: lat, longitude: lng });
 }
 
-export async function setTelegramWebhook(token: string, url: string) {
+/** Points the bot at `url`; Telegram then sends `secretToken` back on every update (X-Telegram-Bot-Api-Secret-Token). */
+export async function setTelegramWebhook(token: string, url: string, secretToken: string) {
   const res = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url }),
+    body: JSON.stringify({ url, secret_token: secretToken }),
   });
-  return res.json();
+  return res.json() as Promise<{ ok: boolean; description?: string }>;
 }
 
 /** Sends an HTML-formatted message and reports whether Telegram accepted it. */

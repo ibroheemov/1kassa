@@ -55,7 +55,6 @@ const BTN_LOCATION = "📍 Do'kon lokatsiyasi";
 const BTN_HELP = "👨‍🔧 Yordam";
 const BTN_SEND_LOCATION = "📍 Joylashuvni yuborish";
 const BTN_SKIP_ADDRESS = "O'tkazib yuborish";
-const SUPPORT_TELEGRAM_USERNAME = "zafarovich_14";
 
 // The bot's main menu is a persistent keyboard under the chat input; the
 // "Do'konni ochish" and "Aksiyadagi tovarlar" buttons open the Mini App storefront
@@ -608,9 +607,17 @@ export async function handleTelegramUpdate(storeId: string, update: TgUpdate) {
     return;
   }
   if (text === BTN_HELP) {
-    await sendMessage(token, chatId, "Yordam uchun xodimimizga yozing:", {
-      inlineKeyboard: [[{ text: "👨‍🔧 Xodim bilan bog'lanish", url: `https://t.me/${SUPPORT_TELEGRAM_USERNAME}` }]],
-    });
+    // The store's own contact from Sozlamalar (its Telegram username, else its phone).
+    const username = store.telegramUsername?.trim().replace(/^@/, "");
+    if (username) {
+      await sendMessage(token, chatId, "Yordam uchun xodimimizga yozing:", {
+        inlineKeyboard: [[{ text: "👨‍🔧 Xodim bilan bog'lanish", url: `https://t.me/${username}` }]],
+      });
+    } else if (store.phone) {
+      await sendMessage(token, chatId, `Yordam uchun qo'ng'iroq qiling: ${store.phone}`);
+    } else {
+      await sendMessage(token, chatId, "Yordam uchun do'konimizga murojaat qiling.");
+    }
     return;
   }
 

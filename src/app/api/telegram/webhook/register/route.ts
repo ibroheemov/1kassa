@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { setTelegramWebhook } from "@/lib/telegram";
+import { newWebhookSecret, webhookUrl } from "@/lib/telegramWebhook";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -20,14 +21,18 @@ export async function POST(req: NextRequest) {
   const proto = req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.replace(":", "");
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
   const origin = `${proto}://${host}`;
-  const webhookUrl = `${origin}/api/telegram/webhook`;
-  const result = await setTelegramWebhook(store.telegramBotToken, webhookUrl);
+
+  // The store's own address and a fresh secret. The secret is saved only once Telegram has accepted it, so a failed
+  // attempt leaves the working registration alone; updates that arrive in between are refused and Telegram retries.
+  const url = webhookUrl(origin, store.id);
+  const secret = newWebhookSecret();
+  const result = await setTelegramWebhook(store.telegramBotToken, url, secret);
 
   if (!result.ok) {
     return NextResponse.json({ error: result.description ?? "Telegram xatolik qaytardi" }, { status: 400 });
   }
 
-  await prisma.store.update({ where: { id: store.id }, data: { publicUrl: origin } });
+  await prisma.store.update({ where: { id: store.id }, data: { publicUrl: origin, telegramWebhookSecret: secret } });
 
-  return NextResponse.json({ ok: true, webhookUrl });
+  return NextResponse.json({ ok: true, webhookUrl: url });
 }

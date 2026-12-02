@@ -69,6 +69,9 @@ model Store {
   telegramBotUsername     String?
   telegramChannelUsername String?
   telegramBotToken        String?
+  // Sent by Telegram as X-Telegram-Bot-Api-Secret-Token on every update to /api/telegram/webhook/<storeId>; set when
+  // the webhook is registered. Null until the store's bot is registered at its per-store address.
+  telegramWebhookSecret   String?
   telegramChatId          String?
   publicUrl               String?
   fxChannelUsername       String?
