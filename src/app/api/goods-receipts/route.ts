@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { changeStock } from "@/lib/stock";
-import { getScope } from "@/lib/scope";
+import { branchWhere, getScope } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const { searchParams } = new URL(req.url);
   const supplierId = searchParams.get("supplierId") ?? undefined;
 
   const receipts = await prisma.goodsReceipt.findMany({
-    where: { storeId: session.storeId, ...(supplierId ? { supplierId } : {}) },
+    where: { storeId: session.storeId, ...branchWhere(scope), ...(supplierId ? { supplierId } : {}) },
     orderBy: { createdAt: "desc" },
     include: { supplier: true },
     take: 100,

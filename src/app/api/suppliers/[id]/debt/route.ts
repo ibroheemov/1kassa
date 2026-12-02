@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/suppliers/[id]/debt">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   const { id } = await ctx.params;
 
   const supplier = await prisma.supplier.findFirst({ where: { id, storeId: session.storeId } });
@@ -15,6 +16,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/suppliers/[i
   const unpaid = await prisma.goodsReceipt.findMany({
     where: {
       storeId: session.storeId,
+      ...branchWhere(scope),
       supplierId: id,
       paymentMethod: "CREDIT",
       ...(receiptIds?.length ? { id: { in: receiptIds } } : {}),

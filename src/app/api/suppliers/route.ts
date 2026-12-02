@@ -1,17 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
+import { withBranchStock } from "@/lib/stock";
 import { getUsdRate } from "@/lib/usdRate";
 import { parseSupplierInput } from "@/lib/supplierInput";
 
 export async function GET() {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
+  // Suppliers are shared by the store; purchases, payments and debts are the branch's own (all of them for "all").
   const suppliers = await prisma.supplier.findMany({
     where: { storeId: session.storeId },
     orderBy: { name: "asc" },
-    include: { receipts: true },
+    include: { receipts: { where: branchWhere(scope) } },
   });
 
   // Debt is shown in dollars: dollar purchases natively, so'm purchases converted
@@ -26,10 +30,13 @@ export async function GET() {
     ...new Set(suppliers.flatMap((s) => s.receipts.map((r) => r.productId).filter((id): id is string => !!id))),
   ];
   const products = productIds.length
-    ? await prisma.product.findMany({
-        where: { id: { in: productIds } },
-        select: { id: true, stock: true, costPrice: true },
-      })
+    ? await withBranchStock(
+        await prisma.product.findMany({
+          where: { id: { in: productIds } },
+          select: { id: true, stock: true, costPrice: true },
+        }),
+        scope.branchId
+      )
     : [];
   const productMap = new Map(products.map((p) => [p.id, p]));
 
