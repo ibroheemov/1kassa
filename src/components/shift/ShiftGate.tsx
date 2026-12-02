@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, Clock, Lock, Search, TriangleAlert } from "lucide-react";
 import { formatSom } from "@/lib/format";
 import type { CurrentShift } from "@/lib/shiftView";
@@ -10,18 +10,26 @@ import "./shift.css";
 
 type Mode = "open" | "close";
 
+type ShiftStatusValue = { current: CurrentShift; onClose: () => void };
+
+/** The shift state, for the status in Kassa's "Tezkor tugmalar" row (see ShiftStatus). */
+const ShiftStatusContext = createContext<ShiftStatusValue | null>(null);
+
 const time = (iso: string) =>
   new Date(iso).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /**
- * Wraps the Kassa screen with the cashier's shift: a bar to open and close it and, when the store requires a shift
- * and there is no usable one, a screen over the sales area (price checks stay possible). The server refuses sales
- * on its own (lib/shift.ts); this only explains why and offers the way out.
+ * Wraps the Kassa screen with the cashier's shift. Its status (and "Smenani yopish") sits at the right end of
+ * Kassa's "Tezkor tugmalar" row (ShiftStatus); when the store requires a shift and there is no usable one, a card
+ * over the dimmed sales area opens it (price checks stay possible). The server refuses sales on its own
+ * (lib/shift.ts); this only explains why and offers the way out.
  */
 export function ShiftGate({ initial, children }: { initial: CurrentShift; children: React.ReactNode }) {
   const [current, setCurrent] = useState(initial);
   const [dialog, setDialog] = useState<Mode | null>(null);
   const [priceMode, setPriceMode] = useState(false);
+  /** "Smena ochish" turns the card itself into the count form, instead of opening a second dialog. */
+  const [opening, setOpening] = useState(false);
 
   const refresh = useCallback(async () => {
     const res = await fetch("/api/shifts/current");
@@ -38,114 +46,115 @@ export function ShiftGate({ initial, children }: { initial: CurrentShift; childr
   const blocked = required && (!hasBranch || !shift || !shift.usable);
 
   return (
-    <div className="sh-wrap">
-      {hasBranch && (
-        <div className="sh-bar">
-          <span className={`sh-dot${shift ? " is-on" : ""}`} aria-hidden="true" />
-          <span className="sh-bar-text">
-            {shift ? (
-              <>
-                <b>Smena ochiq</b> · {shift.openedByName} · {time(shift.openedAt)} dan
-              </>
-            ) : (
-              <b>Smena ochilmagan</b>
-            )}
-          </span>
-          {shift?.canClose && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDialog("close")}>
-              Smenani yopish
-            </button>
-          )}
-          {!shift && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDialog("open")}>
-              Smena ochish
-            </button>
-          )}
-        </div>
-      )}
-
-      <div className="sh-body">
-        <div className="sh-content" inert={blocked}>
-          {children}
-        </div>
-        {blocked && (
-          <div className="sh-block">
-            {priceMode ? (
-              <PriceCheck onBack={() => setPriceMode(false)} />
-            ) : (
-              <div className="sh-card">
-                <span className="sh-ic">
-                  <Lock className="ic" size={28} />
-                </span>
-                <h2 className="t-h2">
-                  {!hasBranch
-                    ? "Filialni tanlang"
-                    : shift
-                      ? `Smena ${shift.openedByName} nomida ochiq`
-                      : "Smena ochilmagan"}
-                </h2>
-                <p>
-                  {!hasBranch
-                    ? "Sotuv uchun yon paneldan bitta filialni tanlang."
-                    : shift
-                      ? "Sotishdan oldin u o‘z smenasini yopishi kerak. Shundan so‘ng o‘zingiz smena ochasiz."
-                      : "Sotishni boshlash uchun kassadagi naqd pulni sanab, smena oching."}
-                </p>
-                <div className="sh-acts">
-                  {hasBranch && !shift && (
-                    <button type="button" className="btn btn-primary btn-lg" onClick={() => setDialog("open")}>
-                      Smena ochish
-                    </button>
-                  )}
-                  <button type="button" className="btn btn-outline btn-lg" onClick={() => setPriceMode(true)}>
-                    Faqat narx ko‘rish
-                  </button>
-                </div>
-              </div>
-            )}
+    <ShiftStatusContext.Provider value={{ current, onClose: () => setDialog("close") }}>
+      <div className="sh-wrap">
+        <div className="sh-body">
+          <div className="sh-content" inert={blocked}>
+            {children}
           </div>
+          {blocked && (
+            <div className="sh-block">
+              {priceMode ? (
+                <PriceCheck onBack={() => setPriceMode(false)} />
+              ) : opening && hasBranch && !shift ? (
+                <OpenShiftCard
+                  onCancel={() => setOpening(false)}
+                  onDone={() => {
+                    setOpening(false);
+                    refresh();
+                  }}
+                />
+              ) : (
+                <div className="sh-card">
+                  <span className="sh-ic">
+                    <Lock className="ic" size={28} />
+                  </span>
+                  <h2 className="t-h2">
+                    {!hasBranch
+                      ? "Filialni tanlang"
+                      : shift
+                        ? `Smena ${shift.openedByName} nomida ochiq`
+                        : "Smena ochilmagan"}
+                  </h2>
+                  <p>
+                    {!hasBranch
+                      ? "Sotuv uchun yon paneldan bitta filialni tanlang."
+                      : shift
+                        ? "Sotishdan oldin u o‘z smenasini yopishi kerak. Shundan so‘ng o‘zingiz smena ochasiz."
+                        : "Sotishni boshlash uchun kassadagi naqd pulni sanab, smena oching."}
+                  </p>
+                  <div className="sh-acts">
+                    {hasBranch && !shift && (
+                      <button type="button" className="btn btn-primary btn-lg" onClick={() => setOpening(true)}>
+                        Smena ochish
+                      </button>
+                    )}
+                    <button type="button" className="btn btn-outline btn-lg" onClick={() => setPriceMode(true)}>
+                      Faqat narx ko‘rish
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {dialog && (
+          <CountDialog
+            mode={dialog}
+            shiftId={shift?.id}
+            onSaved={refresh}
+            onClose={() => {
+              setDialog(null);
+              refresh();
+            }}
+          />
         )}
       </div>
-
-      {dialog && (
-        <CountDialog
-          mode={dialog}
-          shiftId={shift?.id}
-          onSaved={refresh}
-          onClose={() => {
-            setDialog(null);
-            refresh();
-          }}
-        />
-      )}
-    </div>
+    </ShiftStatusContext.Provider>
   );
 }
 
-/** Blind count: the cashier enters what is in the drawer without being shown the expected figure. */
-function CountDialog({
-  mode,
-  shiftId,
-  onSaved,
-  onClose,
-}: {
-  mode: Mode;
-  shiftId?: string;
-  /** The shift changed on the server: update the bar behind the result straight away. */
-  onSaved: () => void;
-  onClose: () => void;
-}) {
+/** Shift status for the end of Kassa's "Tezkor tugmalar" row; renders nothing outside ShiftGate or without a branch. */
+export function ShiftStatus() {
+  const value = useContext(ShiftStatusContext);
+  if (!value || !value.current.hasBranch) return null;
+  const { shift } = value.current;
+  return (
+    <span className="sh-status" role="status">
+      <span className={`sh-dot${shift ? " is-on" : ""}`} aria-hidden="true" />
+      <span className="sh-status-text">
+        {shift ? (
+          <>
+            <b>Smena ochiq</b> · {shift.openedByName} · {time(shift.openedAt)} dan
+          </>
+        ) : (
+          <b>Smena ochilmagan</b>
+        )}
+      </span>
+      {shift?.canClose && (
+        <button type="button" className="sh-status-close" onClick={value.onClose}>
+          Smenani yopish
+        </button>
+      )}
+    </span>
+  );
+}
+
+/** Blind count shared by the inline opening card and the closing dialog: the expected figure is never shown. */
+function useCount(mode: Mode, shiftId?: string) {
   const [counted, setCounted] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [difference, setDifference] = useState<number | null>(null);
-  const title = mode === "open" ? "Smena ochish" : "Smenani yopish";
-  const done = difference !== null;
 
-  async function save() {
-    if (done) return onClose();
-    if (counted === "") return setError("Sanalgan naqd pulni kiriting");
+  /** Resolves true once the server has accepted the count. */
+  async function submit() {
+    if (counted === "") {
+      setError("Sanalgan naqd pulni kiriting");
+      return false;
+    }
     setSaving(true);
     setError("");
     const res = await fetch(mode === "open" ? "/api/shifts" : `/api/shifts/${shiftId}/close`, {
@@ -155,76 +164,163 @@ function CountDialog({
     });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
-    if (!res.ok) return setError(data.error ?? "Xatolik yuz berdi");
+    if (!res.ok) {
+      setError(data.error ?? "Xatolik yuz berdi");
+      return false;
+    }
     setDifference(data.difference);
-    onSaved();
+    return true;
+  }
+
+  return { mode, counted, setCounted, note, setNote, saving, error, setError, difference, done: difference !== null, submit };
+}
+
+type Count = ReturnType<typeof useCount>;
+
+function CountFields({ count }: { count: Count }) {
+  return (
+    <>
+      <RfField label="Sanalgan naqd pul" required error={count.error || undefined}>
+        <span className={`control control-lg${count.error ? " is-error" : ""}`}>
+          <GroupedInput
+            value={count.counted}
+            onChange={(value) => {
+              count.setCounted(value);
+              count.setError("");
+            }}
+            autoFocus
+          />
+          <span className="addon">so‘m</span>
+        </span>
+      </RfField>
+      {count.mode === "close" && (
+        <RfField label="Izoh" optional>
+          <span className="control">
+            <input value={count.note} onChange={(event) => count.setNote(event.target.value)} />
+          </span>
+        </RfField>
+      )}
+    </>
+  );
+}
+
+function CountResult({ count }: { count: Count }) {
+  const { difference } = count;
+  return (
+    <div className={`sh-result${difference ? " is-diff" : ""}`} role="status">
+      {difference ? <TriangleAlert className="ic" size={22} /> : <CheckCircle2 className="ic" size={22} />}
+      <div>
+        <b>{count.mode === "open" ? "Smena ochildi" : "Smena yopildi"}</b>
+        <span>
+          {difference
+            ? `${difference < 0 ? "Kamomad" : "Ortiqcha"}: ${formatSom(Math.abs(difference))}. Administrator ko‘rib chiqadi.`
+            : "Sanalgan pul to‘g‘ri chiqdi."}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The "Smena ochilmagan" card, turned into the opening count. Sales unlock once the result is dismissed. */
+function OpenShiftCard({ onCancel, onDone }: { onCancel: () => void; onDone: () => void }) {
+  const count = useCount("open");
+
+  return (
+    <form
+      className="sh-card sh-count"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (count.done) return onDone();
+        await count.submit();
+      }}
+      onKeyDown={(event) => event.key === "Escape" && !count.saving && !count.done && onCancel()}
+    >
+      <span className="sh-ic">
+        <Clock className="ic" size={28} />
+      </span>
+      <h2 className="t-h2">Smena ochish</h2>
+      {count.done ? (
+        <CountResult count={count} />
+      ) : (
+        <>
+          <p>Kassadagi naqd pulni sanab, summasini kiriting. Pul kassada qoladi.</p>
+          <div className="sh-count-fields">
+            <CountFields count={count} />
+          </div>
+        </>
+      )}
+      <div className="sh-acts">
+        {count.done ? (
+          // Takes over the focus the count field had, so Enter dismisses the result.
+          <button key="done" type="submit" className="btn btn-primary btn-lg" autoFocus>
+            Sotishni boshlash
+          </button>
+        ) : (
+          <>
+            <button type="button" className="btn btn-outline btn-lg" onClick={onCancel} disabled={count.saving}>
+              Orqaga
+            </button>
+            <button type="submit" className={`btn btn-primary btn-lg${count.saving ? " is-loading" : ""}`} disabled={count.saving}>
+              Smena ochish
+            </button>
+          </>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** Closing count, from "Smenani yopish" in the status (no card is on screen while a shift is open). */
+function CountDialog({
+  mode,
+  shiftId,
+  onSaved,
+  onClose,
+}: {
+  mode: Mode;
+  shiftId?: string;
+  /** The shift changed on the server: update the status behind the result straight away. */
+  onSaved: () => void;
+  onClose: () => void;
+}) {
+  const count = useCount(mode, shiftId);
+  const title = mode === "open" ? "Smena ochish" : "Smenani yopish";
+
+  async function save() {
+    if (count.done) return onClose();
+    if (await count.submit()) onSaved();
   }
 
   return (
     <RfModal
       open
       onClose={onClose}
-      busy={saving}
+      busy={count.saving}
       onSubmit={save}
       title={title}
-      description={done ? undefined : "Kassadagi naqd pulni sanab, summasini kiriting. Pul kassada qoladi."}
+      description={count.done ? undefined : "Kassadagi naqd pulni sanab, summasini kiriting. Pul kassada qoladi."}
       icon={<Clock className="ic" size={20} />}
       width={480}
       className="rfm-xl"
       footer={
-        done ? (
+        count.done ? (
           // Takes over the focus the count field had, so Enter dismisses the result.
           <button key="done" type="submit" className="btn btn-primary" autoFocus>
             Tushunarli
           </button>
         ) : (
           <>
-            <button type="button" className="btn btn-outline" onClick={onClose} disabled={saving}>
+            <button type="button" className="btn btn-outline" onClick={onClose} disabled={count.saving}>
               Bekor qilish
             </button>
-            <button type="submit" className={`btn btn-primary${saving ? " is-loading" : ""}`} disabled={saving}>
+            <button type="submit" className={`btn btn-primary${count.saving ? " is-loading" : ""}`} disabled={count.saving}>
               {title}
             </button>
           </>
         )
       }
     >
-      {done ? (
-        <div className={`sh-result${difference ? " is-diff" : ""}`} role="status">
-          {difference ? <TriangleAlert className="ic" size={22} /> : <CheckCircle2 className="ic" size={22} />}
-          <div>
-            <b>{mode === "open" ? "Smena ochildi" : "Smena yopildi"}</b>
-            <span>
-              {difference
-                ? `${difference < 0 ? "Kamomad" : "Ortiqcha"}: ${formatSom(Math.abs(difference))}. Administrator ko‘rib chiqadi.`
-                : "Sanalgan pul to‘g‘ri chiqdi."}
-            </span>
-          </div>
-        </div>
-      ) : (
-        <>
-          <RfField label="Sanalgan naqd pul" required error={error || undefined}>
-            <span className={`control${error ? " is-error" : ""}`}>
-              <GroupedInput
-                value={counted}
-                onChange={(value) => {
-                  setCounted(value);
-                  setError("");
-                }}
-                autoFocus
-              />
-              <span className="addon">so‘m</span>
-            </span>
-          </RfField>
-          {mode === "close" && (
-            <RfField label="Izoh" optional>
-              <span className="control">
-                <input value={note} onChange={(event) => setNote(event.target.value)} />
-              </span>
-            </RfField>
-          )}
-        </>
-      )}
+      {count.done ? <CountResult count={count} /> : <CountFields count={count} />}
     </RfModal>
   );
 }
