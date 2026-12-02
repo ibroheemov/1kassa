@@ -15,7 +15,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/employees/
 
   const body = await req.json();
   const newLogin = body.login ? String(body.login).trim() : null;
-  if (newLogin && newLogin !== employee.login && (await isLoginTaken(newLogin, id))) {
+  if (newLogin && newLogin !== employee.login && (await isLoginTaken(session.storeId, newLogin, id))) {
     return NextResponse.json({ error: "Bu login band" }, { status: 400 });
   }
   if (

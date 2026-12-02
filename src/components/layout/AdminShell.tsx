@@ -53,8 +53,9 @@ export function AdminShell({
   }
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    const res = await fetch("/api/auth/logout", { method: "POST" });
+    const data = (await res.json().catch(() => ({}))) as { redirect?: string };
+    router.push(data.redirect ?? "/login");
     router.refresh();
   }
 
