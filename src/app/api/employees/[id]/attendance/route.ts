@@ -1,20 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { startOfDay } from "@/lib/stats";
 import { distanceMeters } from "@/lib/geo";
 import { checkInPlace } from "@/lib/branchLocation";
 import { euclideanDistance, FACE_MATCH_THRESHOLD } from "@/lib/faceMatch";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/employees/[id]/attendance">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
+  // An employee marks only their own attendance; admins and cashiers reach the employees of their branch.
+  const inScope = session.role === "EMPLOYEE" ? {} : branchWhere(scope);
   const { id } = await ctx.params;
   if (session.role === "EMPLOYEE" && session.employeeId !== id) {
     return NextResponse.json({ error: "Ruxsat yo'q" }, { status: 403 });
   }
   const employee = await prisma.employee.findFirst({
-    where: { id, storeId: session.storeId },
+    where: { id, storeId: session.storeId, ...inScope },
     include: { branch: { select: { lat: true, lng: true, radius: true } } },
   });
   if (!employee) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
@@ -77,13 +80,16 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/employees/[
 }
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/employees/[id]/attendance">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
+  // An employee marks only their own attendance; admins and cashiers reach the employees of their branch.
+  const inScope = session.role === "EMPLOYEE" ? {} : branchWhere(scope);
   const { id } = await ctx.params;
   if (session.role === "EMPLOYEE" && session.employeeId !== id) {
     return NextResponse.json({ error: "Ruxsat yo'q" }, { status: 403 });
   }
-  const employee = await prisma.employee.findFirst({ where: { id, storeId: session.storeId } });
+  const employee = await prisma.employee.findFirst({ where: { id, storeId: session.storeId, ...inScope } });
   if (!employee) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
 
   // Optional { date: "YYYY-MM-DD", time: "HH:MM" } lets the admin fix a day

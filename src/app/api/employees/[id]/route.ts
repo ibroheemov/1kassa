@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { isLoginTaken } from "@/lib/loginUnique";
 import { ALL_WEEKDAYS, normalizeWorkDays } from "@/lib/workDays";
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/employees/[id]">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   const { id } = await ctx.params;
-  const employee = await prisma.employee.findFirst({ where: { id, storeId: session.storeId } });
+  const employee = await prisma.employee.findFirst({ where: { id, storeId: session.storeId, ...branchWhere(scope) } });
   if (!employee) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
 
   const body = await req.json();
@@ -82,10 +83,11 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/employees/
 }
 
 export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/employees/[id]">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   const { id } = await ctx.params;
-  const employee = await prisma.employee.findFirst({ where: { id, storeId: session.storeId } });
+  const employee = await prisma.employee.findFirst({ where: { id, storeId: session.storeId, ...branchWhere(scope) } });
   if (!employee) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
 
   await prisma.employee.delete({ where: { id } });

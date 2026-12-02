@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { startOfDay } from "@/lib/stats";
 
 export async function GET() {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const today = startOfDay(new Date());
   const [total, todayAttendance] = await Promise.all([
-    prisma.employee.count({ where: { storeId: session.storeId } }),
+    prisma.employee.count({ where: { storeId: session.storeId, ...branchWhere(scope) } }),
     prisma.attendance.findMany({
-      where: { employee: { storeId: session.storeId }, date: today, status: "PRESENT" },
+      where: { employee: { storeId: session.storeId, ...branchWhere(scope) }, date: today, status: "PRESENT" },
     }),
   ]);
 

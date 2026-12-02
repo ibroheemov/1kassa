@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { startOfDay } from "@/lib/stats";
 import { parseAttendanceEdit } from "@/lib/attendanceEdit";
 
 // Admin-only: correct or remove an attendance record.
 async function load(ctx: RouteContext<"/api/attendance/[id]">) {
-  const session = await getSession();
-  if (!session) return { res: NextResponse.json({ error: "Unauthenticated" }, { status: 401 }) };
+  const scope = await getScope();
+  if (!scope) return { res: NextResponse.json({ error: "Unauthenticated" }, { status: 401 }) };
+  const { session } = scope;
   if (session.role === "EMPLOYEE") return { res: NextResponse.json({ error: "Ruxsat yo'q" }, { status: 403 }) };
   const { id } = await ctx.params;
-  const record = await prisma.attendance.findFirst({ where: { id, employee: { storeId: session.storeId } } });
+  const record = await prisma.attendance.findFirst({ where: { id, employee: { storeId: session.storeId, ...branchWhere(scope) } } });
   if (!record) return { res: NextResponse.json({ error: "Topilmadi" }, { status: 404 }) };
   return { record };
 }

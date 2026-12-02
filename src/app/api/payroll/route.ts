@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { moliyaPeriodStart, startOfDay } from "@/lib/stats";
 import { autoCloseOpenShifts } from "@/lib/attendance";
 import { isoWeekday } from "@/lib/workDays";
@@ -36,8 +36,9 @@ function shiftFraction(
 }
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   await autoCloseOpenShifts(session.storeId);
 
@@ -48,7 +49,7 @@ export async function GET(req: NextRequest) {
   const today = startOfDay(new Date());
 
   const employees = await prisma.employee.findMany({
-    where: { storeId: session.storeId, ...(employeeId ? { id: employeeId } : {}) },
+    where: { storeId: session.storeId, ...branchWhere(scope), ...(employeeId ? { id: employeeId } : {}) },
     orderBy: { name: "asc" },
     include: {
       attendance: {

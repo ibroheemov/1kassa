@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { isLoginTaken } from "@/lib/loginUnique";
 import { ensureMainBranch } from "@/lib/branches";
 import { normalizeWorkDays } from "@/lib/workDays";
 
 export async function GET() {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const employees = await prisma.employee.findMany({
-    where: { storeId: session.storeId, active: true },
+    // The branch's own employees (all of them in the admin's "all branches" view).
+    where: { storeId: session.storeId, active: true, ...branchWhere(scope) },
     select: { id: true, name: true },
     orderBy: { name: "asc" },
   });
@@ -20,8 +22,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const body = await req.json();
   if (!body.name) return NextResponse.json({ error: "Ismni kiriting" }, { status: 400 });
@@ -31,8 +34,9 @@ export async function POST(req: NextRequest) {
   const login = String(body.login).trim();
   if (await isLoginTaken(login)) return NextResponse.json({ error: "Bu login band" }, { status: 400 });
   const passwordHash = await bcrypt.hash(String(body.password), 10);
-  // No branch given (for example from the Old design form): the employee joins the main branch.
-  const branchId = body.branchId ? String(body.branchId) : (await ensureMainBranch(session.storeId)).id;
+  // No branch given (for example from the Old design form): the employee joins the branch being worked in,
+  // or the main branch in the "all branches" view.
+  const branchId = body.branchId ? String(body.branchId) : (scope.branchId ?? (await ensureMainBranch(session.storeId)).id);
   if (body.branchId && !(await prisma.branch.findFirst({ where: { id: branchId, storeId: session.storeId }, select: { id: true } }))) {
     return NextResponse.json({ error: "Filial topilmadi" }, { status: 400 });
   }
