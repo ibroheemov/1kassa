@@ -124,7 +124,8 @@ export async function POST(req: NextRequest) {
     if (branchId) await changeStock(tx, { productId: created.id, branchId, delta: intakeQty });
     created.stock = intakeQty;
 
-    if (supplier && intakeQty > 0) {
+    // intakeQty > 0 always comes with a branch (checked above).
+    if (supplier && intakeQty > 0 && branchId) {
       const totalCost = costPrice * intakeQty;
       await tx.goodsReceipt.create({
         data: {
