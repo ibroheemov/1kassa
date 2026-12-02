@@ -29,6 +29,21 @@ export default async function NewDesignOmborPage() {
   ]);
   const usdRateInfo = await getUsdRate(session.storeId);
 
+  // Admins working in one branch can move its stock to the store's other branches.
+  const branches =
+    session.role === "ADMIN" && scope.branchId
+      ? await prisma.branch.findMany({
+          where: { storeId: session.storeId },
+          select: { id: true, name: true },
+          orderBy: [{ isMain: "desc" }, { name: "asc" }],
+        })
+      : [];
+  const fromBranch = branches.find((branch) => branch.id === scope.branchId);
+  const transfer =
+    fromBranch && branches.length > 1
+      ? { fromBranch, branches: branches.filter((branch) => branch.id !== fromBranch.id) }
+      : undefined;
+
   return (
     <OmborView
       initialProducts={products}
@@ -37,6 +52,7 @@ export default async function NewDesignOmborPage() {
       totalSaleValue={summary.totalSaleValue}
       usdRateInfo={usdRateInfo}
       usdRate={usdRateInfo?.rate ?? store?.usdRate}
+      transfer={transfer}
     />
   );
 }

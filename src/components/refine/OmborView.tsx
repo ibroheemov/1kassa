@@ -3,12 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Category, Product } from "@prisma/client";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
+  ArrowLeftRight,
   Barcode,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileSpreadsheet,
+  History,
   Flame,
   LayoutGrid,
   Loader2,
@@ -41,6 +44,7 @@ import { OmborProductFormModal } from "./ombor/OmborProductFormModal";
 import { OmborBarcodeModal } from "./ombor/OmborBarcodeModal";
 import { OmborFilterModal } from "./ombor/OmborFilterModal";
 import { OmborGoodsReceiptModal } from "./ombor/OmborGoodsReceiptModal";
+import { OmborTransferModal, type TransferBranch } from "./ombor/OmborTransferModal";
 import { OmborImportModal } from "./ombor/OmborImportModal";
 import { OmborDiscountModal } from "./ombor/OmborDiscountModal";
 import { LegacyScope } from "./LegacyScope";
@@ -122,6 +126,7 @@ export function OmborView({
   totalSaleValue,
   usdRateInfo,
   usdRate,
+  transfer,
 }: {
   initialProducts: ProductWithCategory[];
   categories: Category[];
@@ -129,6 +134,8 @@ export function OmborView({
   totalSaleValue: number;
   usdRateInfo?: UsdRateInfo | null;
   usdRate?: number | null;
+  /** Set for an admin working in one branch of a store with several branches: moving stock to the others. */
+  transfer?: { fromBranch: TransferBranch; branches: TransferBranch[] };
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -147,6 +154,8 @@ export function OmborView({
   const [onlyDiscount, setOnlyDiscount] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [restockTarget, setRestockTarget] = useState<Product | null>(null);
+  /** Product id to transfer, "" for an empty transfer, null when closed. */
+  const [transferTarget, setTransferTarget] = useState<string | null>(null);
   const [suppliers, setSuppliers] = useState<SupplierOption[]>([]);
 
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -393,6 +402,27 @@ export function OmborView({
                   <Barcode className="ic" size={16} />
                   Barcode chop etish
                 </button>
+                {transfer && (
+                  <>
+                    <div className="menu-sep" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="menu-item"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        setTransferTarget("");
+                      }}
+                    >
+                      <ArrowLeftRight className="ic" size={16} />
+                      Filialga o‘tkazish
+                    </button>
+                    <Link role="menuitem" className="menu-item" href="/admin/yangi-dizayn/ombor/otkazmalar">
+                      <History className="ic" size={16} />
+                      O‘tkazmalar tarixi
+                    </Link>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -574,6 +604,20 @@ export function OmborView({
                         <Truck className="ic" size={16} />
                         Tovar kirimi
                       </button>
+                      {transfer && p.stock > 0 && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="menu-item"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setTransferTarget(p.id);
+                          }}
+                        >
+                          <ArrowLeftRight className="ic" size={16} />
+                          Filialga o‘tkazish
+                        </button>
+                      )}
                       <button
                         type="button"
                         role="menuitem"
@@ -897,6 +941,17 @@ export function OmborView({
         storeUsdRate={usdRate}
         initialProductId={restockTarget?.id}
       />
+      {transfer && (
+        <OmborTransferModal
+          open={transferTarget !== null}
+          onClose={() => setTransferTarget(null)}
+          onSaved={() => router.refresh()}
+          products={initialProducts}
+          fromBranch={transfer.fromBranch}
+          branches={transfer.branches}
+          initialProductId={transferTarget || undefined}
+        />
+      )}
       <OmborFilterModal
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
