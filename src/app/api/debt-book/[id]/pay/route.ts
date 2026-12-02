@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { DEBT_BOOK_LEDGER_CATEGORY, isValidYmd, paymentDateFromYmd } from "@/lib/debtBook";
 
 // Qarz daftari: record a payment against a debt entry. The payment also lands in Moliya's cash ledger
 // as an incoming entry (category "Qarz daftari"), in the same transaction.
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/debt-book/[id]/pay">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   if (session.role === "EMPLOYEE") return NextResponse.json({ error: "Ruxsat yo'q" }, { status: 403 });
   const { id } = await ctx.params;
 
-  const entry = await prisma.debtEntry.findFirst({ where: { id, storeId: session.storeId } });
+  const entry = await prisma.debtEntry.findFirst({ where: { id, storeId: session.storeId, ...branchWhere(scope) } });
   if (!entry) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
   if (entry.canceledAt) return NextResponse.json({ error: "Bekor qilingan yozuvga to'lov qo'shib bo'lmaydi" }, { status: 400 });
 
@@ -35,6 +36,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/debt-book/[
     prisma.ledgerEntry.create({
       data: {
         storeId: session.storeId,
+        // The repayment goes into the cash book of the entry's branch.
+        branchId: entry.branchId,
         direction: "IN",
         amount,
         method: "CASH",
