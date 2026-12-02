@@ -1,20 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getScope } from "@/lib/scope";
 import { itemsToJson, parseDraftFields } from "@/lib/saleDrafts";
 
 const MAX_NOTE = 500;
+
+/** A draft of the branch being worked in (any branch of the store in the admin's "all branches" view). */
+function draftScope(scope: { storeId: string; branchId: string | null }) {
+  return { storeId: scope.storeId, ...(scope.branchId ? { branchId: scope.branchId } : {}) };
+}
 
 // Updates a draft in three ways:
 //  - { items, ... }                       autosave of the active cart
 //  - { postpone: { expiresAt, note } }    "Kechiktirish" (optionally together with the cart snapshot)
 //  - { resume: true }                     a draft/postponed sale becomes the active cart again
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/sale-drafts/[id]">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   const { id } = await ctx.params;
 
-  const existing = await prisma.saleDraft.findFirst({ where: { id, storeId: session.storeId } });
+  const existing = await prisma.saleDraft.findFirst({ where: { id, ...draftScope(scope) } });
   if (!existing) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
@@ -51,10 +56,10 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/sale-draft
 }
 
 export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/sale-drafts/[id]">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   const { id } = await ctx.params;
   // deleteMany: a draft already removed (e.g. autosave of an emptied cart racing a manual delete) is not an error.
-  await prisma.saleDraft.deleteMany({ where: { id, storeId: session.storeId } });
+  await prisma.saleDraft.deleteMany({ where: { id, ...draftScope(scope) } });
   return NextResponse.json({ ok: true });
 }

@@ -5,12 +5,14 @@ import { getSession } from "@/lib/auth";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { installmentMarkupsForStorage } from "@/lib/installment";
-import { changeStock } from "@/lib/stock";
+import { changeStock, withBranchStock } from "@/lib/stock";
+import { getScope } from "@/lib/scope";
 import { getMainBranchId } from "@/lib/branches";
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q")?.trim() ?? "";
@@ -32,14 +34,18 @@ export async function GET(req: NextRequest) {
   };
 
   await syncUsdPrices(session.storeId);
+  // The catalog is shared; `stock` is the count in the branch being worked in (the total for "all branches").
   let products = await withImageUrls(
-    await prisma.product.findMany({
-      where,
-      orderBy: { name: "asc" },
-      take: status === "all" ? take : undefined,
-      include: { category: true },
-      omit: productImageOmit,
-    })
+    await withBranchStock(
+      await prisma.product.findMany({
+        where,
+        orderBy: { name: "asc" },
+        take: status === "all" ? take : undefined,
+        include: { category: true },
+        omit: productImageOmit,
+      }),
+      scope.branchId
+    )
   );
 
   if (status === "low") products = products.filter((p) => p.stock > 0 && p.stock <= p.lowStockAt).slice(0, take);

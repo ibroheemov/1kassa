@@ -1,32 +1,42 @@
 import { productImageOmit, withImageUrls } from "@/lib/productImageUrls";
-import { getSession } from "@/lib/auth";
+import { getScope } from "@/lib/scope";
+import { inStockWhere, withBranchStock } from "@/lib/stock";
 import { prisma } from "@/lib/prisma";
 import { resolveFeatures } from "@/lib/features";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { PosView } from "@/components/pos/PosView";
 
 export default async function NewDesignKassaPage() {
-  const session = await getSession();
-  if (!session) return null;
+  const scope = await getScope();
+  if (!scope) return null;
+  const { session } = scope;
 
   await syncUsdPrices(session.storeId);
 
   const isEmployee = session.role === "EMPLOYEE";
   const [products, categories, customers, store, employees, currentUser] = await Promise.all([
+    // Products in stock in this branch, with this branch's counts.
     prisma.product.findMany({
-      where: { storeId: session.storeId, stock: { gt: 0 } },
+      where: { storeId: session.storeId, ...inStockWhere(scope.branchId) },
       orderBy: { name: "asc" },
       take: 24,
       include: { category: true },
       omit: productImageOmit,
-    }).then(withImageUrls),
+    })
+      .then((rows) => withBranchStock(rows, scope.branchId))
+      .then(withImageUrls),
     prisma.category.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
     prisma.customer.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
     prisma.store.findUnique({ where: { id: session.storeId } }),
     isEmployee
       ? Promise.resolve([] as { id: string; name: string }[])
       : prisma.employee.findMany({
-          where: { storeId: session.storeId, active: true },
+          // Sellers of this branch (and anyone not placed in a branch yet).
+          where: {
+            storeId: session.storeId,
+            active: true,
+            ...(scope.branchId ? { OR: [{ branchId: scope.branchId }, { branchId: null }] } : {}),
+          },
           orderBy: { name: "asc" },
           select: { id: true, name: true },
         }),

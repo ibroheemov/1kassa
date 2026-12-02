@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { prisma } from "./prisma";
 
 // Stock lives per branch in BranchStock. Product.stock is kept as the store-wide total (the sum over branches),
 // so every change goes through these helpers, which update both in the same transaction.
@@ -38,4 +39,23 @@ export async function branchStockQty(db: Pick<Prisma.TransactionClient, "branchS
     select: { qty: true },
   });
   return row?.qty ?? 0;
+}
+
+/**
+ * Swaps each product's `stock` (the store-wide total) for one branch's count. With no branch (an admin's
+ * "all branches" view) the totals are kept.
+ */
+export async function withBranchStock<T extends { id: string; stock: number }>(products: T[], branchId: string | null): Promise<T[]> {
+  if (!branchId || products.length === 0) return products;
+  const rows = await prisma.branchStock.findMany({
+    where: { branchId, productId: { in: products.map((p) => p.id) } },
+    select: { productId: true, qty: true },
+  });
+  const qty = new Map(rows.map((row) => [row.productId, row.qty]));
+  return products.map((p) => ({ ...p, stock: qty.get(p.id) ?? 0 }));
+}
+
+/** Product filter: in stock in the branch, or anywhere in the store when no branch is picked. */
+export function inStockWhere(branchId: string | null): Prisma.ProductWhereInput {
+  return branchId ? { branchStock: { some: { branchId, qty: { gt: 0 } } } } : { stock: { gt: 0 } };
 }
