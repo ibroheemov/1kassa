@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { SUPPLIER_PAYMENT_CATEGORY, SALE_CANCEL_CATEGORY } from "@/lib/stats";
 
 function periodStart(period: string) {
@@ -19,15 +19,16 @@ function periodStart(period: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const { searchParams } = new URL(req.url);
   const period = searchParams.get("period") ?? "month";
   const start = periodStart(period);
 
   const entries = await prisma.ledgerEntry.findMany({
-    where: { storeId: session.storeId, ...(start ? { createdAt: { gte: start } } : {}) },
+    where: { storeId: session.storeId, ...branchWhere(scope), ...(start ? { createdAt: { gte: start } } : {}) },
     orderBy: { createdAt: "desc" },
     include: { sale: { include: { customer: true } } },
     take: 200,
@@ -44,23 +45,23 @@ export async function GET(req: NextRequest) {
   // to the selected period, so they're computed separately from `entries`.
   const [cashInAllAgg, cashOutAllAgg, cardInAllAgg, cardOutAllAgg, handedOverAllAgg] = await Promise.all([
     prisma.ledgerEntry.aggregate({
-      where: { storeId: session.storeId, method: "CASH", direction: "IN" },
+      where: { storeId: session.storeId, ...branchWhere(scope), method: "CASH", direction: "IN" },
       _sum: { amount: true },
     }),
     prisma.ledgerEntry.aggregate({
-      where: { storeId: session.storeId, method: "CASH", direction: "OUT" },
+      where: { storeId: session.storeId, ...branchWhere(scope), method: "CASH", direction: "OUT" },
       _sum: { amount: true },
     }),
     prisma.ledgerEntry.aggregate({
-      where: { storeId: session.storeId, method: "CARD", direction: "IN" },
+      where: { storeId: session.storeId, ...branchWhere(scope), method: "CARD", direction: "IN" },
       _sum: { amount: true },
     }),
     prisma.ledgerEntry.aggregate({
-      where: { storeId: session.storeId, method: "CARD", direction: "OUT" },
+      where: { storeId: session.storeId, ...branchWhere(scope), method: "CARD", direction: "OUT" },
       _sum: { amount: true },
     }),
     prisma.cashHandover.aggregate({
-      where: { storeId: session.storeId, status: "APPROVED" },
+      where: { storeId: session.storeId, ...branchWhere(scope), status: "APPROVED" },
       _sum: { cashAmount: true },
     }),
   ]);
@@ -68,6 +69,7 @@ export async function GET(req: NextRequest) {
   const cardBalance = (cardInAllAgg._sum.amount ?? 0) - (cardOutAllAgg._sum.amount ?? 0);
 
   const creditOutstanding = await prisma.creditLedger.aggregate({
+    // Customers and their nasiya are shared by the store, so this stays store-wide.
     where: { storeId: session.storeId },
     _sum: { totalAmount: true, paidAmount: true },
   });
@@ -75,7 +77,7 @@ export async function GET(req: NextRequest) {
   const creditPaid = creditOutstanding._sum.paidAmount ?? 0;
 
   const pendingSettlementsAgg = await prisma.thirdPartySettlement.aggregate({
-    where: { storeId: session.storeId, received: false },
+    where: { storeId: session.storeId, ...branchWhere(scope), received: false },
     _sum: { amount: true },
   });
   const pendingSettlements = pendingSettlementsAgg._sum.amount ?? 0;
@@ -85,7 +87,7 @@ export async function GET(req: NextRequest) {
   // sale-cancellation reversals, matching the Chiqim tab's definition.
   const expensesAgg = await prisma.ledgerEntry.aggregate({
     where: {
-      storeId: session.storeId,
+      storeId: session.storeId, ...branchWhere(scope),
       direction: "OUT",
       OR: [
         { category: null },
@@ -98,7 +100,7 @@ export async function GET(req: NextRequest) {
 
   const profitAgg = await prisma.sale.aggregate({
     where: {
-      storeId: session.storeId,
+      storeId: session.storeId, ...branchWhere(scope),
       canceled: false,
       ...(start ? { createdAt: { gte: start } } : {}),
     },
@@ -124,8 +126,12 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
+
+  // A manual income or expense belongs to the branch's cash book.
+  if (!scope.branchId) return NextResponse.json({ error: "Avval filialni tanlang" }, { status: 400 });
 
   const body = await req.json();
   const amount = Number(body.amount);
@@ -136,6 +142,7 @@ export async function POST(req: NextRequest) {
   const entry = await prisma.ledgerEntry.create({
     data: {
       storeId: session.storeId,
+      branchId: scope.branchId,
       direction: body.direction === "OUT" ? "OUT" : "IN",
       amount,
       method: body.method === "CARD" ? "CARD" : "CASH",

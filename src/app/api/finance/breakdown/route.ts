@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { branchWhere, getScope } from "@/lib/scope";
 import { moliyaPeriodStart, SUPPLIER_PAYMENT_CATEGORY, SALE_CANCEL_CATEGORY } from "@/lib/stats";
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const { searchParams } = new URL(req.url);
   const direction = searchParams.get("direction") === "OUT" ? "OUT" : "IN";
@@ -15,6 +16,7 @@ export async function GET(req: NextRequest) {
   const entries = await prisma.ledgerEntry.findMany({
     where: {
       storeId: session.storeId,
+      ...branchWhere(scope),
       direction,
       ...(start ? { createdAt: { gte: start } } : {}),
       ...(direction === "OUT"

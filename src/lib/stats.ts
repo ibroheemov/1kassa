@@ -44,12 +44,12 @@ function isoDate(d: Date) {
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 }
 
-export async function getDaySummary(storeId: string, day: Date) {
+export async function getDaySummary(storeId: string, day: Date, branchId: string | null = null) {
   const start = startOfDay(day);
   const end = endOfDay(day);
 
   const sales = await prisma.sale.findMany({
-    where: { storeId, createdAt: { gte: start, lte: end }, canceled: false },
+    where: { storeId, ...(branchId ? { branchId } : {}), createdAt: { gte: start, lte: end }, canceled: false },
     include: { items: true },
   });
 
@@ -194,17 +194,20 @@ export function moliyaPeriodStart(period: string): Date | null {
   return null;
 }
 
-export async function getFinanceReport(storeId: string, period: string) {
+/** Moliya report for one branch, or the whole store when `branchId` is null. */
+export async function getFinanceReport(storeId: string, period: string, branchId: string | null = null) {
   const start = moliyaPeriodStart(period);
+  const branch = branchId ? { branchId } : {};
 
   const entries = await prisma.ledgerEntry.findMany({
-    where: { storeId, ...(start ? { createdAt: { gte: start } } : {}) },
+    where: { storeId, ...branch, ...(start ? { createdAt: { gte: start } } : {}) },
     orderBy: { createdAt: "asc" },
   });
 
   const allSales = await prisma.sale.findMany({
     where: {
       storeId,
+      ...branch,
       canceled: false,
       ...(start ? { createdAt: { gte: start } } : {}),
     },
@@ -298,10 +301,10 @@ export async function getFinanceReport(storeId: string, period: string) {
   };
 }
 
-export async function getSellerSummary(storeId: string, period: string) {
+export async function getSellerSummary(storeId: string, period: string, branchId: string | null = null) {
   const start = moliyaPeriodStart(period);
   const sales = await prisma.sale.findMany({
-    where: { storeId, canceled: false, ...(start ? { createdAt: { gte: start } } : {}) },
+    where: { storeId, ...(branchId ? { branchId } : {}), canceled: false, ...(start ? { createdAt: { gte: start } } : {}) },
     include: { items: true, soldBy: true },
   });
 
@@ -342,10 +345,15 @@ export async function getSellerSummary(storeId: string, period: string) {
   };
 }
 
-export async function getSellerItemBreakdown(storeId: string, period: string, employeeId: string | null) {
+export async function getSellerItemBreakdown(
+  storeId: string,
+  period: string,
+  employeeId: string | null,
+  branchId: string | null = null,
+) {
   const start = moliyaPeriodStart(period);
   const sales = await prisma.sale.findMany({
-    where: { storeId, canceled: false, soldById: employeeId, ...(start ? { createdAt: { gte: start } } : {}) },
+    where: { storeId, ...(branchId ? { branchId } : {}), canceled: false, soldById: employeeId, ...(start ? { createdAt: { gte: start } } : {}) },
     include: { items: true },
   });
 
@@ -372,16 +380,16 @@ export async function getSellerItemBreakdown(storeId: string, period: string, em
   };
 }
 
-export async function getSettlements(storeId: string, period: string) {
+export async function getSettlements(storeId: string, period: string, branchId: string | null = null) {
   const start = moliyaPeriodStart(period);
   const [pending, received] = await Promise.all([
     prisma.thirdPartySettlement.findMany({
-      where: { storeId, received: false },
+      where: { storeId, ...(branchId ? { branchId } : {}), received: false },
       include: { sale: { include: { customer: true } } },
       orderBy: { expectedDate: "asc" },
     }),
     prisma.thirdPartySettlement.findMany({
-      where: { storeId, received: true, ...(start ? { receivedAt: { gte: start } } : {}) },
+      where: { storeId, ...(branchId ? { branchId } : {}), received: true, ...(start ? { receivedAt: { gte: start } } : {}) },
       include: { sale: { include: { customer: true } } },
       orderBy: { receivedAt: "desc" },
     }),
