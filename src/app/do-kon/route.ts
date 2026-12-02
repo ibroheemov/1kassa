@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const slug = store?.slug ?? process.env.LEGACY_STOREFRONT_SLUG;
   if (!slug) return new NextResponse("Do'kon topilmadi", { status: 404 });
 
-  const target = new URL(`/${slug}`, req.url);
-  target.search = req.nextUrl.search; // keeps ?aksiya=1
-  return NextResponse.redirect(target, 307);
+  // A relative Location: behind Railway's proxy req.url carries the container's own host (localhost:8080), so an
+  // absolute URL built from it would send people there. The browser resolves this against the address it used.
+  return new NextResponse(null, { status: 307, headers: { Location: `/${slug}${req.nextUrl.search}` } });
 }
