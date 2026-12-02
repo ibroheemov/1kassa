@@ -1,13 +1,11 @@
 import { productImageOmit, resolveSubmittedImages, withImageUrls } from "@/lib/productImageUrls";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { installmentMarkupsForStorage } from "@/lib/installment";
 import { changeStock, withBranchStock } from "@/lib/stock";
 import { getScope } from "@/lib/scope";
-import { getMainBranchId } from "@/lib/branches";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -59,8 +57,11 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
+  // The product joins the shared catalog; its starting stock goes into the branch being worked in.
+  const branchId = scope.branchId;
 
   const body = await req.json();
   if (!body.name || !body.sku || body.price == null) {
@@ -80,6 +81,9 @@ export async function POST(req: NextRequest) {
   );
   const supplierId: string | undefined = body.supplierId || undefined;
   const intakeQty = Number(body.stock ?? 0);
+  if (intakeQty > 0 && !branchId) {
+    return NextResponse.json({ error: "Qoldiq kiritish uchun avval filialni tanlang" }, { status: 400 });
+  }
   const costPrice = Number(body.costPrice ?? 0);
   const paymentMethod = ["CASH", "CARD", "CREDIT"].includes(body.paymentMethod) ? body.paymentMethod : "CASH";
   const currency = body.currency === "usd" ? "usd" : "som";
@@ -117,8 +121,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // New stock goes into the main branch (Phase 1 of branch separation).
-    await changeStock(tx, { productId: created.id, branchId: await getMainBranchId(session.storeId, tx), delta: intakeQty });
+    if (branchId) await changeStock(tx, { productId: created.id, branchId, delta: intakeQty });
     created.stock = intakeQty;
 
     if (supplier && intakeQty > 0) {
@@ -126,6 +129,7 @@ export async function POST(req: NextRequest) {
       await tx.goodsReceipt.create({
         data: {
           storeId: session.storeId,
+          branchId,
           supplierId: supplier.id,
           productId: created.id,
           productName: created.name,
@@ -143,6 +147,7 @@ export async function POST(req: NextRequest) {
         await tx.ledgerEntry.create({
           data: {
             storeId: session.storeId,
+            branchId,
             direction: "OUT",
             amount: totalCost,
             method: paymentMethod,

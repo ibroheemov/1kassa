@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { changeStock } from "@/lib/stock";
-import { getMainBranchId } from "@/lib/branches";
+import { getScope } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
   const session = await getSession();
@@ -23,8 +23,12 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
+  // Received goods go into the branch being worked in.
+  const branchId = scope.branchId;
+  if (!branchId) return NextResponse.json({ error: "Tovar kirimi uchun avval filialni tanlang" }, { status: 400 });
 
   const body = await req.json();
   const supplierId = String(body.supplierId ?? "");
@@ -53,6 +57,7 @@ export async function POST(req: NextRequest) {
     const created = await tx.goodsReceipt.create({
       data: {
         storeId: session.storeId,
+        branchId,
         supplierId,
         productId: productId || null,
         productName,
@@ -67,13 +72,14 @@ export async function POST(req: NextRequest) {
     });
 
     if (productId) {
-      await changeStock(tx, { productId, branchId: await getMainBranchId(session.storeId, tx), delta: qty });
+      await changeStock(tx, { productId, branchId, delta: qty });
     }
 
     if (paymentMethod !== "CREDIT") {
       await tx.ledgerEntry.create({
         data: {
           storeId: session.storeId,
+          branchId,
           direction: "OUT",
           amount: totalCost,
           method: paymentMethod,
