@@ -83,12 +83,15 @@ export function RefineShell({
   userName,
   features,
   branchSwitcher,
+  oldDesignLink = true,
   children,
 }: {
   storeName: string;
   userName: string;
   /** Set only for admins of a store with several branches (and once branch data is separated). */
   branchSwitcher?: { branches: SwitcherBranch[]; activeId: string | null };
+  /** False for stores with several branches: their Old design pages redirect here (see lib/oldDesign.ts). */
+  oldDesignLink?: boolean;
   /** Optional features the store has switched on; hidden ones drop out of the sub-menus. */
   features: Features;
   children: React.ReactNode;
@@ -234,14 +237,16 @@ export function RefineShell({
 
           <div className="sb-foot">
             {branchSwitcher && <BranchSwitcher branches={branchSwitcher.branches} activeId={branchSwitcher.activeId} />}
-            <div className="sb-card hide-c">
-              <b>Bosqichma-bosqich o‘tish</b>
-              Kassa, Sotuvlar, Ombor, Mijozlar, Kategoriyalar va Qarz daftari yangi dizaynda. Qolgan bo‘limlar tayyor bo‘lguncha eski dizaynda ochiladi.
-              <Link href="/admin" className="rf-old-link">
-                Eski dizaynga o‘tish
-                <ChevronRight className="ic" size={14} />
-              </Link>
-            </div>
+            {oldDesignLink && (
+              <div className="sb-card hide-c">
+                <b>Bosqichma-bosqich o‘tish</b>
+                Kassa, Sotuvlar, Ombor, Mijozlar, Kategoriyalar va Qarz daftari yangi dizaynda. Qolgan bo‘limlar tayyor bo‘lguncha eski dizaynda ochiladi.
+                <Link href="/admin" className="rf-old-link">
+                  Eski dizaynga o‘tish
+                  <ChevronRight className="ic" size={14} />
+                </Link>
+              </div>
+            )}
             <button
               type="button"
               className="sb-item"

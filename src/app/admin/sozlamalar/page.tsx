@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { retireForBranches } from "@/lib/oldDesign";
 import {
   StoreInfoForm,
   StorefrontLinkCard,
@@ -16,6 +17,7 @@ import {
 export default async function SozlamalarPage() {
   const session = await getSession();
   if (!session) return null;
+  await retireForBranches(session.storeId, "/admin/yangi-dizayn/sozlamalar");
 
   const store = await prisma.store.findUnique({ where: { id: session.storeId } });
   if (!store) return null;
