@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getScope } from "@/lib/scope";
 import { setStock } from "@/lib/stock";
-import { getMainBranchId } from "@/lib/branches";
 
 type ImportRow = {
   name: string;
@@ -19,9 +18,9 @@ type ImportRow = {
 };
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
-  const storeId = session.storeId;
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const storeId = scope.storeId;
 
   const body = await req.json();
   const rows: ImportRow[] = Array.isArray(body.rows) ? body.rows : [];
@@ -60,7 +59,11 @@ export async function POST(req: NextRequest) {
     return created.id;
   }
 
-  const branchId = await getMainBranchId(storeId);
+  // Imported stock is the count in the branch being worked in; new products join the shared catalog.
+  const branchId = scope.branchId;
+  if (!branchId && mappedFields.has("stock")) {
+    return NextResponse.json({ error: "Qoldiqni import qilish uchun avval filialni tanlang" }, { status: 400 });
+  }
   let created = 0;
   let updated = 0;
   const skipped: { row: number; reason: string }[] = [];
@@ -115,13 +118,13 @@ export async function POST(req: NextRequest) {
             where: { id: existingProduct.id },
             data: { ...updateData, priceUsd: null, salePriceUsd: null, barcodePriceUsd: null },
           });
-          if (mappedFields.has("stock")) await setStock(tx, { productId: existingProduct.id, branchId, qty: stock });
+          if (branchId && mappedFields.has("stock")) await setStock(tx, { productId: existingProduct.id, branchId, qty: stock });
         });
         updated++;
       } else {
         await prisma.$transaction(async (tx) => {
           const product = await tx.product.create({ data: { ...data, storeId, sku } });
-          await setStock(tx, { productId: product.id, branchId, qty: stock });
+          if (branchId) await setStock(tx, { productId: product.id, branchId, qty: stock });
         });
         created++;
       }

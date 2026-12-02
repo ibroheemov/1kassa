@@ -137,11 +137,19 @@ export async function getRangeSummary(storeId: string, start: Date, end: Date, b
   };
 }
 
-export async function getInventorySummary(storeId: string) {
-  const products = await prisma.product.findMany({
-    where: { storeId },
-    select: { price: true, costPrice: true, stock: true },
-  });
+/** Stock figures for one branch, or the whole store when `branchId` is null. Debts stay store-wide (shared customers). */
+export async function getInventorySummary(storeId: string, branchId: string | null = null) {
+  const products = branchId
+    ? (
+        await prisma.branchStock.findMany({
+          where: { branchId, product: { storeId } },
+          select: { qty: true, product: { select: { price: true, costPrice: true } } },
+        })
+      ).map((row) => ({ price: row.product.price, costPrice: row.product.costPrice, stock: row.qty }))
+    : await prisma.product.findMany({
+        where: { storeId },
+        select: { price: true, costPrice: true, stock: true },
+      });
 
   const totalStock = products.reduce((sum, p) => sum + p.stock, 0);
   const totalCostValue = products.reduce((sum, p) => sum + p.costPrice * p.stock, 0);

@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getScope } from "@/lib/scope";
 import { setStock } from "@/lib/stock";
-import { getMainBranchId } from "@/lib/branches";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { installmentMarkupsForStorage } from "@/lib/installment";
 import { productImageOmit, resolveSubmittedImages } from "@/lib/productImageUrls";
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[id]">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   const { id } = await ctx.params;
 
   const body = await req.json();
@@ -32,10 +32,14 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
   const currency = body.currency === "usd" ? "usd" : "som";
   const usdRate = currency === "usd" && Number(body.usdRate) > 0 ? Number(body.usdRate) : null;
 
-  const mainBranchId = await getMainBranchId(session.storeId);
+  // The stock field is the active branch's count. In the "all branches" view it shows the store total and can't be
+  // changed there, since it isn't clear which branch the difference belongs to.
+  const stockQty = body.stock === undefined ? null : Number(body.stock);
+  if (stockQty !== null && !scope.branchId && stockQty !== product.stock) {
+    return NextResponse.json({ error: "Qoldiqni o‘zgartirish uchun avval filialni tanlang" }, { status: 400 });
+  }
   const updated = await prisma.$transaction(async (tx) => {
-    // The stock field sets the main branch's count (Phase 1 of branch separation); Product.stock follows as the total.
-    await setStock(tx, { productId: id, branchId: mainBranchId, qty: Number(body.stock ?? 0) });
+    if (stockQty !== null && scope.branchId) await setStock(tx, { productId: id, branchId: scope.branchId, qty: stockQty });
     return tx.product.update({
       where: { id },
       data: {
@@ -67,12 +71,26 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
 }
 
 export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/products/[id]">) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
   const { id } = await ctx.params;
 
   const product = await prisma.product.findFirst({ where: { id, storeId: session.storeId } });
   if (!product) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
+
+  // The catalog is shared: deleting removes the product from every branch, so not while another branch still has it.
+  const elsewhere = await prisma.branchStock.findMany({
+    where: { productId: id, qty: { not: 0 }, ...(scope.branchId ? { branchId: { not: scope.branchId } } : {}) },
+    select: { qty: true, branch: { select: { name: true } } },
+  });
+  if (elsewhere.length > 0) {
+    const where = elsewhere.map((row) => `${row.branch.name}: ${row.qty}`).join(", ");
+    return NextResponse.json(
+      { error: `Bu mahsulot boshqa filialda bor (${where}). Avval u yerdagi qoldiqni tugating.` },
+      { status: 409 }
+    );
+  }
 
   try {
     await prisma.product.delete({ where: { id } });

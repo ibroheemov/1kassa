@@ -89,6 +89,7 @@ export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/branches
           select: {
             sales: true, ledger: true, saleDrafts: true, layawayOrders: true, handovers: true, receipts: true,
             supplierPayments: true, salaryPayments: true, settlements: true, orders: true, creditLedgers: true, debtEntries: true,
+            transfersOut: true, transfersIn: true,
           },
         },
       },
@@ -102,7 +103,7 @@ export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/branches
   }
   if (records && Object.values(records._count).some((n) => n > 0)) {
     return NextResponse.json(
-      { error: "Bu filialda savdo yoki kassa yozuvlari bor, uni o‘chirib bo‘lmaydi." },
+      { error: "Bu filialda savdo, kassa yoki o‘tkazma yozuvlari bor, uni o‘chirib bo‘lmaydi." },
       { status: 409 },
     );
   }

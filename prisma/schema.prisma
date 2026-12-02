@@ -105,6 +105,7 @@ model Store {
   layawayOrders    LayawayOrder[]
   debtEntries      DebtEntry[]
   saleDrafts       SaleDraft[]
+  stockTransfers   StockTransfer[]
 }
 
 // Per-chat state for the Telegram shopping bot. A bot webhook handles one
@@ -232,6 +233,7 @@ model Product {
   receipts      GoodsReceipt[]
   layawayOrders LayawayOrder[]
   branchStock   BranchStock[]
+  transferItems StockTransferItem[]
 
   @@unique([storeId, sku])
   @@index([storeId, name])
@@ -640,6 +642,8 @@ model Branch {
   orders           OnlineOrder[]
   creditLedgers    CreditLedger[]
   debtEntries      DebtEntry[]
+  transfersOut     StockTransfer[]        @relation("TransfersOut")
+  transfersIn      StockTransfer[]        @relation("TransfersIn")
 
   @@unique([storeId, name])
 }
@@ -655,6 +659,43 @@ model BranchStock {
   updatedAt DateTime @updatedAt
 
   @@unique([branchId, productId])
+  @@index([productId])
+}
+
+// Goods moved from one branch to another. Stock leaves `fromBranch` and arrives in `toBranch` at once, so the
+// store-wide total (Product.stock) doesn't change.
+model StockTransfer {
+  id            String              @id @default(cuid())
+  // Shown as the transfer number (#000012).
+  number        Int                 @default(autoincrement())
+  storeId       String
+  store         Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  fromBranchId  String
+  fromBranch    Branch              @relation("TransfersOut", fields: [fromBranchId], references: [id], onDelete: NoAction)
+  toBranchId    String
+  toBranch      Branch              @relation("TransfersIn", fields: [toBranchId], references: [id], onDelete: NoAction)
+  note          String?
+  createdById   String
+  createdByName String
+  createdAt     DateTime            @default(now())
+  items         StockTransferItem[]
+
+  @@index([storeId, createdAt])
+  @@index([fromBranchId])
+  @@index([toBranchId])
+}
+
+model StockTransferItem {
+  id         String        @id @default(cuid())
+  transferId String
+  transfer   StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  // Kept with the product's name, so the history stays readable after a product is deleted.
+  productId  String?
+  product    Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name       String
+  qty        Int
+
+  @@index([transferId])
   @@index([productId])
 }
 
