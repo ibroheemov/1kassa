@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getScope } from "@/lib/scope";
 import { getRangeSummary, resolvePeriodRange } from "@/lib/stats";
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
   const period = searchParams.get("period") ?? "today";
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     to: searchParams.get("to"),
   });
 
-  const summary = await getRangeSummary(session.storeId, start, end);
+  const summary = await getRangeSummary(scope.storeId, start, end, scope.branchId);
 
   return NextResponse.json({ range: { start, end }, ...summary });
 }

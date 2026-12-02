@@ -68,7 +68,13 @@ export function parseSalesQuery(params: URLSearchParams): SalesQuery {
   };
 }
 
-export async function getSalesList(storeId: string, query: SalesQuery, canSeeProfit: boolean): Promise<SalesListResult> {
+/** Sales of one branch, or of the whole store when `branchId` is null (an admin's "all branches" view). */
+export async function getSalesList(
+  storeId: string,
+  query: SalesQuery,
+  canSeeProfit: boolean,
+  branchId: string | null,
+): Promise<SalesListResult> {
   const { start, end } = resolvePeriodRange(query.period, {
     date: query.date,
     month: query.month,
@@ -79,7 +85,7 @@ export async function getSalesList(storeId: string, query: SalesQuery, canSeePro
   const pageSize = query.pageSize ?? 20;
   const q = (query.q ?? "").trim().replace(/^#/, "");
 
-  const base: Prisma.SaleWhereInput = { storeId, createdAt: { gte: start, lte: end } };
+  const base: Prisma.SaleWhereInput = { storeId, ...(branchId ? { branchId } : {}), createdAt: { gte: start, lte: end } };
   if (query.method && query.method !== "all") base.paymentMethod = query.method;
   if (q) {
     base.OR = [

@@ -1,25 +1,29 @@
 import { syncUsdPrices } from "@/lib/usdRate";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
 import { getSalesList, parseSalesQuery } from "@/lib/salesList";
-import { changeStock } from "@/lib/stock";
-import { getMainBranchId } from "@/lib/branches";
+import { branchStockQty, changeStock } from "@/lib/stock";
+import { getScope } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
 
   const query = parseSalesQuery(new URL(req.url).searchParams);
-  const result = await getSalesList(session.storeId, query, session.role !== "EMPLOYEE");
+  const result = await getSalesList(session.storeId, query, session.role !== "EMPLOYEE", scope.branchId);
   return NextResponse.json(result);
 }
 
 type CartItem = { productId: string; qty: number; unitPrice?: number };
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
+  // A sale belongs to one branch: the seller's own, or the one the admin picked.
+  const branchId = scope.branchId;
+  if (!branchId) return NextResponse.json({ error: "Sotish uchun avval filialni tanlang" }, { status: 400 });
 
   const body = await req.json();
   const items: CartItem[] = body.items ?? [];
@@ -73,7 +77,9 @@ export async function POST(req: NextRequest) {
   }
 
   if (employeeId) {
-    const employee = await prisma.employee.findFirst({ where: { id: employeeId, storeId: session.storeId } });
+    const employee = await prisma.employee.findFirst({
+      where: { id: employeeId, storeId: session.storeId, OR: [{ branchId }, { branchId: null }] },
+    });
     if (!employee) return NextResponse.json({ error: "Sotuvchi topilmadi" }, { status: 400 });
   }
 
@@ -89,9 +95,11 @@ export async function POST(req: NextRequest) {
     if (!product) {
       return NextResponse.json({ error: "Mahsulot topilmadi" }, { status: 400 });
     }
-    if (product.stock < item.qty) {
+    // Only this branch's own stock can be sold.
+    const available = await branchStockQty(prisma, product.id, branchId);
+    if (available < item.qty) {
       return NextResponse.json(
-        { error: `${product.name} uchun yetarli zaxira yo'q (${product.stock} dona qoldi)` },
+        { error: `${product.name} uchun bu filialda yetarli zaxira yo'q (${available} dona qoldi)` },
         { status: 400 }
       );
     }
@@ -126,6 +134,7 @@ export async function POST(req: NextRequest) {
     const created = await tx.sale.create({
       data: {
         storeId: session.storeId,
+        branchId,
         customerId,
         soldById: employeeId,
         total,
@@ -140,8 +149,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Phase 1 of branch separation: stock still moves in the main branch only.
-    const branchId = await getMainBranchId(session.storeId, tx);
     for (const item of items) {
       await changeStock(tx, { productId: item.productId, branchId, delta: -item.qty });
     }
@@ -150,6 +157,7 @@ export async function POST(req: NextRequest) {
       await tx.ledgerEntry.create({
         data: {
           storeId: session.storeId,
+          branchId,
           saleId: created.id,
           direction: "IN",
           amount: cashAmount + cardAmount + instantCustomTotal,
@@ -162,6 +170,7 @@ export async function POST(req: NextRequest) {
       await tx.thirdPartySettlement.create({
         data: {
           storeId: session.storeId,
+          branchId,
           saleId: created.id,
           methodName,
           amount,
@@ -175,6 +184,7 @@ export async function POST(req: NextRequest) {
       await tx.creditLedger.create({
         data: {
           storeId: session.storeId,
+          branchId,
           saleId: created.id,
           customerId,
           totalAmount: creditAmount,
@@ -190,6 +200,7 @@ export async function POST(req: NextRequest) {
         await tx.onlineOrder.create({
           data: {
             storeId: session.storeId,
+            branchId,
             saleId: created.id,
             source: "POS",
             customerName: customer.name,

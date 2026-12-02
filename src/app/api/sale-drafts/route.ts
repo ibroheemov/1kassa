@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getScope } from "@/lib/scope";
+import { withBranchStock } from "@/lib/stock";
 import { itemsToJson, parseDraftFields, type SaleDraftDto, type SaleDraftItem, type SaleDraftLine } from "@/lib/saleDrafts";
 
 type Row = Awaited<ReturnType<typeof prisma.saleDraft.findMany>>[number];
 
-/** Joins live product, customer and seller data onto the stored rows. Lines whose product was deleted are dropped. */
-export async function hydrateDrafts(storeId: string, rows: Row[]): Promise<SaleDraftDto[]> {
+/**
+ * Joins live product, customer and seller data onto the stored rows. Lines whose product was deleted are dropped.
+ * Product stock is the branch's count (the store total when `branchId` is null).
+ */
+export async function hydrateDrafts(storeId: string, rows: Row[], branchId: string | null): Promise<SaleDraftDto[]> {
   const itemsOf = (row: Row) => (Array.isArray(row.items) ? (row.items as unknown as SaleDraftItem[]) : []);
   const productIds = [...new Set(rows.flatMap((row) => itemsOf(row).map((item) => item.productId)))];
   const customerIds = [...new Set(rows.map((row) => row.customerId).filter((id): id is string => !!id))];
@@ -14,7 +18,9 @@ export async function hydrateDrafts(storeId: string, rows: Row[]): Promise<SaleD
 
   const [products, customers, employees] = await Promise.all([
     productIds.length
-      ? prisma.product.findMany({ where: { storeId, id: { in: productIds } }, include: { category: true } })
+      ? prisma.product
+          .findMany({ where: { storeId, id: { in: productIds } }, include: { category: true } })
+          .then((rows) => withBranchStock(rows, branchId))
       : [],
     customerIds.length
       ? prisma.customer.findMany({ where: { storeId, id: { in: customerIds } }, select: { id: true, name: true } })
@@ -63,22 +69,24 @@ export async function currentUserName(session: { role: string; userId?: string; 
   return user?.name ?? "Admin";
 }
 
-// Drafts and postponed sales are shared by everyone in the store, so any cashier can finish a colleague's sale.
+// Drafts and postponed sales are shared by everyone in the branch, so any cashier can finish a colleague's sale.
 export async function GET() {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   const rows = await prisma.saleDraft.findMany({
-    where: { storeId: session.storeId },
+    where: { storeId: scope.storeId, ...(scope.branchId ? { branchId: scope.branchId } : {}) },
     orderBy: { updatedAt: "desc" },
     take: 500,
   });
-  return NextResponse.json({ drafts: await hydrateDrafts(session.storeId, rows) });
+  return NextResponse.json({ drafts: await hydrateDrafts(scope.storeId, rows, scope.branchId) });
 }
 
 // Starts a new draft from the active cart (the Kassa then keeps it up to date with PATCH).
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const scope = await getScope();
+  if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const { session } = scope;
+  if (!scope.branchId) return NextResponse.json({ error: "Sotish uchun avval filialni tanlang" }, { status: 400 });
   const parsed = parseDraftFields(await req.json().catch(() => null));
   if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
   const { items, ...rest } = parsed.data;
@@ -88,6 +96,7 @@ export async function POST(req: NextRequest) {
       ...rest,
       items: itemsToJson(items),
       storeId: session.storeId,
+      branchId: scope.branchId,
       createdById: session.role === "EMPLOYEE" ? (session.employeeId ?? "") : session.userId,
       createdByName: await currentUserName(session),
     },

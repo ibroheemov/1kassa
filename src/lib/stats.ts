@@ -67,9 +67,10 @@ export async function getDaySummary(storeId: string, day: Date) {
   return { totalSales, totalProfit, receipts, itemsSold, distinctProducts };
 }
 
-export async function getRangeSummary(storeId: string, start: Date, end: Date) {
+/** Sales figures for a period: one branch's, or the whole store's when `branchId` is null. */
+export async function getRangeSummary(storeId: string, start: Date, end: Date, branchId: string | null = null) {
   const sales = await prisma.sale.findMany({
-    where: { storeId, createdAt: { gte: start, lte: end }, canceled: false },
+    where: { storeId, ...(branchId ? { branchId } : {}), createdAt: { gte: start, lte: end }, canceled: false },
     include: { items: true, customer: true },
     orderBy: { createdAt: "desc" },
   });

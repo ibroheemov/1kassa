@@ -15,8 +15,11 @@ import { getMainBranchId } from "./branches";
 export const BRANCH_COOKIE = "savdo_branch";
 export const ALL_BRANCHES = "all";
 
-/** Shows the admin's branch switcher. Off until the first area reads per-branch data (Phase 2). */
-export const BRANCH_SWITCHER_LIVE = false;
+/**
+ * Shows the admin's branch switcher. Off in production until every area reads per-branch data; set
+ * BRANCH_SWITCHER=1 (e.g. in .env) to try the areas that are already separated.
+ */
+export const BRANCH_SWITCHER_LIVE = process.env.BRANCH_SWITCHER === "1";
 
 export type Scope = {
   session: SessionPayload;
