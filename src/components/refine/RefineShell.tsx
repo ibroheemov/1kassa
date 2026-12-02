@@ -5,6 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
+  Clock,
+  FileBarChart,
+  PackagePlus,
   BarChart3,
   BookOpen,
   ChevronLeft,
@@ -73,8 +76,10 @@ const navEntries: NavEntry[] = [
     sub: [
       { href: MOLIYA, label: "Kassa", icon: Wallet },
       { href: `${MOLIYA}/kirim-chiqim`, label: "Kirim va chiqim", icon: ArrowLeftRight },
-      // Hisobot, Sotuvchilar, Xaqdorlar and Ishonch/Yuksalish are still on the Old design Moliya page.
-      { href: "/admin/moliya", label: "Boshqa bo‘limlar (eski)", icon: History },
+      { href: `${MOLIYA}/hisobot`, label: "Hisobot", icon: FileBarChart },
+      { href: `${MOLIYA}/sotuvchilar`, label: "Sotuvchilar", icon: Users },
+      { href: `${MOLIYA}/xaqdorlar`, label: "Xaqdorlar", icon: PackagePlus },
+      { href: `${MOLIYA}/uchinchi-tomon`, label: "Uchinchi tomon to‘lovlari", icon: Clock },
     ],
   },
   { href: "/admin/yangi-dizayn/xodimlar", label: "Xodimlar", icon: UserCog, migrated: true },
@@ -282,7 +287,7 @@ export function RefineShell({
             {oldDesignLink && !kassaOnly && (
               <div className="sb-card hide-c">
                 <b>Bosqichma-bosqich o‘tish</b>
-                Barcha bo‘limlar yangi dizaynda. Moliyaning Hisobot, Sotuvchilar, Xaqdorlar va uchinchi tomon to‘lovlari hozircha eski dizaynda ochiladi.
+                Barcha bo‘limlar yangi dizaynda. Eski dizayn hozircha ochiladi, lekin u endi yangilanmaydi.
                 <Link href="/admin" className="rf-old-link">
                   Eski dizaynga o‘tish
                   <ChevronRight className="ic" size={14} />
