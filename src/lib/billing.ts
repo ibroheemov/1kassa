@@ -75,11 +75,17 @@ export async function storeBilling(storeId: string, now = new Date()) {
 }
 
 /**
- * Issues the invoice for the month that starts at paidUntil, once it is within invoiceLeadDays (or overdue).
- * Idempotent: one invoice per store and period start.
+ * Issues the invoice for the month that starts at paidUntil, once it is within invoiceLeadDays (or overdue), or at once
+ * with `early` (the owner chose to pay ahead, e.g. during the trial). Idempotent: one invoice per store and period start.
  */
-export async function ensureNextInvoice(storeId: string, paidUntil: Date, settings: BillingSettingsValues, now = new Date()) {
-  if (now.getTime() < paidUntil.getTime() - settings.invoiceLeadDays * DAY) return null;
+export async function ensureNextInvoice(
+  storeId: string,
+  paidUntil: Date,
+  settings: BillingSettingsValues,
+  now = new Date(),
+  early = false
+) {
+  if (!early && now.getTime() < paidUntil.getTime() - settings.invoiceLeadDays * DAY) return null;
   const existing = await prisma.invoice.findUnique({ where: { storeId_periodStart: { storeId, periodStart: paidUntil } } });
   const branches = await prisma.branch.count({ where: { storeId } });
   if (existing?.status === "VOID") {

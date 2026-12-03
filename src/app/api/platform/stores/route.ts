@@ -7,19 +7,23 @@ export async function POST(req: NextRequest) {
   const admin = await getPlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Kirish kerak" }, { status: 401 });
 
-  const body = (await req.json().catch(() => ({}))) as Record<string, string | undefined>;
+  const body = (await req.json().catch(() => ({}))) as Record<string, string | number | undefined>;
+  const text = (key: string) => (typeof body[key] === "string" ? (body[key] as string) : undefined);
   try {
     const result = await createStore({
-      name: body.name ?? "",
-      slug: body.slug?.trim() || undefined,
-      ownerName: body.ownerName ?? "",
-      ownerPhone: body.ownerPhone ?? "",
-      ownerLogin: body.ownerLogin?.trim() || undefined,
+      name: text("name") ?? "",
+      slug: text("slug")?.trim() || undefined,
+      ownerName: text("ownerName") ?? "",
+      ownerPhone: text("ownerPhone") ?? "",
+      ownerLogin: text("ownerLogin")?.trim() || undefined,
+      // Blank: the platform's default trial (To'lovlar -> Narxlar).
+      trialDays: body.trialDays === undefined || body.trialDays === "" ? undefined : Number(body.trialDays),
     });
     await platformAudit(admin.id, "store-created", result.store.id, {
       name: result.store.name,
       slug: result.store.slug,
       ownerPhone: result.owner.phone,
+      trialUntil: result.paidUntil,
     });
     // The first password is shown once, here, and never again.
     return NextResponse.json(

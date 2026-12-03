@@ -11,12 +11,13 @@ import { suggestSlug } from "@/lib/storeSlug";
 
 type Created = { store: { id: string; name: string; slug: string }; owner: { phone: string; login: string }; password: string };
 
-export function NewStoreForm() {
+export function NewStoreForm({ defaultTrialDays }: { defaultTrialDays: number }) {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
   const [ownerName, setOwnerName] = useState("");
   const [ownerPhone, setOwnerPhone] = useState("");
+  const [trialDays, setTrialDays] = useState(String(defaultTrialDays));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<Created | null>(null);
@@ -30,7 +31,7 @@ export function NewStoreForm() {
     const res = await fetch("/api/platform/stores", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, slug: effectiveSlug, ownerName, ownerPhone }),
+      body: JSON.stringify({ name, slug: effectiveSlug, ownerName, ownerPhone, trialDays }),
     });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
@@ -107,9 +108,17 @@ export function NewStoreForm() {
               placeholder="+998 90 123 45 67"
             />
           </Field>
+          <Field label="Sinov muddati, kun (0 = darhol to'lov)">
+            <Input
+              inputMode="numeric"
+              className="w-32"
+              value={trialDays}
+              onChange={(e) => setTrialDays(e.target.value.replace(/\D/g, "").slice(0, 3))}
+            />
+          </Field>
           {error && <p className="text-sm text-danger">{error}</p>}
           <div>
-            <Button type="submit" disabled={saving || !name || !ownerName || !ownerPhone}>
+            <Button type="submit" disabled={saving || !name || !ownerName || !ownerPhone || trialDays === ""}>
               {saving && <Loader2 size={16} className="animate-spin" />}
               Do&apos;konni yaratish
             </Button>
