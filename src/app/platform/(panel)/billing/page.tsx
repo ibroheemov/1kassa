@@ -6,6 +6,7 @@ import { BillingSettingsForm } from "@/components/platform/BillingControls";
 import { InvoiceTable } from "@/components/platform/InvoiceTable";
 import { AddCardForm, CardToggle, PasteNotification, UnmatchedActions } from "@/components/platform/CardControls";
 import { maskCard } from "@/lib/cardPayments";
+import { cardListenerStatus } from "@/lib/cardListener";
 import { formatDate, formatDateTime } from "@/lib/platformFormat";
 
 export const dynamic = "force-dynamic";
@@ -15,12 +16,13 @@ export default async function PlatformBillingPage() {
   const paying = await prisma.subscription.findMany({ where: { free: false }, select: { storeId: true } });
   for (const { storeId } of paying) await storeBilling(storeId);
 
-  const [settings, unpaid, paid, cards, payments] = await Promise.all([
+  const [settings, unpaid, paid, cards, payments, listener] = await Promise.all([
     getBillingSettings(),
     prisma.invoice.findMany({ where: { status: "UNPAID" }, orderBy: { periodStart: "asc" }, include: { store: { select: { id: true, name: true } } } }),
     prisma.invoice.findMany({ where: { status: "PAID" }, orderBy: { paidAt: "desc" }, take: 20, include: { store: { select: { id: true, name: true } } } }),
     prisma.paymentCard.findMany({ orderBy: [{ active: "desc" }, { createdAt: "asc" }] }),
     prisma.cardPayment.findMany({ orderBy: { receivedAt: "desc" }, take: 30 }),
+    cardListenerStatus(),
   ]);
   const unmatched = payments.filter((p) => p.status === "UNMATCHED");
   const invoiceOptions = unpaid.map((i) => ({ id: i.id, label: `${i.store.name} · ${formatSom(i.amount)} · ${formatDate(i.periodStart)}` }));
@@ -96,6 +98,16 @@ export default async function PlatformBillingPage() {
           <CardTitle>Kartaga kelgan to&apos;lovlar{unmatched.length ? ` · ${unmatched.length} ta bog'lanmagan` : ""}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
+          <p className={`text-sm ${listener.state === "running" ? "text-muted" : "text-danger"}`}>
+            @CardXabarBot tinglovchisi:{" "}
+            {listener.state === "never"
+              ? "hali ishga tushirilmagan. Hozircha xabarlarni pastda qo'lda qo'shing."
+              : listener.state === "running"
+                ? "ishlayapti"
+                : `to'xtagan (oxirgi aloqa ${formatDateTime(listener.status!.lastSeenAt)}). To'lovlar avtomatik tasdiqlanmaydi.`}
+            {listener.status?.lastMessageAt && ` · oxirgi xabar ${formatDateTime(listener.status.lastMessageAt)}`}
+            {listener.status?.lastError && ` · xato: ${listener.status.lastError}`}
+          </p>
           {payments.length === 0 ? (
             <p className="text-sm text-muted">Hali to&apos;lov kelmagan.</p>
           ) : (
