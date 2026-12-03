@@ -332,7 +332,7 @@ export function SupplierOrdersListView({
     }
     setCreateOpen(false);
     toast.success("Buyurtma yaratildi");
-    router.push(`/admin/yangi-dizayn/ombor/buyurtmalar/${data.id}`);
+    router.push(`/admin/ombor/buyurtmalar/${data.id}`);
   }
 
   async function confirmDelete() {
@@ -556,7 +556,7 @@ export function SupplierOrdersListView({
                         <tr key={row.id}>
                           <td className="mono">{row.code}</td>
                           <td>
-                            <Link href={`/admin/yangi-dizayn/ombor/buyurtmalar/${row.id}`} className="strong">
+                            <Link href={`/admin/ombor/buyurtmalar/${row.id}`} className="strong">
                               {row.name}
                             </Link>
                           </td>
@@ -670,7 +670,7 @@ export function SupplierOrdersListView({
               required
               help={
                 suppliers.length === 0 ? (
-                  <Link href="/admin/yangi-dizayn/yetkazib-beruvchilar">Avval yetkazib beruvchi qo‘shing</Link>
+                  <Link href="/admin/yetkazib-beruvchilar">Avval yetkazib beruvchi qo‘shing</Link>
                 ) : undefined
               }
             >

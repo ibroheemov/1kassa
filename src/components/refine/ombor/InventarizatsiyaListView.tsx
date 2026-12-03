@@ -211,7 +211,7 @@ export function InventarizatsiyaListView({
     }
     setCreateOpen(false);
     toast.success("Inventarizatsiya boshlandi");
-    router.push(`/admin/yangi-dizayn/ombor/inventarizatsiya/${data.id}`);
+    router.push(`/admin/ombor/inventarizatsiya/${data.id}`);
   }
 
   async function handleLockConfirm() {
@@ -491,7 +491,7 @@ export function InventarizatsiyaListView({
               <tbody>
                 {pageItems.map((row) => {
                   const finished = row.status !== "IN_PROGRESS";
-                  const href = `/admin/yangi-dizayn/ombor/inventarizatsiya/${row.id}${finished ? "?tab=result" : ""}`;
+                  const href = `/admin/ombor/inventarizatsiya/${row.id}${finished ? "?tab=result" : ""}`;
                   return (
                     <tr key={row.id}>
                       {visibleCols.has("code") && <td className="mono">{row.code}</td>}

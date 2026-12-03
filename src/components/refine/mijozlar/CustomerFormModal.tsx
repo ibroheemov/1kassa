@@ -135,7 +135,7 @@ export function CustomerFormModal({ customer, groups, tags, onClose, onSaved }: 
           <RfField label="Teglar" optional group>
             {tags.length === 0 ? (
               <span className="mj-hint">
-                Hali teg yo‘q. <Link href="/admin/yangi-dizayn/mijozlar/guruhlar">Guruhlar va teglar</Link> bo‘limida yarating.
+                Hali teg yo‘q. <Link href="/admin/mijozlar/guruhlar">Guruhlar va teglar</Link> bo‘limida yarating.
               </span>
             ) : (
               <div className="mj-chips">

@@ -18,8 +18,11 @@ async function main() {
   await prisma.store.deleteMany();
 
   const store = await prisma.store.create({
-    data: { name: "Texno Chegirma", currency: "so'm" },
+    data: { name: "Texno Chegirma", slug: "texno-chegirma", currency: "so'm" },
   });
+
+  // The platform's own store: free, never invoiced.
+  await prisma.subscription.create({ data: { storeId: store.id, free: true, paidUntil: new Date() } });
 
   const mainBranch = await prisma.branch.create({ data: { storeId: store.id, name: "Asosiy filial", isMain: true } });
 
@@ -29,6 +32,7 @@ async function main() {
       storeId: store.id,
       name: "Admin",
       login: "demo",
+      phone: "+998900000000",
       password: passwordHash,
       role: "ADMIN",
     },
@@ -223,7 +227,7 @@ async function main() {
     });
   }
 
-  console.log("Seed complete. Login: demo / demo1234");
+  console.log("Seed complete. Admin: +998 90 000 00 00 / demo1234 at /login; staff-style: demo / demo1234 at /texno-chegirma/login");
 }
 
 main()

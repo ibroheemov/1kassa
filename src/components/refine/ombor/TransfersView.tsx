@@ -303,7 +303,7 @@ export function TransfersView({
     }
     setCreateOpen(false);
     toast.success("Transfer yaratildi");
-    router.push(`/admin/yangi-dizayn/ombor/otkazmalar/${data.id}`);
+    router.push(`/admin/ombor/otkazmalar/${data.id}`);
   }
 
   async function confirmDelete() {
@@ -571,7 +571,7 @@ export function TransfersView({
                       {visibleCols.has("code") && <td className="mono">{t.code}</td>}
                       {visibleCols.has("name") && (
                         <td>
-                          <Link href={`/admin/yangi-dizayn/ombor/otkazmalar/${t.id}`} className="strong">
+                          <Link href={`/admin/ombor/otkazmalar/${t.id}`} className="strong">
                             {t.name}
                           </Link>
                         </td>

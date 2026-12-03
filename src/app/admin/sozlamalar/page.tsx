@@ -1,57 +1,75 @@
+import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { retireForBranches } from "@/lib/oldDesign";
-import {
-  StoreInfoForm,
-  StorefrontLinkCard,
-  PaymentSettingsCard,
-  UsdRateCard,
-  NotificationsCard,
-  ReceiptSettingsCard,
-  TelegramBotCard,
-  DataExportCard,
-  PasswordForm,
-  WipeStoreCard,
-} from "@/components/settings/SettingsForms";
+import { resolveFeatures } from "@/lib/features";
+import { SozlamalarView } from "@/components/refine/SozlamalarView";
+import { monthlyAmount, storeBilling } from "@/lib/billing";
 
-export default async function SozlamalarPage() {
+export default async function NewDesignSozlamalarPage() {
   const session = await getSession();
   if (!session) return null;
-  await retireForBranches(session.storeId, "/admin/yangi-dizayn/sozlamalar");
+  // Switching features on and off is for the store's administrator only.
+  if (session.role !== "ADMIN") redirect("/admin");
 
-  const store = await prisma.store.findUnique({ where: { id: session.storeId } });
+  const [store, user, billing, branches, cards] = await Promise.all([
+    prisma.store.findUnique({ where: { id: session.storeId } }),
+    prisma.user.findUnique({ where: { id: session.userId }, select: { phone: true } }),
+    storeBilling(session.storeId),
+    prisma.branch.count({ where: { storeId: session.storeId } }),
+    prisma.paymentCard.count({ where: { active: true } }),
+  ]);
   if (!store) return null;
 
-  const storeData = {
-    ...store,
-    customPaymentMethods: Array.isArray(store.customPaymentMethods)
-      ? (store.customPaymentMethods as string[])
-      : null,
-    deferredPaymentMethods:
-      store.deferredPaymentMethods && typeof store.deferredPaymentMethods === "object"
-        ? (store.deferredPaymentMethods as Record<string, boolean>)
-        : null,
-  };
-
-  const slug = store.name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "") || "dokon";
-
   return (
-    <div className="flex flex-col gap-6">
-      <StorefrontLinkCard slug={slug} />
-      <PaymentSettingsCard store={storeData} />
-      <UsdRateCard store={storeData} />
-      <NotificationsCard store={storeData} />
-      <ReceiptSettingsCard store={storeData} />
-      <TelegramBotCard store={storeData} />
-      <StoreInfoForm store={storeData} />
-      <DataExportCard />
-      <PasswordForm />
-      {session.role === "ADMIN" && (
-        <WipeStoreCard storeName={store.name} />
-      )}
-    </div>
+    <SozlamalarView
+      initialFeatures={resolveFeatures(store.features)}
+      loginPhone={user?.phone ?? null}
+      store={{
+        // Only the fields the cards edit: the row also holds secrets (telegramWebhookSecret) that must stay on the server.
+        id: store.id,
+        name: store.name,
+        slug: store.slug,
+        currency: store.currency,
+        phone: store.phone,
+        address: store.address,
+        logoUrl: store.logoUrl,
+        usdRate: store.usdRate,
+        showDebtInUsdOnly: store.showDebtInUsdOnly,
+        enableMixedPayment: store.enableMixedPayment,
+        notifyNewOrders: store.notifyNewOrders,
+        soundAlert: store.soundAlert,
+        deliveryReminders: store.deliveryReminders,
+        deliveryReminderMinutes: store.deliveryReminderMinutes,
+        autoPrintReceipt: store.autoPrintReceipt,
+        receiptFooter: store.receiptFooter,
+        telegramUsername: store.telegramUsername,
+        instagramUsername: store.instagramUsername,
+        telegramBotUsername: store.telegramBotUsername,
+        telegramChannelUsername: store.telegramChannelUsername,
+        telegramBotToken: store.telegramBotToken,
+        telegramChatId: store.telegramChatId,
+        fxChannelUsername: store.fxChannelUsername,
+        fxKeyword: store.fxKeyword,
+        fxNumberIndex: store.fxNumberIndex,
+        locationLat: store.locationLat,
+        locationLng: store.locationLng,
+        customPaymentMethods: Array.isArray(store.customPaymentMethods) ? (store.customPaymentMethods as string[]) : null,
+        deferredPaymentMethods:
+          store.deferredPaymentMethods && typeof store.deferredPaymentMethods === "object"
+            ? (store.deferredPaymentMethods as Record<string, boolean>)
+            : null,
+      }}
+      subscription={{
+        state: billing.state,
+        paidUntil: billing.paidUntil,
+        readOnlyFrom: billing.readOnlyFrom,
+        branches,
+        monthly: monthlyAmount(branches, billing.settings),
+        monthlyPrice: billing.settings.monthlyPrice,
+        extraBranchPrice: billing.settings.extraBranchPrice,
+        canPay: cards > 0,
+        unpaid: billing.unpaid.map((i) => ({ id: i.id, periodStart: i.periodStart, periodEnd: i.periodEnd, amount: i.amount, branches: i.branches })),
+      }}
+    />
   );
 }

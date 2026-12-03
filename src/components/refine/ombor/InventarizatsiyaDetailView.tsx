@@ -416,7 +416,7 @@ export function InventarizatsiyaDetailView({
       <div className="page-h">
         <div className="ttl">
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <Link href="/admin/yangi-dizayn/ombor/inventarizatsiya" className="btn btn-outline btn-sm">
+            <Link href="/admin/ombor/inventarizatsiya" className="btn btn-outline btn-sm">
               <ChevronLeft className="ic" size={16} />
               Orqaga
             </Link>

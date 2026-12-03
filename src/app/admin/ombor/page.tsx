@@ -1,16 +1,15 @@
 import { productImageOmit, withImageUrls } from "@/lib/productImageUrls";
-import { getSession } from "@/lib/auth";
+import { getScope } from "@/lib/scope";
+import { withBranchStock } from "@/lib/stock";
 import { prisma } from "@/lib/prisma";
 import { getInventorySummary } from "@/lib/stats";
 import { getUsdRate, syncUsdPrices } from "@/lib/usdRate";
-import { InventoryTable } from "@/components/inventory/InventoryTable";
-import { InventorySummaryCards } from "@/components/inventory/InventorySummaryCards";
-import { retireForBranches } from "@/lib/oldDesign";
+import { OmborView } from "@/components/refine/OmborView";
 
-export default async function OmborPage() {
-  const session = await getSession();
-  if (!session) return null;
-  await retireForBranches(session.storeId, "/admin/yangi-dizayn/ombor");
+export default async function NewDesignOmborPage() {
+  const scope = await getScope();
+  if (!scope) return null;
+  const { session } = scope;
 
   await syncUsdPrices(session.storeId);
 
@@ -20,21 +19,40 @@ export default async function OmborPage() {
       orderBy: { name: "asc" },
       include: { category: true },
       omit: productImageOmit,
-    }).then(withImageUrls),
+    })
+      // The catalog is shared; stock is the active branch's count (the store total for "all branches").
+      .then((rows) => withBranchStock(rows, scope.branchId))
+      .then(withImageUrls),
     prisma.category.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
-    getInventorySummary(session.storeId),
+    getInventorySummary(session.storeId, scope.branchId),
     prisma.store.findUnique({ where: { id: session.storeId } }),
   ]);
   const usdRateInfo = await getUsdRate(session.storeId);
 
+  // Admins working in one branch can move its stock to the store's other branches.
+  const branches =
+    session.role === "ADMIN" && scope.branchId
+      ? await prisma.branch.findMany({
+          where: { storeId: session.storeId },
+          select: { id: true, name: true },
+          orderBy: [{ isMain: "desc" }, { name: "asc" }],
+        })
+      : [];
+  const fromBranch = branches.find((branch) => branch.id === scope.branchId);
+  const transfer =
+    fromBranch && branches.length > 1
+      ? { fromBranch, branches: branches.filter((branch) => branch.id !== fromBranch.id) }
+      : undefined;
+
   return (
-    <div className="flex flex-col gap-6">
-      <InventorySummaryCards
-        totalCostValue={summary.totalCostValue}
-        totalSaleValue={summary.totalSaleValue}
-        usdRateInfo={usdRateInfo}
-      />
-      <InventoryTable initialProducts={products} categories={categories} usdRate={usdRateInfo?.rate ?? store?.usdRate} />
-    </div>
+    <OmborView
+      initialProducts={products}
+      categories={categories}
+      totalCostValue={summary.totalCostValue}
+      totalSaleValue={summary.totalSaleValue}
+      usdRateInfo={usdRateInfo}
+      usdRate={usdRateInfo?.rate ?? store?.usdRate}
+      transfer={transfer}
+    />
   );
 }

@@ -1,11 +1,14 @@
 import { prisma } from "./prisma";
 
-/** Logins are shared between admin users and employees, so keep them unique across both. */
-export async function isLoginTaken(login: string, exceptEmployeeId?: string) {
+/**
+ * Staff sign in at /<slug>/login with a login that names one account in the store, whether an admin/cashier user or
+ * an employee, so a login must be free across both within the store. Other stores may use the same login.
+ */
+export async function isLoginTaken(storeId: string, login: string, exceptEmployeeId?: string) {
   const [user, employee] = await Promise.all([
-    prisma.user.findUnique({ where: { login }, select: { id: true } }),
+    prisma.user.findUnique({ where: { storeId_login: { storeId, login } }, select: { id: true } }),
     prisma.employee.findFirst({
-      where: { login, ...(exceptEmployeeId ? { id: { not: exceptEmployeeId } } : {}) },
+      where: { storeId, login, ...(exceptEmployeeId ? { id: { not: exceptEmployeeId } } : {}) },
       select: { id: true },
     }),
   ]);

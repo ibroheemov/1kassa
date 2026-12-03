@@ -204,7 +204,7 @@ export function TransferDetailView({
       <div className="page-h">
         <div className="ttl">
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <Link href="/admin/yangi-dizayn/ombor/otkazmalar" className="btn btn-outline btn-sm">
+            <Link href="/admin/ombor/otkazmalar" className="btn btn-outline btn-sm">
               <ChevronLeft className="ic" size={16} />
               Orqaga
             </Link>

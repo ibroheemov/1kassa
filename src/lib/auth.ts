@@ -41,12 +41,17 @@ export async function getSession(): Promise<SessionPayload | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
+  let session: SessionPayload;
   try {
     const { payload } = await jwtVerify(token, secret);
-    return payload as unknown as SessionPayload;
+    session = payload as unknown as SessionPayload;
   } catch {
     return null;
   }
+  // A store the platform admin suspended (or deleted) ends every session at once: pages go to /login, APIs get 401.
+  const active = await prisma.store.findUnique({ where: { id: session.storeId }, select: { suspendedAt: true } });
+  if (!active || active.suspendedAt) return null;
+  return session;
 }
 
 export async function requireSession(): Promise<SessionPayload> {

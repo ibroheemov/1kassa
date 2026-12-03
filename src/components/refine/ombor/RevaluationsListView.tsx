@@ -270,7 +270,7 @@ export function RevaluationsListView({
     }
     setCreateOpen(false);
     toast.success("Qayta baholash yaratildi");
-    router.push(`/admin/yangi-dizayn/ombor/qayta-baholash/${data.id}`);
+    router.push(`/admin/ombor/qayta-baholash/${data.id}`);
   }
 
   async function confirmDelete() {
@@ -527,7 +527,7 @@ export function RevaluationsListView({
                       {visibleCols.has("code") && <td className="mono">{row.code}</td>}
                       {visibleCols.has("name") && (
                         <td>
-                          <Link href={`/admin/yangi-dizayn/ombor/qayta-baholash/${row.id}`} className="strong">
+                          <Link href={`/admin/ombor/qayta-baholash/${row.id}`} className="strong">
                             {row.name}
                           </Link>
                         </td>

@@ -49,6 +49,8 @@ enum OrderStatus {
 model Store {
   id                      String   @id @default(cuid())
   name                    String
+  // Public address: the storefront is /<slug>. Rules and reserved names: src/lib/storeSlug.ts.
+  slug                    String   @unique
   currency                String   @default("so'm")
   phone                   String?
   address                 String?
@@ -67,6 +69,9 @@ model Store {
   telegramBotUsername     String?
   telegramChannelUsername String?
   telegramBotToken        String?
+  // Sent by Telegram as X-Telegram-Bot-Api-Secret-Token on every update to /api/telegram/webhook/<storeId>; set when
+  // the webhook is registered. Null until the store's bot is registered at its per-store address.
+  telegramWebhookSecret   String?
   telegramChatId          String?
   publicUrl               String?
   fxChannelUsername       String?
@@ -82,6 +87,9 @@ model Store {
   paymentMethodOrder      Json?
   // Optional New-design features switched on for this store, e.g. {"delivery":true}; see src/lib/features.ts.
   features                Json?
+  // Set by the platform admin: nobody can sign in, the storefront is closed and online orders are refused.
+  suspendedAt             DateTime?
+  suspendedReason         String?
   createdAt               DateTime @default(now())
 
   users            User[]
@@ -110,6 +118,8 @@ model Store {
   inventoryAudits  InventoryAudit[]
   supplierOrders   SupplierOrder[]
   revaluations     ProductRevaluation[]
+  subscription     Subscription?
+  invoices         Invoice[]
 }
 
 // Per-chat state for the Telegram shopping bot. A bot webhook handles one
@@ -180,13 +190,18 @@ model User {
   storeId   String
   store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name      String
-  login     String   @unique
+  // Unique within the store; staff sign in with it at /<slug>/login.
+  login     String
+  // Admins sign in with this at /login, so it is unique across all stores. Stored as +998XXXXXXXXX.
+  phone     String?  @unique
   password  String
   role      Role     @default(ADMIN)
   // Cashier accounts work in one branch (the main one when empty). Admins switch branches instead.
   branchId  String?
   branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
+
+  @@unique([storeId, login])
 }
 
 model Category {
@@ -809,6 +824,9 @@ model Employee {
   sales          Sale[]
   creditPayments CreditPayment[]
   salaryPayments SalaryPayment[]
+
+  // Within a store, a login names one account across User and Employee (src/lib/loginUnique.ts checks both).
+  @@unique([storeId, login])
 }
 
 model Attendance {
@@ -1142,4 +1160,178 @@ model ProductRevaluationItem {
 
   @@unique([revaluationId, productId])
   @@index([revaluationId])
+}
+
+// People who run the Savdo platform itself (not any store): they create, suspend and support stores at /platform.
+model PlatformAdmin {
+  id           String   @id @default(cuid())
+  name         String
+  login        String   @unique
+  password     String
+  // Base32 TOTP secret for the 2-step code (Google Authenticator and similar).
+  totpSecret   String
+  createdAt    DateTime @default(now())
+  lastSignInAt DateTime?
+
+  auditLog PlatformAuditLog[]
+}
+
+// Everything a platform admin does to a store, and their sign-ins. Never edited or deleted from the app.
+model PlatformAuditLog {
+  id        String        @id @default(cuid())
+  adminId   String
+  admin     PlatformAdmin @relation(fields: [adminId], references: [id])
+  action    String
+  // Kept as a plain id (no relation) so the record outlives a deleted store.
+  storeId   String?
+  detail    Json?
+  createdAt DateTime      @default(now())
+
+  @@index([storeId, createdAt])
+  @@index([createdAt])
+}
+
+// Platform-wide billing settings (one row, id 1), edited at /platform/billing. Prices in so'm.
+model BillingSettings {
+  id               Int      @id @default(1)
+  // Monthly price, including the main branch.
+  monthlyPrice     Int      @default(299000)
+  // Added per month for each branch beyond the first.
+  extraBranchPrice Int      @default(99000)
+  // Free days a new store gets before its first invoice.
+  trialDays        Int      @default(14)
+  // Days after "paid until" during which everything still works (with a banner); then the store is read-only.
+  graceDays        Int      @default(7)
+  // How many days before "paid until" the next invoice is issued.
+  invoiceLeadDays  Int      @default(5)
+  // How long a card stays reserved for one payer after they press "To'lash".
+  paymentWindowMinutes Int  @default(5)
+  updatedAt        DateTime @updatedAt
+}
+
+// One per store: how long it is paid for. Status (active, grace, read-only) follows from paidUntil; see src/lib/billing.ts.
+model Subscription {
+  storeId   String   @id
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  // Never invoiced and never expires (the platform's own store).
+  free      Boolean  @default(false)
+  paidUntil DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PAID
+  VOID
+}
+
+// A month of service. Issued shortly before the period starts; paying it moves the store's paidUntil to periodEnd.
+model Invoice {
+  id          String        @id @default(cuid())
+  storeId     String
+  store       Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  periodStart DateTime
+  periodEnd   DateTime
+  // Branch count and prices when issued, so the amount can always be explained.
+  branches    Int
+  amount      Int
+  status      InvoiceStatus @default(UNPAID)
+  issuedAt    DateTime      @default(now())
+  paidAt      DateTime?
+  // "manual" (marked by a platform admin) or "card" (matched from a card notification).
+  paidVia     String?
+  note        String?
+
+  paymentSessions PaymentSession[]
+
+  @@unique([storeId, periodStart])
+  @@index([status, issuedAt])
+}
+
+// Cards stores pay their subscription to (card-to-card). Payments are recognised from @CardXabarBot notifications,
+// which show only the last 4 digits, so those must be unique among active cards.
+model PaymentCard {
+  id         String   @id @default(cuid())
+  // Full number shown to the payer, e.g. "9860 1234 5678 3522".
+  number     String
+  lastFour   String
+  holderName String
+  // For the platform admin, e.g. "NBU Humo".
+  label      String?
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  sessions PaymentSession[]
+
+  @@index([lastFour])
+}
+
+enum PaymentSessionStatus {
+  OPEN
+  PAID
+  CANCELLED
+}
+
+// A payer pressed "To'lash": one card is reserved for them alone until expiresAt, for one invoice's amount.
+// OPEN past expiresAt simply counts as expired; a notification for a payment made inside the window still matches.
+model PaymentSession {
+  id        String               @id @default(cuid())
+  storeId   String
+  invoiceId String
+  invoice   Invoice              @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  cardId    String
+  card      PaymentCard          @relation(fields: [cardId], references: [id])
+  amount    Int
+  status    PaymentSessionStatus @default(OPEN)
+  createdAt DateTime             @default(now())
+  expiresAt DateTime
+
+  payments CardPayment[]
+
+  @@index([cardId, status, expiresAt])
+  @@index([storeId, status])
+}
+
+enum CardPaymentStatus {
+  MATCHED
+  UNMATCHED
+  IGNORED
+}
+
+// An incoming transfer read from a @CardXabarBot notification (or pasted by a platform admin).
+model CardPayment {
+  id          String            @id @default(cuid())
+  // Telegram message id from the listener, so a message is recorded once; null when pasted by hand.
+  messageKey  String?           @unique
+  cardLastFour String
+  // In so'm (the notification's tiyin are dropped).
+  amount      Int
+  // The time in the notification (minute precision, Tashkent time).
+  occurredAt  DateTime
+  receivedAt  DateTime          @default(now())
+  balanceAfter Int?
+  place       String?
+  raw         String
+  source      String
+  status      CardPaymentStatus @default(UNMATCHED)
+  sessionId   String?
+  session     PaymentSession?   @relation(fields: [sessionId], references: [id])
+  invoiceId   String?
+  note        String?
+
+  @@index([status, receivedAt])
+  @@index([cardLastFour, occurredAt])
+}
+
+// Heartbeat of a background worker (the card listener), so the platform admin can see it is alive.
+model WorkerStatus {
+  id            String    @id
+  // When the worker last checked in (every minute while running).
+  lastSeenAt    DateTime
+  // The newest message it has handled, and when that message was sent.
+  lastMessageId Int?
+  lastMessageAt DateTime?
+  lastError     String?
+  startedAt     DateTime
 }
