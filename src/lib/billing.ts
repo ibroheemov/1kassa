@@ -16,6 +16,7 @@ export type BillingSettingsValues = {
   trialDays: number;
   graceDays: number;
   invoiceLeadDays: number;
+  paymentWindowMinutes: number;
 };
 
 export type BillingState = "free" | "active" | "grace" | "readOnly";

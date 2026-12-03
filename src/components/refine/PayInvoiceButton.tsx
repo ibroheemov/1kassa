@@ -1,0 +1,140 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Check, Copy, Loader2, X } from "lucide-react";
+import { formatSom } from "@/lib/format";
+
+type Session = { id: string; amount: number; expiresAt: string; card: { number: string; holderName: string } };
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn btn-ghost btn-sm"
+      onClick={() => {
+        void navigator.clipboard.writeText(text.replace(/\s/g, ""));
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1500);
+      }}
+    >
+      {copied ? <Check className="ic" size={14} /> : <Copy className="ic" size={14} />}
+      {copied ? "Nusxalandi" : "Nusxalash"}
+    </button>
+  );
+}
+
+/** "To'lash": reserves a card for a few minutes, shows it with the exact amount, and waits for the transfer. */
+export function PayInvoiceButton({ invoiceId }: { invoiceId: string }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [state, setState] = useState<"idle" | "loading" | "waiting" | "paid" | "expired">("idle");
+  const [error, setError] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+  const router = useRouter();
+
+  async function start() {
+    setState("loading");
+    setError("");
+    const res = await fetch("/api/billing/pay", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ invoiceId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError(data.error ?? "Xatolik");
+      setState("idle");
+      return;
+    }
+    setSession(data);
+    setState("waiting");
+  }
+
+  // Countdown, and a check every 4 seconds whether the payment arrived.
+  useEffect(() => {
+    if (state !== "waiting" || !session) return;
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    const poll = window.setInterval(async () => {
+      const res = await fetch(`/api/billing/pay/${session.id}`);
+      const data = (await res.json().catch(() => ({}))) as { state?: string };
+      if (data.state === "paid") {
+        setState("paid");
+        // Let the confirmation show before the page refresh removes the paid invoice (and this screen with it).
+        window.setTimeout(() => router.refresh(), 3000);
+      } else if (data.state === "expired") {
+        setState("expired");
+      }
+    }, 4000);
+    return () => {
+      window.clearInterval(tick);
+      window.clearInterval(poll);
+    };
+  }, [state, session, router]);
+
+  async function close() {
+    if (state === "waiting" && session) await fetch(`/api/billing/pay/${session.id}`, { method: "DELETE" });
+    setSession(null);
+    setState("idle");
+  }
+
+  const secondsLeft = session ? Math.max(0, Math.round((new Date(session.expiresAt).getTime() - now) / 1000)) : 0;
+
+  if (state === "idle" || state === "loading") {
+    return (
+      <div className="flex flex-col gap-1">
+        <button type="button" className="btn btn-primary" onClick={() => void start()} disabled={state === "loading"}>
+          {state === "loading" && <Loader2 className="ic sz-spin" size={16} />}
+          To‘lash
+        </button>
+        {error && <span className="t-body-sm" style={{ color: "var(--danger-text)" }}>{error}</span>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="card" style={{ padding: "var(--sp-5)", display: "flex", flexDirection: "column", gap: "var(--sp-3)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--sp-2)" }}>
+        <b style={{ flex: 1 }}>
+          {state === "paid" ? "To‘lov qabul qilindi" : state === "expired" ? "Vaqt tugadi" : "Kartaga o‘tkazing"}
+        </b>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void close()} aria-label="Yopish">
+          <X className="ic" size={16} />
+        </button>
+      </div>
+
+      {state === "waiting" && session && (
+        <>
+          <p className="t-body-sm">
+            Aynan shu summani shu kartaga <b>{Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}</b> ichida
+            o‘tkazing. To‘lov kelishi bilan bu yerda tasdiqlanadi.
+          </p>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--sp-2)" }}>
+            <span style={{ fontFamily: "var(--font-mono, monospace)", fontSize: 20, fontWeight: 600, flex: 1 }}>{session.card.number}</span>
+            <CopyButton text={session.card.number} />
+          </div>
+          <span className="t-body-sm">{session.card.holderName}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--sp-2)" }}>
+            <span style={{ fontSize: 18, fontWeight: 600, flex: 1 }}>{formatSom(session.amount)}</span>
+            <CopyButton text={String(session.amount)} />
+          </div>
+          <span className="t-body-sm" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <Loader2 className="ic sz-spin" size={14} /> To‘lov kutilmoqda…
+          </span>
+        </>
+      )}
+      {state === "paid" && <p className="t-body-sm">Rahmat! Obuna uzaytirildi.</p>}
+      {state === "expired" && (
+        <>
+          <p className="t-body-sm">
+            Agar pulni o‘tkazgan bo‘lsangiz, xavotir olmang: to‘lov baribir tekshiriladi va bir necha daqiqada hisobga olinadi.
+            Hali o‘tkazmagan bo‘lsangiz, qayta boshlang.
+          </p>
+          <button type="button" className="btn btn-secondary" onClick={() => void start()}>
+            Qayta boshlash
+          </button>
+        </>
+      )}
+    </div>
+  );
+}

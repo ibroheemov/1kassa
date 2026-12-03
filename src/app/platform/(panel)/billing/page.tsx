@@ -4,6 +4,9 @@ import { formatSom } from "@/lib/format";
 import { getBillingSettings, storeBilling } from "@/lib/billing";
 import { BillingSettingsForm } from "@/components/platform/BillingControls";
 import { InvoiceTable } from "@/components/platform/InvoiceTable";
+import { AddCardForm, CardToggle, PasteNotification, UnmatchedActions } from "@/components/platform/CardControls";
+import { maskCard } from "@/lib/cardPayments";
+import { formatDate, formatDateTime } from "@/lib/platformFormat";
 
 export const dynamic = "force-dynamic";
 
@@ -12,11 +15,16 @@ export default async function PlatformBillingPage() {
   const paying = await prisma.subscription.findMany({ where: { free: false }, select: { storeId: true } });
   for (const { storeId } of paying) await storeBilling(storeId);
 
-  const [settings, unpaid, paid] = await Promise.all([
+  const [settings, unpaid, paid, cards, payments] = await Promise.all([
     getBillingSettings(),
     prisma.invoice.findMany({ where: { status: "UNPAID" }, orderBy: { periodStart: "asc" }, include: { store: { select: { id: true, name: true } } } }),
     prisma.invoice.findMany({ where: { status: "PAID" }, orderBy: { paidAt: "desc" }, take: 20, include: { store: { select: { id: true, name: true } } } }),
+    prisma.paymentCard.findMany({ orderBy: [{ active: "desc" }, { createdAt: "asc" }] }),
+    prisma.cardPayment.findMany({ orderBy: { receivedAt: "desc" }, take: 30 }),
   ]);
+  const unmatched = payments.filter((p) => p.status === "UNMATCHED");
+  const invoiceOptions = unpaid.map((i) => ({ id: i.id, label: `${i.store.name} · ${formatSom(i.amount)} · ${formatDate(i.periodStart)}` }));
+  const STATUS = { MATCHED: "to'landi", UNMATCHED: "bog'lanmagan", IGNORED: "e'tiborsiz" } as const;
   const owed = unpaid.reduce((sum, i) => sum + i.amount, 0);
 
   return (
@@ -35,6 +43,7 @@ export default async function PlatformBillingPage() {
               trialDays: settings.trialDays,
               graceDays: settings.graceDays,
               invoiceLeadDays: settings.invoiceLeadDays,
+              paymentWindowMinutes: settings.paymentWindowMinutes,
             }}
           />
         </CardContent>
@@ -52,6 +61,69 @@ export default async function PlatformBillingPage() {
           ) : (
             <InvoiceTable invoices={unpaid} actions />
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Kartalar · {cards.filter((c) => c.active).length} ta faol</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <p className="text-xs text-muted">
+            To&apos;lovchiga bitta bo&apos;sh karta beriladi va u {settings.paymentWindowMinutes} daqiqa faqat unga band bo&apos;ladi. Bir vaqtda nechta
+            karta bo&apos;lsa, shuncha do&apos;kon to&apos;lay oladi. Kartaning oxirgi 4 raqami faol kartalar orasida takrorlanmasin.
+          </p>
+          {cards.length > 0 && (
+            <ul className="flex flex-col divide-y divide-border text-sm">
+              {cards.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-3 py-2">
+                  <span className={`font-mono ${c.active ? "" : "text-muted line-through"}`}>{maskCard(c.number)}</span>
+                  <span>{c.holderName}</span>
+                  {c.label && <span className="text-muted">{c.label}</span>}
+                  <span className="ml-auto">
+                    <CardToggle cardId={c.id} active={c.active} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <AddCardForm />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Kartaga kelgan to&apos;lovlar{unmatched.length ? ` · ${unmatched.length} ta bog'lanmagan` : ""}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {payments.length === 0 ? (
+            <p className="text-sm text-muted">Hali to&apos;lov kelmagan.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border text-sm">
+              {payments.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center gap-3 py-2">
+                  <span className="w-36 shrink-0 text-muted">{formatDateTime(p.occurredAt)}</span>
+                  <span className="font-mono">***{p.cardLastFour}</span>
+                  <span className="font-medium">{formatSom(p.amount)}</span>
+                  <span className={p.status === "UNMATCHED" ? "text-danger" : "text-muted"}>
+                    {STATUS[p.status]}
+                    {p.note ? ` · ${p.note}` : ""}
+                  </span>
+                  {p.status === "UNMATCHED" && (
+                    <span className="ml-auto">
+                      <UnmatchedActions paymentId={p.id} invoices={invoiceOptions} />
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <details>
+            <summary className="cursor-pointer text-sm text-muted">Xabarni qo&apos;lda qo&apos;shish (@CardXabarBot matni)</summary>
+            <div className="mt-3">
+              <PasteNotification />
+            </div>
+          </details>
         </CardContent>
       </Card>
 
