@@ -57,6 +57,17 @@ export function SubscriptionCard({ view }: { view: SubscriptionView }) {
         </section>
       )}
 
+      {view.state === "active" && view.unpaid.length === 0 && view.canPay && (
+        <section className="sz-group">
+          <h4 className="t-overline">Oldindan to‘lash</h4>
+          <p className="t-body-sm">
+            Keyingi oy uchun {formatSom(view.monthly)} hozir to‘lanishi mumkin: obuna {dateFmt.format(view.paidUntil!)} dan keyin yana bir
+            oyga uzayadi, qolgan kunlar yo‘qolmaydi.
+          </p>
+          <PayInvoiceButton label="Oldindan to‘lash" />
+        </section>
+      )}
+
       {view.unpaid.length > 0 && (
         <section className="sz-group">
           <h4 className="t-overline">To‘lanishi kerak</h4>

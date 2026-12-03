@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { BillingError, getBillingSettings, payInvoice } from "./billing";
+import { BillingError, ensureNextInvoice, getBillingSettings, payInvoice } from "./billing";
 import type { CardCredit } from "./cardXabar";
 
 // Card-to-card subscription payments.
@@ -67,6 +67,21 @@ export async function startPaymentSession(storeId: string, invoiceId: string) {
       include: { card: true },
     });
   });
+}
+
+/**
+ * Paying ahead: the invoice for the month after the current paid period (the trial included), issued now. Paying it
+ * adds that month after paidUntil, so no paid or free days are lost. Returns the store's oldest unpaid invoice if one
+ * is already open.
+ */
+export async function earlyInvoice(storeId: string) {
+  const open = await prisma.invoice.findFirst({ where: { storeId, status: "UNPAID" }, orderBy: { periodStart: "asc" } });
+  if (open) return open;
+  const sub = await prisma.subscription.findUnique({ where: { storeId } });
+  if (!sub || sub.free) throw new PaymentError("Bu do'kon uchun to'lov olinmaydi");
+  const invoice = await ensureNextInvoice(storeId, sub.paidUntil, await getBillingSettings(), new Date(), true);
+  if (!invoice) throw new PaymentError("Hisobni yaratib bo'lmadi");
+  return invoice;
 }
 
 /** The payer closed the window: the card is free for the next payer at once. */

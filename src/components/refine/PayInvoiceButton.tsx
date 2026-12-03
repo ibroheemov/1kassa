@@ -25,8 +25,11 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-/** "To'lash": reserves a card for a few minutes, shows it with the exact amount, and waits for the transfer. */
-export function PayInvoiceButton({ invoiceId }: { invoiceId: string }) {
+/**
+ * "To'lash": reserves a card for a few minutes, shows it with the exact amount, and waits for the transfer.
+ * Without an invoiceId it pays the next month ahead ("Oldindan to'lash").
+ */
+export function PayInvoiceButton({ invoiceId, label = "To‘lash" }: { invoiceId?: string; label?: string }) {
   const [session, setSession] = useState<Session | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "waiting" | "paid" | "expired">("idle");
   const [error, setError] = useState("");
@@ -39,7 +42,7 @@ export function PayInvoiceButton({ invoiceId }: { invoiceId: string }) {
     const res = await fetch("/api/billing/pay", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ invoiceId }),
+      body: JSON.stringify(invoiceId ? { invoiceId } : { early: true }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -85,7 +88,7 @@ export function PayInvoiceButton({ invoiceId }: { invoiceId: string }) {
       <div className="flex flex-col gap-1">
         <button type="button" className="btn btn-primary" onClick={() => void start()} disabled={state === "loading"}>
           {state === "loading" && <Loader2 className="ic sz-spin" size={16} />}
-          To‘lash
+          {label}
         </button>
         {error && <span className="t-body-sm" style={{ color: "var(--danger-text)" }}>{error}</span>}
       </div>
