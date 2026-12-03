@@ -87,6 +87,9 @@ model Store {
   paymentMethodOrder      Json?
   // Optional New-design features switched on for this store, e.g. {"delivery":true}; see src/lib/features.ts.
   features                Json?
+  // Set by the platform admin: nobody can sign in, the storefront is closed and online orders are refused.
+  suspendedAt             DateTime?
+  suspendedReason         String?
   createdAt               DateTime @default(now())
 
   users            User[]
@@ -907,4 +910,33 @@ model SaleDraft {
 
   @@index([storeId, kind, updatedAt])
   @@index([branchId])
+}
+
+// People who run the Savdo platform itself (not any store): they create, suspend and support stores at /platform.
+model PlatformAdmin {
+  id           String   @id @default(cuid())
+  name         String
+  login        String   @unique
+  password     String
+  // Base32 TOTP secret for the 2-step code (Google Authenticator and similar).
+  totpSecret   String
+  createdAt    DateTime @default(now())
+  lastSignInAt DateTime?
+
+  auditLog PlatformAuditLog[]
+}
+
+// Everything a platform admin does to a store, and their sign-ins. Never edited or deleted from the app.
+model PlatformAuditLog {
+  id        String        @id @default(cuid())
+  adminId   String
+  admin     PlatformAdmin @relation(fields: [adminId], references: [id])
+  action    String
+  // Kept as a plain id (no relation) so the record outlives a deleted store.
+  storeId   String?
+  detail    Json?
+  createdAt DateTime      @default(now())
+
+  @@index([storeId, createdAt])
+  @@index([createdAt])
 }

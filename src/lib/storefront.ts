@@ -7,5 +7,7 @@ import { slugProblem } from "./storeSlug";
  */
 export async function findStoreBySlug(slug: string) {
   if (slugProblem(slug) === "shape" || slug.length > 64) return null;
-  return prisma.store.findUnique({ where: { slug } });
+  const store = await prisma.store.findUnique({ where: { slug } });
+  // A suspended store's public pages and APIs are closed, the same as an unknown one.
+  return store && !store.suspendedAt ? store : null;
 }
