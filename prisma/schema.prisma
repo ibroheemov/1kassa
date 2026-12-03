@@ -1075,3 +1075,15 @@ model CardPayment {
   @@index([status, receivedAt])
   @@index([cardLastFour, occurredAt])
 }
+
+// Heartbeat of a background worker (the card listener), so the platform admin can see it is alive.
+model WorkerStatus {
+  id            String    @id
+  // When the worker last checked in (every minute while running).
+  lastSeenAt    DateTime
+  // The newest message it has handled, and when that message was sent.
+  lastMessageId Int?
+  lastMessageAt DateTime?
+  lastError     String?
+  startedAt     DateTime
+}
