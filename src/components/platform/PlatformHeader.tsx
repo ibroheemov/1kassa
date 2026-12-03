@@ -32,6 +32,7 @@ export function PlatformHeader({ adminName }: { adminName: string }) {
         </span>
         <nav className="flex gap-1">
           {link("/platform", "Do'konlar", pathname === "/platform" || (pathname.startsWith("/platform/stores/") && pathname !== "/platform/stores/new"))}
+          {link("/platform/billing", "To'lovlar", pathname === "/platform/billing")}
           {link("/platform/stores/new", "Yangi do'kon", pathname === "/platform/stores/new")}
         </nav>
         <span className="ml-auto text-sm text-muted">{adminName}</span>

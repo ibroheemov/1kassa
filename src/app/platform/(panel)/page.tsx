@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function PlatformStoresPage() {
   const stores = await platformStoreRows();
   const totalPhotos = stores.reduce((sum, s) => sum + s.photoBytes, 0);
+  const now = new Date();
 
   return (
     <div className="flex flex-col gap-4">
@@ -35,6 +36,7 @@ export default async function PlatformStoresPage() {
               <th className="px-4 py-3 font-medium">Do&apos;kon</th>
               <th className="px-4 py-3 font-medium">Egasi</th>
               <th className="px-4 py-3 font-medium">Holat</th>
+              <th className="px-4 py-3 font-medium">To&apos;langan</th>
               <th className="px-4 py-3 text-right font-medium">Filiallar</th>
               <th className="px-4 py-3 text-right font-medium">Xodimlar</th>
               <th className="px-4 py-3 text-right font-medium">Mahsulotlar</th>
@@ -64,6 +66,13 @@ export default async function PlatformStoresPage() {
                 </td>
                 <td className="px-4 py-3">
                   {s.suspendedAt ? <Badge tone="danger">To&apos;xtatilgan</Badge> : <Badge tone="accent">Faol</Badge>}
+                </td>
+                <td className="px-4 py-3">
+                  {!s.subscription || s.subscription.free ? (
+                    <span className="text-muted">bepul</span>
+                  ) : (
+                    <span className={s.subscription.paidUntil < now ? "text-danger" : ""}>{formatDate(s.subscription.paidUntil)} gacha</span>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right">{s.branches}</td>
                 <td className="px-4 py-3 text-right">{s.staff}</td>

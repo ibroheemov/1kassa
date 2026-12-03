@@ -14,6 +14,7 @@ export type StoreRow = {
   lastSaleAt: Date | null;
   /** Bytes of product and employee photos kept in the database (the bulk of a store's size). */
   photoBytes: number;
+  subscription: { free: boolean; paidUntil: Date } | null;
 };
 
 /** One row per store for the platform admin's store list (and its detail page with `storeId`). */
@@ -33,6 +34,7 @@ export async function platformStoreRows(storeId?: string): Promise<StoreRow[]> {
         slug: true,
         createdAt: true,
         suspendedAt: true,
+        subscription: { select: { free: true, paidUntil: true } },
         users: { where: { role: "ADMIN" }, orderBy: { createdAt: "asc" }, take: 1, select: { name: true, phone: true } },
         _count: { select: { branches: true, users: true, employees: true, products: true } },
       },
@@ -69,6 +71,7 @@ export async function platformStoreRows(storeId?: string): Promise<StoreRow[]> {
     salesThisMonth: salesBy.get(s.id) ?? 0,
     lastSaleAt: lastBy.get(s.id) ?? null,
     photoBytes: photosBy.get(s.id) ?? 0,
+    subscription: s.subscription,
   }));
 }
 

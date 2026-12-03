@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AdminShell } from "@/components/layout/AdminShell";
+import { BillingBanner } from "@/components/billing/BillingBanner";
+import { storeBilling } from "@/lib/billing";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -17,8 +19,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (!store || !user) redirect("/login");
 
+  // Also issues the next invoice when it is due, so billing needs no scheduler. Covers New design pages too: for them
+  // AdminShell renders its children (this banner and the New design layout) as they are.
+  const billing = await storeBilling(store.id);
+  const amountDue = billing.unpaid.reduce((sum, invoice) => sum + invoice.amount, 0);
+
   return (
     <AdminShell storeName={store.name} userName={user.name} restricted={isEmployee}>
+      <BillingBanner status={billing} amountDue={amountDue} isAdmin={session.role === "ADMIN"} />
       {children}
     </AdminShell>
   );
