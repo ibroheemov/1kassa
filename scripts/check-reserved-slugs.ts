@@ -20,7 +20,8 @@ function appSegments(dir: string): string[] {
     const name = entry.name;
     if (name.startsWith("(") && name.endsWith(")")) out.push(...appSegments(join(dir, name)));
     else if (name.startsWith("_") || name.startsWith("@")) continue; // private folders and parallel-route slots
-    else if (name.startsWith("[")) throw new Error(`Dynamic top-level route ${join(dir, name)}: slugs need their own check`);
+    else if (name === "[slug]") continue; // the storefront itself: /<slug>
+    else if (name.startsWith("[")) throw new Error(`Dynamic top-level route ${join(dir, name)} would clash with /[slug]`);
     else out.push(name);
   }
   return out;

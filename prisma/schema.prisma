@@ -49,6 +49,8 @@ enum OrderStatus {
 model Store {
   id                      String   @id @default(cuid())
   name                    String
+  // Public address: the storefront is /<slug>. Rules and reserved names: src/lib/storeSlug.ts.
+  slug                    String   @unique
   currency                String   @default("so'm")
   phone                   String?
   address                 String?
@@ -67,6 +69,9 @@ model Store {
   telegramBotUsername     String?
   telegramChannelUsername String?
   telegramBotToken        String?
+  // Sent by Telegram as X-Telegram-Bot-Api-Secret-Token on every update to /api/telegram/webhook/<storeId>; set when
+  // the webhook is registered. Null until the store's bot is registered at its per-store address.
+  telegramWebhookSecret   String?
   telegramChatId          String?
   publicUrl               String?
   fxChannelUsername       String?
@@ -82,6 +87,9 @@ model Store {
   paymentMethodOrder      Json?
   // Optional New-design features switched on for this store, e.g. {"delivery":true}; see src/lib/features.ts.
   features                Json?
+  // Set by the platform admin: nobody can sign in, the storefront is closed and online orders are refused.
+  suspendedAt             DateTime?
+  suspendedReason         String?
   createdAt               DateTime @default(now())
 
   users            User[]
@@ -177,13 +185,18 @@ model User {
   storeId   String
   store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name      String
-  login     String   @unique
+  // Unique within the store; staff sign in with it at /<slug>/login.
+  login     String
+  // Admins sign in with this at /login, so it is unique across all stores. Stored as +998XXXXXXXXX.
+  phone     String?  @unique
   password  String
   role      Role     @default(ADMIN)
   // Cashier accounts work in one branch (the main one when empty). Admins switch branches instead.
   branchId  String?
   branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
+
+  @@unique([storeId, login])
 }
 
 model Category {
@@ -774,6 +787,9 @@ model Employee {
   sales          Sale[]
   creditPayments CreditPayment[]
   salaryPayments SalaryPayment[]
+
+  // Within a store, a login names one account across User and Employee (src/lib/loginUnique.ts checks both).
+  @@unique([storeId, login])
 }
 
 model Attendance {
@@ -894,4 +910,33 @@ model SaleDraft {
 
   @@index([storeId, kind, updatedAt])
   @@index([branchId])
+}
+
+// People who run the Savdo platform itself (not any store): they create, suspend and support stores at /platform.
+model PlatformAdmin {
+  id           String   @id @default(cuid())
+  name         String
+  login        String   @unique
+  password     String
+  // Base32 TOTP secret for the 2-step code (Google Authenticator and similar).
+  totpSecret   String
+  createdAt    DateTime @default(now())
+  lastSignInAt DateTime?
+
+  auditLog PlatformAuditLog[]
+}
+
+// Everything a platform admin does to a store, and their sign-ins. Never edited or deleted from the app.
+model PlatformAuditLog {
+  id        String        @id @default(cuid())
+  adminId   String
+  admin     PlatformAdmin @relation(fields: [adminId], references: [id])
+  action    String
+  // Kept as a plain id (no relation) so the record outlives a deleted store.
+  storeId   String?
+  detail    Json?
+  createdAt DateTime      @default(now())
+
+  @@index([storeId, createdAt])
+  @@index([createdAt])
 }

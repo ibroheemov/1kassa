@@ -33,14 +33,9 @@ export default async function SozlamalarPage() {
         : null,
   };
 
-  const slug = store.name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "") || "dokon";
-
   return (
     <div className="flex flex-col gap-6">
-      <StorefrontLinkCard slug={slug} />
+      <StorefrontLinkCard slug={store.slug} />
       <PaymentSettingsCard store={storeData} />
       <UsdRateCard store={storeData} />
       <NotificationsCard store={storeData} />

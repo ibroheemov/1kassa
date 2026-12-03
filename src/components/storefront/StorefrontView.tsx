@@ -19,10 +19,13 @@ type ProductWithCategory = Product & { category: Category | null };
 type CartLine = { product: ProductWithCategory; qty: number };
 
 export function StorefrontView({
+  storeSlug,
   products,
   categories,
   initialOnSaleOnly = false,
 }: {
+  /** The store's slug: its public APIs live under /api/public/<slug>. */
+  storeSlug: string;
   products: ProductWithCategory[];
   categories: Category[];
   initialOnSaleOnly?: boolean;
@@ -194,6 +197,7 @@ export function StorefrontView({
       )}
 
       <CartDrawer
+        storeSlug={storeSlug}
         open={cartOpen}
         onClose={() => setCartOpen(false)}
         cart={cart}
@@ -204,11 +208,13 @@ export function StorefrontView({
 }
 
 function CartDrawer({
+  storeSlug,
   open,
   onClose,
   cart,
   setCart,
 }: {
+  storeSlug: string;
   open: boolean;
   onClose: () => void;
   cart: CartLine[];
@@ -220,20 +226,23 @@ function CartDrawer({
     return user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "";
   });
 
-  // In a private chat with the bot, Telegram's chat id equals the user's own
-  // id — the same id the bot stores as Customer.telegramChatId when the user
-  // registers. Prefer the full name they gave the bot over their raw Telegram
-  // profile name, once it loads.
+  // Opened from the bot: prefer the full name the customer gave the bot over
+  // their raw Telegram profile name, once it loads. The server checks
+  // Telegram's signature on initData, so only the customer themself can read it.
   useEffect(() => {
-    const userId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
-    if (!userId) return;
-    fetch(`/api/public/telegram-customer?chatId=${userId}`)
+    const initData = window.Telegram?.WebApp?.initData;
+    if (!initData) return;
+    fetch(`/api/public/${storeSlug}/telegram-customer`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initData }),
+    })
       .then((res) => res.json())
       .then((data: { name: string | null }) => {
         if (data.name) setName(data.name);
       })
       .catch(() => {});
-  }, []);
+  }, [storeSlug]);
 
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -310,7 +319,7 @@ function CartDrawer({
       return;
     }
     setSubmitting(true);
-    const res = await fetch("/api/public/orders", {
+    const res = await fetch(`/api/public/${storeSlug}/orders`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

@@ -1,5 +1,7 @@
 import { productImageOmit, withImageUrls } from "@/lib/productImageUrls";
+import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { findStoreBySlug } from "@/lib/storefront";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { StorefrontView } from "@/components/storefront/StorefrontView";
 import { TelegramWebAppInit } from "@/components/storefront/TelegramWebAppInit";
@@ -8,20 +10,11 @@ import { Logo } from "@/components/ui/Logo";
 // Shows live stock/prices, so it must not be statically prerendered.
 export const dynamic = "force-dynamic";
 
-export default async function StorefrontPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ aksiya?: string }>;
-}) {
-  const { aksiya } = await searchParams;
-  const store = await prisma.store.findFirst();
-  if (!store) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted">
-        Do&apos;kon topilmadi
-      </div>
-    );
-  }
+export default async function StorefrontPage(props: PageProps<"/[slug]">) {
+  const { slug } = await props.params;
+  const { aksiya } = await props.searchParams;
+  const store = await findStoreBySlug(slug);
+  if (!store) notFound();
 
   await syncUsdPrices(store.id);
 
@@ -48,7 +41,7 @@ export default async function StorefrontPage({
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-4 py-6">
-        <StorefrontView products={products} categories={categories} initialOnSaleOnly={aksiya === "1"} />
+        <StorefrontView storeSlug={store.slug} products={products} categories={categories} initialOnSaleOnly={aksiya === "1"} />
       </div>
     </div>
   );

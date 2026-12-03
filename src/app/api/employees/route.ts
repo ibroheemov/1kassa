@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   if (!body.password) return NextResponse.json({ error: "Parol kiriting" }, { status: 400 });
 
   const login = String(body.login).trim();
-  if (await isLoginTaken(login)) return NextResponse.json({ error: "Bu login band" }, { status: 400 });
+  if (await isLoginTaken(session.storeId, login)) return NextResponse.json({ error: "Bu login band" }, { status: 400 });
   const passwordHash = await bcrypt.hash(String(body.password), 10);
   // No branch given (for example from the Old design form): the employee joins the branch being worked in,
   // or the main branch in the "all branches" view.
