@@ -1,11 +1,11 @@
 {
-  "name": "Texno Chegirma",
-  "short_name": "Texno Chegirma",
-  "description": "Kassa, ombor, moliya, nasiya va onlayn do'kon — bir joyda.",
+  "name": "1kassa",
+  "short_name": "1kassa",
+  "description": "Kassa, ombor, moliya, nasiya va onlayn do‘kon — bir joyda.",
   "start_url": "/admin",
   "display": "standalone",
-  "background_color": "#f4f6f8",
-  "theme_color": "#16a34a",
+  "background_color": "#F4F6FA",
+  "theme_color": "#2457E6",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

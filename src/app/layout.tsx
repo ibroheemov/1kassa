@@ -34,13 +34,13 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Texno Chegirma — Do'koningizni avtomatlashtiring",
-  description: "Kassa, ombor, moliya, nasiya va onlayn do'kon — bir joyda.",
+  title: "1kassa — Do‘koningizni avtomatlashtiring",
+  description: "Kassa, ombor, moliya, nasiya va onlayn do‘kon — bir joyda.",
   manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#16a34a",
+  themeColor: "#2457E6",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
