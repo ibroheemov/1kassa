@@ -1,12 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ExternalLink, Loader2, SlidersHorizontal } from "lucide-react";
+import { Check, Loader2, SlidersHorizontal } from "lucide-react";
 import { FEATURES, type FeatureKey, type Features } from "@/lib/features";
 import { LoginPhoneCard } from "./LoginPhoneCard";
 import { SubscriptionCard, type SubscriptionView } from "./SubscriptionCard";
+import {
+  DataExportCard,
+  NotificationsCard,
+  PasswordCard,
+  PaymentMethodsCard,
+  ReceiptCard,
+  StoreInfoCard,
+  StorefrontLinkCard,
+  TelegramBotCard,
+  UsdRateCard,
+  WipeStoreCard,
+  type StoreSettings,
+} from "./sozlamalar/StoreSettingsCards";
 import "./sozlamalar.css";
 
 async function saveFeature(key: FeatureKey, on: boolean) {
@@ -24,12 +36,12 @@ async function saveFeature(key: FeatureKey, on: boolean) {
 export function SozlamalarView({
   initialFeatures,
   loginPhone,
-  storeSlug,
+  store,
   subscription,
 }: {
   initialFeatures: Features;
   loginPhone: string | null;
-  storeSlug: string;
+  store: StoreSettings;
   subscription: SubscriptionView;
 }) {
   const router = useRouter();
@@ -67,7 +79,7 @@ export function SozlamalarView({
             Tizim
           </span>
           <h1 className="t-h1">Sozlamalar</h1>
-          <p className="t-body-sm">Yangi dizaynda qaysi qo‘shimcha funksiyalar ko‘rinishini tanlang.</p>
+          <p className="t-body-sm">Do‘kon, kassa, chek, bildirishnomalar va qo‘shimcha funksiyalar sozlamalari.</p>
         </div>
       </div>
 
@@ -126,20 +138,18 @@ export function SozlamalarView({
 
       <SubscriptionCard view={subscription} />
 
-      <LoginPhoneCard initialPhone={loginPhone} storeSlug={storeSlug} />
+      <StoreInfoCard store={store} />
+      <StorefrontLinkCard slug={store.slug} />
+      <PaymentMethodsCard store={store} />
+      <UsdRateCard store={store} />
+      <NotificationsCard store={store} />
+      <ReceiptCard store={store} />
+      <TelegramBotCard store={store} />
 
-      <div className="card sz-card sz-other">
-        <div className="sz-head">
-          <div className="sz-head-text">
-            <h3>Boshqa sozlamalar</h3>
-            <p>To‘lov usullari, bildirishnomalar, chek, Telegram bot va ma’lumotlarni eksport qilish hozircha eski dizaynda.</p>
-          </div>
-          <Link href="/admin/sozlamalar" className="btn btn-outline">
-            <ExternalLink className="ic" size={16} />
-            Eski dizaynda ochish
-          </Link>
-        </div>
-      </div>
+      <LoginPhoneCard initialPhone={loginPhone} storeSlug={store.slug} />
+      <PasswordCard />
+      <DataExportCard />
+      <WipeStoreCard storeName={store.name} />
     </>
   );
 }

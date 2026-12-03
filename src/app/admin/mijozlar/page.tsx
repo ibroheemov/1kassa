@@ -1,41 +1,35 @@
 import { getSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { MijozlarTabs } from "@/components/customers/MijozlarTabs";
-import type { CustomerRow } from "@/lib/types";
-import { retireForBranches } from "@/lib/oldDesign";
+import { getCustomerRows, getSegments } from "@/lib/customerRows";
+import { getLoyaltyProgram } from "@/lib/loyaltyProgram";
+import { BarchaMijozlarView } from "@/components/refine/mijozlar/BarchaMijozlarView";
 
-export default async function MijozlarPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const { tab } = await searchParams;
+export default async function NewDesignBarchaMijozlarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ group?: string; tag?: string }>;
+}) {
   const session = await getSession();
   if (!session) return null;
-  await retireForBranches(session.storeId, "/admin/yangi-dizayn/mijozlar");
 
-  const customers = await prisma.customer.findMany({
-    where: { storeId: session.storeId },
-    orderBy: { name: "asc" },
-    include: { sales: true, debts: true },
-  });
+  const [customers, segments, loyalty, params] = await Promise.all([
+    getCustomerRows(session.storeId),
+    getSegments(session.storeId),
+    getLoyaltyProgram(session.storeId),
+    searchParams,
+  ]);
 
-  const now = new Date();
-  const soonCutoff = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
-
-  const rows: CustomerRow[] = customers.map((c) => {
-    const unpaid = c.debts.filter((d) => d.paidAmount < d.totalAmount);
-    const overdue = unpaid.some((d) => new Date(d.dueDate) < now);
-    const dueSoon = !overdue && unpaid.some((d) => new Date(d.dueDate) <= soonCutoff);
-    return {
-      ...c,
-      totalSpent: c.sales.reduce((sum, s) => sum + s.total, 0),
-      debt: c.debts.reduce((sum, d) => sum + (d.totalAmount - d.paidAmount), 0),
-      ordersCount: c.sales.length,
-      overdue,
-      dueSoon,
-    };
-  });
+  const group = typeof params.group === "string" ? params.group : "";
+  const tag = typeof params.tag === "string" ? params.tag : "";
 
   return (
-    <div className="flex flex-col gap-6">
-      <MijozlarTabs customers={rows} initialTab={tab === "buyurtmalar" || tab === "yetkazish" ? tab : "mijozlar"} />
-    </div>
+    <BarchaMijozlarView
+      key={`${group}|${tag}`}
+      customers={customers}
+      groups={segments.groups}
+      tags={segments.tags}
+      tiers={loyalty.enabled ? loyalty.tiers : null}
+      initialGroup={group}
+      initialTag={tag}
+    />
   );
 }

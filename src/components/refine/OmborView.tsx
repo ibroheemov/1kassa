@@ -417,7 +417,7 @@ export function OmborView({
                       <ArrowLeftRight className="ic" size={16} />
                       Filialga o‘tkazish
                     </button>
-                    <Link role="menuitem" className="menu-item" href="/admin/yangi-dizayn/ombor/otkazmalar">
+                    <Link role="menuitem" className="menu-item" href="/admin/ombor/otkazmalar">
                       <History className="ic" size={16} />
                       O‘tkazmalar tarixi
                     </Link>

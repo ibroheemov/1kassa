@@ -225,7 +225,7 @@ async function apiChecks({ prisma, store, a, b, product, tag, check }: Ctx) {
     "/api/payroll?period=all",
     "/api/couriers",
     "/api/orders?period=all",
-    "/admin/yangi-dizayn/qarz-daftari",
+    "/admin/qarz-daftari",
   ];
   for (const path of reads) {
     await check(`${path}: each branch sees only its own`, async () => {

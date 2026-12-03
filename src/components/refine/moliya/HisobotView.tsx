@@ -153,7 +153,7 @@ export function HisobotView() {
             <h2 className="t-h3">Xarajat toifalari</h2>
             <span className="t-caption">Batafsil ro‘yxat “Kirim va chiqim” sahifasida</span>
           </div>
-          <Link href="/admin/yangi-dizayn/moliya/kirim-chiqim" className="btn btn-outline btn-sm">
+          <Link href="/admin/moliya/kirim-chiqim" className="btn btn-outline btn-sm">
             Kirim va chiqim
           </Link>
         </div>

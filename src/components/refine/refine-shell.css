@@ -46,19 +46,6 @@
   white-space: nowrap;
 }
 
-.refine-ds .rf-old-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  margin-top: var(--sp-3);
-  color: var(--sb-accent);
-  font-weight: var(--fw-semibold);
-  text-decoration: none;
-}
-
-.refine-ds .rf-old-link:hover {
-  color: var(--sb-text-strong);
-}
 
 
 /* Full-bleed pages (Kassa): the viewport is split into sidebar + a fixed-height work area (no shell top bar). */
@@ -245,3 +232,18 @@
 .refine-ds .rf-branch-switch-body small {font-size: var(--fs-xs); opacity: .7;}
 .refine-ds .rf-branch-switch-body b {font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--sb-text-strong);}
 .refine-ds .rf-branch-switch select {position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;}
+
+/* Employee check-in entry (MyAttendance) and admin alerts (ShellAlerts). */
+.refine-ds .rf-attendance { height: auto; min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
+.refine-ds .rf-attendance-text { display: flex; flex-direction: column; line-height: 1.2; }
+.refine-ds .rf-attendance-text small { color: var(--sb-text); opacity: .75; font-size: var(--fs-xs); font-weight: var(--fw-regular); }
+.refine-ds .rf-attendance.is-missing .ic { color: var(--warning); }
+.refine-ds .sb-item .count.rf-count-warning { background: var(--warning); }
+
+.refine-ds .rf-toasts { position: fixed; right: var(--sp-4); bottom: var(--sp-4); z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); width: min(380px, calc(100vw - 32px)); pointer-events: none; }
+.refine-ds .rf-toast { pointer-events: auto; border-color: var(--warning-border); }
+.refine-ds .rf-toast.is-overdue { border-color: var(--danger-border); }
+.refine-ds .rf-toast .ic-tile { flex: none; }
+.refine-ds .rf-toast-body { min-width: 0; flex: 1; }
+.refine-ds .rf-toast .x-btn { flex: none; }
+.refine-ds .rf-toasts-more { pointer-events: auto; padding: 4px 12px; border-radius: var(--r-full); background: var(--surface-raised); box-shadow: var(--sh-sm); color: var(--text-3); font-size: var(--fs-xs); }

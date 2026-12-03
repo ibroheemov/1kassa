@@ -17,7 +17,7 @@ export function TransfersView({ transfers, branchId, branchName }: { transfers: 
           </p>
         </div>
         <div className="acts">
-          <Link href="/admin/yangi-dizayn/ombor" className="btn btn-outline btn-lg">
+          <Link href="/admin/ombor" className="btn btn-outline btn-lg">
             <ChevronLeft className="ic" size={18} />
             Omborga qaytish
           </Link>

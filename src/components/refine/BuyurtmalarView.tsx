@@ -12,8 +12,8 @@ const SECTIONS: { key: Section; label: string; icon: typeof Package }[] = [
   { key: "yetkazish", label: "Yetkazish", icon: Truck },
 ];
 
-export function BuyurtmalarView() {
-  const [section, setSection] = useState<Section>("buyurtmalar");
+export function BuyurtmalarView({ initialSection = "buyurtmalar" }: { initialSection?: Section }) {
+  const [section, setSection] = useState<Section>(initialSection);
 
   return (
     <>

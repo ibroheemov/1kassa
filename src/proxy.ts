@@ -72,8 +72,8 @@ export async function proxy(req: NextRequest) {
     if (employeeMayCall(req.method, pathname, employeeId)) return NextResponse.next();
     return NextResponse.json({ error: "Ruxsat yo'q" }, { status: 403 });
   }
-  // Pages: only the two Kassa pages (Old design /admin, New design /admin/yangi-dizayn).
-  if (pathname !== "/admin" && pathname !== "/admin/yangi-dizayn") return NextResponse.redirect(new URL("/admin", req.url));
+  // Pages: only the Kassa (/admin).
+  if (pathname !== "/admin") return NextResponse.redirect(new URL("/admin", req.url));
   return NextResponse.next();
 }
 

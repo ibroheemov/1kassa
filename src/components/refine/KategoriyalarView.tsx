@@ -325,7 +325,7 @@ export function KategoriyalarView({
               : `${visible.length} / ${initialCategories.length} ta kategoriya`}
           </span>
           {uncategorized > 0 && (
-            <Link href="/admin/yangi-dizayn/ombor" className="kt-foot-link">
+            <Link href="/admin/ombor" className="kt-foot-link">
               <PackageX className="ic" size={14} />
               {uncategorized} ta mahsulot kategoriyasiz · Omborda ko‘rish
             </Link>
