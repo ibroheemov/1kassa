@@ -53,3 +53,24 @@ export function KassaMark({ size = 36, mono = false, className }: { size?: numbe
     </svg>
   );
 }
+
+// Mark + wordmark side by side, with the mark scaled so its "1" is exactly as tall as the "k" and placed so the two
+// share a top and a baseline. In the 100-unit mark the 1 spans y 19-64 (0.45 of the height, its middle 8.5% above
+// the receipt's middle); Sora Bold's "k" is 0.73em, its middle 0.02em above the line box's middle.
+// `size` is the wordmark size (as KassaWordmark); the mark is 1.39x that.
+export const LOCKUP_MARK_SCALE = (0.73 * (120 / 140)) / 0.45;
+
+export function KassaLogo({ size = 36, mono = false, className }: { size?: number; mono?: boolean; className?: string }) {
+  const mark = size * LOCKUP_MARK_SCALE;
+  const shift = 0.085 * mark - 0.02 * size * (120 / 140);
+  return (
+    <span className={className} style={{ display: "inline-flex", alignItems: "center" }} aria-label="1kassa" role="img">
+      <span style={{ display: "flex", transform: `translateY(${shift.toFixed(2)}px)` }} aria-hidden="true">
+        <KassaMark size={mark} mono={mono} />
+      </span>
+      <span aria-hidden="true">
+        <KassaWordmark size={size} />
+      </span>
+    </span>
+  );
+}

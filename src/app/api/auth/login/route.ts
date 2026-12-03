@@ -6,12 +6,12 @@ import { normalizeUzPhone } from "@/lib/phone";
 import { LAST_STORE_COOKIE, LAST_STORE_MAX_AGE } from "@/lib/storeLogin";
 
 const suspended = () =>
-  NextResponse.json({ error: "Do'kon vaqtincha to'xtatilgan. Savdo bilan bog'laning" }, { status: 403 });
+  NextResponse.json({ error: "Do‘kon vaqtincha to‘xtatilgan. Savdo bilan bog‘laning" }, { status: 403 });
 
-// Two ways in:
-// - { phone, password }: a store administrator at /login. The phone is unique across all stores, so it finds the store.
-// - { store, login, password }: anyone in the store (admin, cashier or employee) at /<slug>/login. Logins are only
-//   unique within a store, so the store's slug comes with them.
+// Two ways in, both from the tabs on /login:
+// - { phone, password }: a store administrator. The phone is unique across all stores, so it finds the store.
+// - { store, login, password }: anyone in the store (admin, cashier or employee). Logins are only unique within a
+//   store, so the store's code (its slug) comes with them.
 export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as { phone?: string; store?: string; login?: string; password?: string };
   const password = body.password ?? "";
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   if (body.phone !== undefined) {
     const phone = normalizeUzPhone(body.phone);
     if (!phone || !password) return NextResponse.json({ error: "Telefon raqam va parolni kiriting" }, { status: 400 });
-    const invalid = NextResponse.json({ error: "Telefon raqam yoki parol noto'g'ri" }, { status: 401 });
+    const invalid = NextResponse.json({ error: "Telefon raqam yoki parol noto‘g‘ri" }, { status: 401 });
 
     const user = await prisma.user.findUnique({ where: { phone }, include: { store: { select: { suspendedAt: true } } } });
     if (!user || user.role !== "ADMIN" || !(await bcrypt.compare(password, user.password))) return invalid;
@@ -32,10 +32,10 @@ export async function POST(req: NextRequest) {
   if (!body.store || !login || !password) {
     return NextResponse.json({ error: "Login va parolni kiriting" }, { status: 400 });
   }
-  const store = await prisma.store.findUnique({ where: { slug: body.store } });
-  if (!store) return NextResponse.json({ error: "Do'kon topilmadi" }, { status: 404 });
+  const store = await prisma.store.findUnique({ where: { slug: body.store.trim().toLowerCase() } });
+  if (!store) return NextResponse.json({ error: "Do‘kon topilmadi" }, { status: 404 });
   if (store.suspendedAt) return suspended();
-  const invalid = NextResponse.json({ error: "Login yoki parol noto'g'ri" }, { status: 401 });
+  const invalid = NextResponse.json({ error: "Login yoki parol noto‘g‘ri" }, { status: 401 });
 
   const user = await prisma.user.findUnique({ where: { storeId_login: { storeId: store.id, login } } });
   if (user) {

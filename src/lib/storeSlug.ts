@@ -1,4 +1,4 @@
-// Store slugs: each store's public address is savdo.uz/<slug> (storefront) and savdo.uz/<slug>/login (staff).
+// Store slugs: each store's public address is savdo.uz/<slug> (storefront); staff enter the slug as the store code at savdo.uz/login.
 // A slug shares the top level of the URL with the app's own routes, so those names can never be a store's slug.
 // `npx tsx scripts/check-reserved-slugs.ts` fails when a top-level route or public folder is missing from the list.
 

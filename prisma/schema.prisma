@@ -187,7 +187,7 @@ model User {
   storeId   String
   store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name      String
-  // Unique within the store; staff sign in with it at /<slug>/login.
+  // Unique within the store; staff sign in with it (plus the store's code) at /login.
   login     String
   // Admins sign in with this at /login, so it is unique across all stores. Stored as +998XXXXXXXXX.
   phone     String?  @unique

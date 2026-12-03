@@ -1,7 +1,7 @@
 import { prisma } from "./prisma";
 
 /**
- * Staff sign in at /<slug>/login with a login that names one account in the store, whether an admin/cashier user or
+ * Staff sign in at /login with their store's code and a login that names one account in the store, whether an admin/cashier user or
  * an employee, so a login must be free across both within the store. Other stores may use the same login.
  */
 export async function isLoginTaken(storeId: string, login: string, exceptEmployeeId?: string) {

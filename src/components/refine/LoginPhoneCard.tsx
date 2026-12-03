@@ -47,7 +47,7 @@ export function LoginPhoneCard({ initialPhone, storeSlug }: { initialPhone: stri
             {saved
               ? `Kabinetga /login sahifasida ${formatUzDigits(uzPhoneDigits(saved))} raqami bilan kirasiz.`
               : "Telefon raqamingizni qo‘shing: do‘kon egasi /login sahifasida telefon raqam bilan kiradi."}{" "}
-            Xodimlar /{storeSlug}/login sahifasida login bilan kiradi.
+            Xodimlar /login sahifasidagi «Xodim» bo‘limida do‘kon kodi ({storeSlug}) va login bilan kiradi.
           </p>
         </div>
         {done && (

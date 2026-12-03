@@ -16,7 +16,7 @@ export type NewStore = {
   ownerPhone: string;
   /** Generated when left out; either way it is returned once and never stored in plain text. */
   ownerPassword?: string;
-  /** The owner's login for /<slug>/login; "admin" when left out. */
+  /** The owner's staff-tab login at /login; "admin" when left out. */
   ownerLogin?: string;
   /** Free days before the first invoice; the platform's billing setting when left out. */
   trialDays?: number;
