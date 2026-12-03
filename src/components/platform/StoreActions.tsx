@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Field";
+import { Button, ErrorText, Input } from "./ui";
 
 /** Suspend or restore a store. */
 export function SuspendControl({ storeId, suspended }: { storeId: string; suspended: boolean }) {
@@ -14,7 +13,7 @@ export function SuspendControl({ storeId, suspended }: { storeId: string; suspen
   const router = useRouter();
 
   async function send(nextSuspended: boolean) {
-    if (nextSuspended && !window.confirm("Do'kon to'xtatilsinmi? Hech kim kira olmaydi, onlayn do'kon yopiladi.")) return;
+    if (nextSuspended && !window.confirm("Do‘kon to‘xtatilsinmi? Hech kim kira olmaydi, onlayn do‘kon yopiladi.")) return;
     setSaving(true);
     setError("");
     const res = await fetch(`/api/platform/stores/${storeId}`, {
@@ -40,14 +39,14 @@ export function SuspendControl({ storeId, suspended }: { storeId: string; suspen
         </Button>
       ) : (
         <div className="flex gap-2">
-          <Input className="flex-1" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Sababi (masalan: to'lov qilinmagan)" />
+          <Input className="flex-1" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Sababi (masalan: to‘lov qilinmagan)" />
           <Button variant="danger" disabled={saving || !reason.trim()} onClick={() => send(true)}>
             {saving && <Loader2 size={16} className="animate-spin" />}
-            To&apos;xtatish
+            To‘xtatish
           </Button>
         </div>
       )}
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <ErrorText>{error}</ErrorText>}
     </div>
   );
 }
@@ -75,7 +74,7 @@ export function ResetPasswordButton({ storeId, userId, userName }: { storeId: st
 
   return password ? (
     <span className="text-sm">
-      Yangi parol: <b className="font-mono">{password}</b> <span className="text-muted">(faqat hozir ko&apos;rinadi)</span>
+      Yangi parol: <b className="font-mono">{password}</b> <span className="text-muted">(faqat hozir ko‘rinadi)</span>
     </span>
   ) : (
     <Button size="sm" variant="secondary" disabled={saving} onClick={reset}>

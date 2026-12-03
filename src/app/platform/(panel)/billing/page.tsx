@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Card, CardContent, CardHeader, CardTitle, PageHead } from "@/components/platform/ui";
 import { prisma } from "@/lib/prisma";
 import { formatSom } from "@/lib/format";
 import { getBillingSettings, storeBilling } from "@/lib/billing";
@@ -26,12 +26,12 @@ export default async function PlatformBillingPage() {
   ]);
   const unmatched = payments.filter((p) => p.status === "UNMATCHED");
   const invoiceOptions = unpaid.map((i) => ({ id: i.id, label: `${i.store.name} · ${formatSom(i.amount)} · ${formatDate(i.periodStart)}` }));
-  const STATUS = { MATCHED: "to'landi", UNMATCHED: "bog'lanmagan", IGNORED: "e'tiborsiz" } as const;
+  const STATUS = { MATCHED: "to‘landi", UNMATCHED: "bog‘lanmagan", IGNORED: "e’tiborsiz" } as const;
   const owed = unpaid.reduce((sum, i) => sum + i.amount, 0);
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-bold">To&apos;lovlar</h1>
+    <>
+      <PageHead title="To‘lovlar" subtitle="Narxlar, hisoblar va kartaga kelgan to‘lovlar" />
 
       <Card>
         <CardHeader>
@@ -54,12 +54,12 @@ export default async function PlatformBillingPage() {
       <Card>
         <CardHeader>
           <CardTitle>
-            To&apos;lanmagan hisoblar · {unpaid.length} ta · {formatSom(owed)}
+            To‘lanmagan hisoblar · {unpaid.length} ta · {formatSom(owed)}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {unpaid.length === 0 ? (
-            <p className="text-sm text-muted">Hammasi to&apos;langan.</p>
+            <p className="text-sm text-muted">Hammasi to‘langan.</p>
           ) : (
             <InvoiceTable invoices={unpaid} actions />
           )}
@@ -71,14 +71,14 @@ export default async function PlatformBillingPage() {
           <CardTitle>Kartalar · {cards.filter((c) => c.active).length} ta faol</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <p className="text-xs text-muted">
-            To&apos;lovchiga bitta bo&apos;sh karta beriladi va u {settings.paymentWindowMinutes} daqiqa faqat unga band bo&apos;ladi. Bir vaqtda nechta
-            karta bo&apos;lsa, shuncha do&apos;kon to&apos;lay oladi. Kartaning oxirgi 4 raqami faol kartalar orasida takrorlanmasin.
+          <p className="help">
+            To‘lovchiga bitta bo‘sh karta beriladi va u {settings.paymentWindowMinutes} daqiqa faqat unga band bo‘ladi. Bir vaqtda nechta
+            karta bo‘lsa, shuncha do‘kon to‘lay oladi. Kartaning oxirgi 4 raqami faol kartalar orasida takrorlanmasin.
           </p>
           {cards.length > 0 && (
-            <ul className="flex flex-col divide-y divide-border text-sm">
+            <ul className="pf-rows text-sm">
               {cards.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center gap-3 py-2">
+                <li key={c.id} className="flex flex-wrap items-center gap-3">
                   <span className={`font-mono ${c.active ? "" : "text-muted line-through"}`}>{maskCard(c.number)}</span>
                   <span>{c.holderName}</span>
                   {c.label && <span className="text-muted">{c.label}</span>}
@@ -95,25 +95,25 @@ export default async function PlatformBillingPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Kartaga kelgan to&apos;lovlar{unmatched.length ? ` · ${unmatched.length} ta bog'lanmagan` : ""}</CardTitle>
+          <CardTitle>Kartaga kelgan to‘lovlar{unmatched.length ? ` · ${unmatched.length} ta bog‘lanmagan` : ""}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <p className={`text-sm ${listener.state === "running" ? "text-muted" : "text-danger"}`}>
             @CardXabarBot tinglovchisi:{" "}
             {listener.state === "never"
-              ? "hali ishga tushirilmagan. Hozircha xabarlarni pastda qo'lda qo'shing."
+              ? "hali ishga tushirilmagan. Hozircha xabarlarni pastda qo‘lda qo‘shing."
               : listener.state === "running"
                 ? "ishlayapti"
-                : `to'xtagan (oxirgi aloqa ${formatDateTime(listener.status!.lastSeenAt)}). To'lovlar avtomatik tasdiqlanmaydi.`}
+                : `to‘xtagan (oxirgi aloqa ${formatDateTime(listener.status!.lastSeenAt)}). To‘lovlar avtomatik tasdiqlanmaydi.`}
             {listener.status?.lastMessageAt && ` · oxirgi xabar ${formatDateTime(listener.status.lastMessageAt)}`}
             {listener.status?.lastError && ` · xato: ${listener.status.lastError}`}
           </p>
           {payments.length === 0 ? (
-            <p className="text-sm text-muted">Hali to&apos;lov kelmagan.</p>
+            <p className="text-sm text-muted">Hali to‘lov kelmagan.</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-border text-sm">
+            <ul className="pf-rows text-sm">
               {payments.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center gap-3 py-2">
+                <li key={p.id} className="flex flex-wrap items-center gap-3">
                   <span className="w-36 shrink-0 text-muted">{formatDateTime(p.occurredAt)}</span>
                   <span className="font-mono">***{p.cardLastFour}</span>
                   <span className="font-medium">{formatSom(p.amount)}</span>
@@ -131,7 +131,7 @@ export default async function PlatformBillingPage() {
             </ul>
           )}
           <details>
-            <summary className="cursor-pointer text-sm text-muted">Xabarni qo&apos;lda qo&apos;shish (@CardXabarBot matni)</summary>
+            <summary className="cursor-pointer text-sm text-muted">Xabarni qo‘lda qo‘shish (@CardXabarBot matni)</summary>
             <div className="mt-3">
               <PasteNotification />
             </div>
@@ -141,12 +141,12 @@ export default async function PlatformBillingPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Oxirgi to&apos;lovlar</CardTitle>
+          <CardTitle>Oxirgi to‘lovlar</CardTitle>
         </CardHeader>
         <CardContent>
-          {paid.length === 0 ? <p className="text-sm text-muted">Hali to&apos;lov yo&apos;q.</p> : <InvoiceTable invoices={paid} />}
+          {paid.length === 0 ? <p className="text-sm text-muted">Hali to‘lov yo‘q.</p> : <InvoiceTable invoices={paid} />}
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }

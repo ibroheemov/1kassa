@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Field, Input } from "@/components/ui/Field";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { KassaLogo } from "@/components/refine/KassaMark";
+import { Button, Field, Input, PlatformRoot } from "./ui";
 
 export function PlatformLoginForm() {
   const [login, setLogin] = useState("");
@@ -23,8 +23,8 @@ export function PlatformLoginForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ login, password, code }),
     });
-    setLoading(false);
     if (!res.ok) {
+      setLoading(false);
       setError((await res.json().catch(() => ({}))).error ?? "Xatolik yuz berdi");
       setCode("");
       return;
@@ -34,36 +34,45 @@ export function PlatformLoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <form
-        onSubmit={submit}
-        className="flex w-full max-w-sm flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)]"
-      >
-        <div className="flex items-center gap-2">
-          <ShieldCheck size={20} className="text-accent" />
-          <h1 className="text-lg font-bold">Savdo platformasi</h1>
+    <PlatformRoot className="pf-login">
+      <div className="pf-login-wrap">
+        <div className="pf-brand" style={{ justifyContent: "center" }}>
+          <KassaLogo size={36} />
         </div>
-        <Field label="Login">
-          <Input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" autoFocus />
-        </Field>
-        <Field label="Parol">
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-        </Field>
-        <Field label="Ilovadagi 6 xonali kod">
-          <Input
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            placeholder="123456"
-          />
-        </Field>
-        {error && <p className="text-sm text-danger">{error}</p>}
-        <Button type="submit" size="lg" disabled={loading}>
-          {loading && <Loader2 size={16} className="animate-spin" />}
-          Kirish
-        </Button>
-      </form>
-    </div>
+        <form onSubmit={submit} className="card pf-login-card">
+          <div>
+            <h1>Platformaga kirish</h1>
+            <p className="pf-lead">Login, parol va ilovadagi 6 xonali kodni kiriting</p>
+          </div>
+          <div className="flex flex-col gap-4">
+            <Field label="Login">
+              <Input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" autoCapitalize="none" autoFocus />
+            </Field>
+            <Field label="Parol">
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            </Field>
+            <Field label="Ilovadagi 6 xonali kod" help="Google Authenticator yoki shunga o‘xshash ilovadan">
+              <Input
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="123456"
+              />
+            </Field>
+          </div>
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              <AlertCircle className="a-ic" size={16} />
+              {error}
+            </div>
+          )}
+          <Button type="submit" size="lg" className="btn-block" disabled={loading}>
+            {loading && <Loader2 size={18} className="animate-spin" />}
+            Kirish
+          </Button>
+        </form>
+      </div>
+    </PlatformRoot>
   );
 }
