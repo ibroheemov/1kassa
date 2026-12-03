@@ -10,7 +10,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/telegram/we
   const { storeId } = await ctx.params;
   const store = await prisma.store.findUnique({
     where: { id: storeId },
-    select: { id: true, telegramBotToken: true, telegramWebhookSecret: true },
+    select: { id: true, telegramBotToken: true, telegramWebhookSecret: true, suspendedAt: true },
   });
   const secret = req.headers.get("x-telegram-bot-api-secret-token");
   if (!store?.telegramBotToken || !webhookSecretMatches(store.telegramWebhookSecret, secret)) {
@@ -18,7 +18,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/telegram/we
   }
 
   const update = (await req.json().catch(() => null)) as TgUpdate | null;
-  if (!update) return NextResponse.json({ ok: true });
+  // A suspended store's bot stays quiet; the update is acknowledged so Telegram doesn't keep retrying it.
+  if (!update || store.suspendedAt) return NextResponse.json({ ok: true });
 
   try {
     await handleTelegramUpdate(store.id, update);

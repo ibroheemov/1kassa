@@ -14,7 +14,7 @@ async function run(req: NextRequest) {
   }
 
   const stores = await prisma.store.findMany({
-    where: { deliveryReminders: true, telegramBotToken: { not: null }, telegramChatId: { not: null } },
+    where: { deliveryReminders: true, telegramBotToken: { not: null }, telegramChatId: { not: null }, suspendedAt: null },
   });
   let sent = 0;
   for (const store of stores) sent += await sendTelegramDeliveryReminders(store);

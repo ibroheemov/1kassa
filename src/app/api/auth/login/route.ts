@@ -3,8 +3,10 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/auth";
 import { normalizeUzPhone } from "@/lib/phone";
-import { findStoreBySlug } from "@/lib/storefront";
 import { LAST_STORE_COOKIE, LAST_STORE_MAX_AGE } from "@/lib/storeLogin";
+
+const suspended = () =>
+  NextResponse.json({ error: "Do'kon vaqtincha to'xtatilgan. Savdo bilan bog'laning" }, { status: 403 });
 
 // Two ways in:
 // - { phone, password }: a store administrator at /login. The phone is unique across all stores, so it finds the store.
@@ -19,8 +21,9 @@ export async function POST(req: NextRequest) {
     if (!phone || !password) return NextResponse.json({ error: "Telefon raqam va parolni kiriting" }, { status: 400 });
     const invalid = NextResponse.json({ error: "Telefon raqam yoki parol noto'g'ri" }, { status: 401 });
 
-    const user = await prisma.user.findUnique({ where: { phone } });
+    const user = await prisma.user.findUnique({ where: { phone }, include: { store: { select: { suspendedAt: true } } } });
     if (!user || user.role !== "ADMIN" || !(await bcrypt.compare(password, user.password))) return invalid;
+    if (user.store.suspendedAt) return suspended();
     await createSession({ userId: user.id, storeId: user.storeId, role: user.role });
     return NextResponse.json({ ok: true });
   }
@@ -29,8 +32,9 @@ export async function POST(req: NextRequest) {
   if (!body.store || !login || !password) {
     return NextResponse.json({ error: "Login va parolni kiriting" }, { status: 400 });
   }
-  const store = await findStoreBySlug(body.store);
+  const store = await prisma.store.findUnique({ where: { slug: body.store } });
   if (!store) return NextResponse.json({ error: "Do'kon topilmadi" }, { status: 404 });
+  if (store.suspendedAt) return suspended();
   const invalid = NextResponse.json({ error: "Login yoki parol noto'g'ri" }, { status: 401 });
 
   const user = await prisma.user.findUnique({ where: { storeId_login: { storeId: store.id, login } } });

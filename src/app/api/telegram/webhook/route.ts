@@ -12,9 +12,9 @@ export async function POST(req: NextRequest) {
 
   const store = await prisma.store.findUnique({
     where: { slug },
-    select: { id: true, telegramBotToken: true, telegramWebhookSecret: true },
+    select: { id: true, telegramBotToken: true, telegramWebhookSecret: true, suspendedAt: true },
   });
-  if (!store?.telegramBotToken || store.telegramWebhookSecret) return NextResponse.json({ ok: true });
+  if (!store?.telegramBotToken || store.telegramWebhookSecret || store.suspendedAt) return NextResponse.json({ ok: true });
 
   const update = (await req.json().catch(() => null)) as TgUpdate | null;
   if (!update) return NextResponse.json({ ok: true });
