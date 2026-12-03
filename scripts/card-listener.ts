@@ -51,6 +51,9 @@ async function main() {
     process.exit(3);
   }
   const bot = await client.getInputEntity(BOT_USERNAME);
+  // Compared as a plain string: GramJS's own chat filter (NewMessage({ chats })) re-resolves entities inside its update
+  // loop and crashed the process there, so the listener receives every new message and keeps only the bot's.
+  const botId = (await client.getPeerId(bot, false)).toString();
   await listenerStarted();
   const resume = await listenerResumePoint();
   const notBefore = resume.notBefore;
@@ -62,6 +65,7 @@ async function main() {
   const handle = (message: Api.Message) =>
     (queue = queue.then(async () => {
       if (message.out || message.id <= afterId) return;
+      if (message.chatId?.toString() !== botId) return;
       const date = new Date(message.date * 1000);
       if (date < notBefore) return;
       try {
@@ -89,7 +93,17 @@ async function main() {
     }
   }
 
-  client.addEventHandler((event: NewMessageEvent) => void handle(event.message), new NewMessage({ chats: [bot] }));
+  client.addEventHandler((event: NewMessageEvent) => {
+    try {
+      void handle(event.message);
+    } catch (error) {
+      console.error(`card listener: update skipped: ${error instanceof Error ? error.message : error}`);
+    }
+  }, new NewMessage({}));
+  // A failure inside one update must never stop the listener; the minute poll picks up anything missed.
+  process.on("unhandledRejection", (error) => {
+    console.error(`card listener: unhandled: ${error instanceof Error ? error.message : error}`);
+  });
   await poll();
   const timer = setInterval(poll, POLL_MS);
 
