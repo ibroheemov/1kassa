@@ -21,6 +21,9 @@ async function main() {
     data: { name: "Texno Chegirma", slug: "texno-chegirma", currency: "so'm" },
   });
 
+  // The platform's own store: free, never invoiced.
+  await prisma.subscription.create({ data: { storeId: store.id, free: true, paidUntil: new Date() } });
+
   const mainBranch = await prisma.branch.create({ data: { storeId: store.id, name: "Asosiy filial", isMain: true } });
 
   const passwordHash = await bcrypt.hash("demo1234", 10);
