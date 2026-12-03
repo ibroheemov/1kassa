@@ -1,5 +1,6 @@
 import { CreditCard } from "lucide-react";
 import { formatSom } from "@/lib/format";
+import { PayInvoiceButton } from "./PayInvoiceButton";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tashkent", day: "2-digit", month: "2-digit", year: "numeric" });
 
@@ -12,6 +13,8 @@ export type SubscriptionView = {
   monthlyPrice: number;
   extraBranchPrice: number;
   unpaid: { id: string; periodStart: Date; periodEnd: Date; amount: number; branches: number }[];
+  /** At least one card is in the pool, so the oldest invoice can be paid here. */
+  canPay: boolean;
 };
 
 const STATE_TEXT = {
@@ -71,7 +74,11 @@ export function SubscriptionCard({ view }: { view: SubscriptionView }) {
               </li>
             ))}
           </ul>
-          <p className="t-body-sm">Karta orqali to‘lov tez orada shu yerda bo‘ladi. Hozircha to‘lov uchun Savdo bilan bog‘laning.</p>
+          {view.canPay ? (
+            <PayInvoiceButton invoiceId={view.unpaid[0].id} />
+          ) : (
+            <p className="t-body-sm">To‘lov uchun Savdo bilan bog‘laning.</p>
+          )}
         </section>
       )}
     </div>

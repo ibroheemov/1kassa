@@ -54,6 +54,7 @@ export function BillingSettingsForm({ initial }: { initial: BillingSettingsValue
         {field("trialDays", "Yangi do'konga sinov, kun")}
         {field("graceDays", "Muddat tugagach ishlash, kun")}
         {field("invoiceLeadDays", "Hisob necha kun oldin chiqadi")}
+        {field("paymentWindowMinutes", "Karta bir to'lovchiga necha daqiqa beriladi")}
       </div>
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={saving}>

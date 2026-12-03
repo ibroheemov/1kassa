@@ -9,6 +9,7 @@ const FIELDS = {
   trialDays: { min: 0, max: 365 },
   graceDays: { min: 0, max: 60 },
   invoiceLeadDays: { min: 0, max: 28 },
+  paymentWindowMinutes: { min: 2, max: 30 },
 } as const;
 type Field = keyof typeof FIELDS;
 

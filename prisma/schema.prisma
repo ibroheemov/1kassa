@@ -956,6 +956,8 @@ model BillingSettings {
   graceDays        Int      @default(7)
   // How many days before "paid until" the next invoice is issued.
   invoiceLeadDays  Int      @default(5)
+  // How long a card stays reserved for one payer after they press "To'lash".
+  paymentWindowMinutes Int  @default(5)
   updatedAt        DateTime @updatedAt
 }
 
@@ -993,6 +995,83 @@ model Invoice {
   paidVia     String?
   note        String?
 
+  paymentSessions PaymentSession[]
+
   @@unique([storeId, periodStart])
   @@index([status, issuedAt])
+}
+
+// Cards stores pay their subscription to (card-to-card). Payments are recognised from @CardXabarBot notifications,
+// which show only the last 4 digits, so those must be unique among active cards.
+model PaymentCard {
+  id         String   @id @default(cuid())
+  // Full number shown to the payer, e.g. "9860 1234 5678 3522".
+  number     String
+  lastFour   String
+  holderName String
+  // For the platform admin, e.g. "NBU Humo".
+  label      String?
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  sessions PaymentSession[]
+
+  @@index([lastFour])
+}
+
+enum PaymentSessionStatus {
+  OPEN
+  PAID
+  CANCELLED
+}
+
+// A payer pressed "To'lash": one card is reserved for them alone until expiresAt, for one invoice's amount.
+// OPEN past expiresAt simply counts as expired; a notification for a payment made inside the window still matches.
+model PaymentSession {
+  id        String               @id @default(cuid())
+  storeId   String
+  invoiceId String
+  invoice   Invoice              @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  cardId    String
+  card      PaymentCard          @relation(fields: [cardId], references: [id])
+  amount    Int
+  status    PaymentSessionStatus @default(OPEN)
+  createdAt DateTime             @default(now())
+  expiresAt DateTime
+
+  payments CardPayment[]
+
+  @@index([cardId, status, expiresAt])
+  @@index([storeId, status])
+}
+
+enum CardPaymentStatus {
+  MATCHED
+  UNMATCHED
+  IGNORED
+}
+
+// An incoming transfer read from a @CardXabarBot notification (or pasted by a platform admin).
+model CardPayment {
+  id          String            @id @default(cuid())
+  // Telegram message id from the listener, so a message is recorded once; null when pasted by hand.
+  messageKey  String?           @unique
+  cardLastFour String
+  // In so'm (the notification's tiyin are dropped).
+  amount      Int
+  // The time in the notification (minute precision, Tashkent time).
+  occurredAt  DateTime
+  receivedAt  DateTime          @default(now())
+  balanceAfter Int?
+  place       String?
+  raw         String
+  source      String
+  status      CardPaymentStatus @default(UNMATCHED)
+  sessionId   String?
+  session     PaymentSession?   @relation(fields: [sessionId], references: [id])
+  invoiceId   String?
+  note        String?
+
+  @@index([status, receivedAt])
+  @@index([cardLastFour, occurredAt])
 }

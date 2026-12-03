@@ -11,11 +11,12 @@ export default async function NewDesignSozlamalarPage() {
   // Switching features on and off is for the store's administrator only.
   if (session.role !== "ADMIN") redirect("/admin/yangi-dizayn");
 
-  const [store, user, billing, branches] = await Promise.all([
+  const [store, user, billing, branches, cards] = await Promise.all([
     prisma.store.findUnique({ where: { id: session.storeId } }),
     prisma.user.findUnique({ where: { id: session.userId }, select: { phone: true } }),
     storeBilling(session.storeId),
     prisma.branch.count({ where: { storeId: session.storeId } }),
+    prisma.paymentCard.count({ where: { active: true } }),
   ]);
   return (
     <SozlamalarView
@@ -30,6 +31,7 @@ export default async function NewDesignSozlamalarPage() {
         monthly: monthlyAmount(branches, billing.settings),
         monthlyPrice: billing.settings.monthlyPrice,
         extraBranchPrice: billing.settings.extraBranchPrice,
+        canPay: cards > 0,
         unpaid: billing.unpaid.map((i) => ({ id: i.id, periodStart: i.periodStart, periodEnd: i.periodEnd, amount: i.amount, branches: i.branches })),
       }}
     />
