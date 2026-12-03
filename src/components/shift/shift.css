@@ -75,8 +75,11 @@
 .refine-ds .sh-block > .sh-card {
   margin: auto 0;
 }
-/* The price check grows with its results, so it stays at the top instead of jumping around. */
+/* The price check grows with its results, so it stays at the top instead of jumping around.
+   `align-self: flex-start` keeps it at its content height: stretched to the block's height, a long result list
+   made the column shrink its children and squashed the search field. The block scrolls instead. */
 .refine-ds .sh-block > .sh-price {
+  align-self: flex-start;
   margin: 0;
   padding: 20px;
 }
