@@ -8,6 +8,9 @@ import { formatSom } from "@/lib/format";
 import { formatBytes, platformStoreRows } from "@/lib/platformStats";
 import { formatDate, formatDateTime } from "@/lib/platformFormat";
 import { ResetPasswordButton, SuspendControl } from "@/components/platform/StoreActions";
+import { SubscriptionControls } from "@/components/platform/BillingControls";
+import { InvoiceTable } from "@/components/platform/InvoiceTable";
+import { monthlyAmount, storeBilling } from "@/lib/billing";
 
 export const dynamic = "force-dynamic";
 
@@ -16,17 +19,31 @@ const ACTION_LABEL: Record<string, string> = {
   "store-suspended": "To'xtatildi",
   "store-restored": "Qayta yoqildi",
   "password-reset": "Parol tiklandi",
+  "invoice-paid": "Hisob to'landi",
+  "invoice-voided": "Hisob bekor qilindi",
+  "subscription-extended": "Muddat uzaytirildi",
+  "subscription-free": "Bepul qilindi",
+  "subscription-paid": "Pullik qilindi",
 };
+
+const STATE_LABEL = { free: "Bepul", active: "Faol", grace: "Muddati o'tgan (imtiyozli davr)", readOnly: "Faqat ko'rish" } as const;
 
 export default async function PlatformStorePage(props: PageProps<"/platform/stores/[id]">) {
   const { id } = await props.params;
   const [row] = await platformStoreRows(id);
   if (!row) notFound();
 
-  const [store, admins, log] = await Promise.all([
+  const billing = await storeBilling(id);
+  const [store, admins, log, invoices] = await Promise.all([
     prisma.store.findUniqueOrThrow({ where: { id }, select: { suspendedReason: true, telegramBotToken: true, phone: true } }),
     prisma.user.findMany({ where: { storeId: id, role: "ADMIN" }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, login: true, phone: true } }),
     prisma.platformAuditLog.findMany({ where: { storeId: id }, orderBy: { createdAt: "desc" }, take: 30, include: { admin: { select: { name: true } } } }),
+    prisma.invoice.findMany({
+      where: { storeId: id, status: { not: "VOID" } },
+      orderBy: { periodStart: "desc" },
+      take: 12,
+      include: { store: { select: { id: true, name: true } } },
+    }),
   ]);
 
   const stat = (label: string, value: string | number) => (
@@ -59,6 +76,31 @@ export default async function PlatformStorePage(props: PageProps<"/platform/stor
           {stat("Oxirgi sotuv", row.lastSaleAt ? formatDateTime(row.lastSaleAt) : "—")}
           {stat("Rasmlar bazada", formatBytes(row.photoBytes))}
           {stat("Telegram bot", store.telegramBotToken ? "Ulangan" : "Yo'q")}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Obuna</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {stat("Holat", STATE_LABEL[billing.state])}
+            {stat("To'langan muddat", billing.paidUntil ? formatDate(billing.paidUntil) : "—")}
+            {stat("Oylik summa", billing.state === "free" ? "—" : formatSom(monthlyAmount(row.branches, billing.settings)))}
+            {stat("Qarz", formatSom(billing.unpaid.reduce((sum, i) => sum + i.amount, 0)))}
+          </div>
+          <SubscriptionControls storeId={id} free={billing.state === "free"} />
+          {invoices.some((i) => i.status === "UNPAID") && (
+            <InvoiceTable
+              invoices={invoices.filter((i) => i.status === "UNPAID")}
+              actions
+              showStore={false}
+            />
+          )}
+          {invoices.some((i) => i.status === "PAID") && (
+            <InvoiceTable invoices={invoices.filter((i) => i.status === "PAID")} showStore={false} />
+          )}
         </CardContent>
       </Card>
 

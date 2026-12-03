@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Check, ExternalLink, Loader2, SlidersHorizontal } from "lucide-react";
 import { FEATURES, type FeatureKey, type Features } from "@/lib/features";
 import { LoginPhoneCard } from "./LoginPhoneCard";
+import { SubscriptionCard, type SubscriptionView } from "./SubscriptionCard";
 import "./sozlamalar.css";
 
 async function saveFeature(key: FeatureKey, on: boolean) {
@@ -24,10 +25,12 @@ export function SozlamalarView({
   initialFeatures,
   loginPhone,
   storeSlug,
+  subscription,
 }: {
   initialFeatures: Features;
   loginPhone: string | null;
   storeSlug: string;
+  subscription: SubscriptionView;
 }) {
   const router = useRouter();
   const [features, setFeatures] = useState(initialFeatures);
@@ -120,6 +123,8 @@ export function SozlamalarView({
 
         {error && <div className="alert alert-danger sz-error">{error}</div>}
       </div>
+
+      <SubscriptionCard view={subscription} />
 
       <LoginPhoneCard initialPhone={loginPhone} storeSlug={storeSlug} />
 

@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "prisma migrate deploy && next start",
     "lint": "eslint",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "card-listener": "tsx scripts/card-listener.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -29,6 +30,8 @@
     "react-dom": "19.3.0",
     "react-hot-toast": "^2.6.1",
     "tailwind-merge": "^3.7.0",
+    "telegram": "^2.26.22",
+    "tsx": "^4.23.15",
     "xlsx": "^0.18.5",
     "zod": "^4.6.7"
   },
@@ -42,7 +45,6 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
     "tailwindcss": "^4",
-    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
