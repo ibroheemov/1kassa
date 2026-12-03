@@ -350,7 +350,8 @@ model Sale {
 
   items         SaleItem[]
   creditDebt    CreditLedger?
-  ledgerEntry   LedgerEntry?
+  // One row per payment method (cash, card, custom), so a split sale has several.
+  ledgerEntries LedgerEntry[]
   deliveryOrder OnlineOrder?
   settlements   ThirdPartySettlement[]
 
@@ -436,7 +437,7 @@ model LedgerEntry {
   branchId  String
   branch    Branch          @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store     Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  saleId    String?         @unique
+  saleId    String?
   sale      Sale?           @relation(fields: [saleId], references: [id])
   direction LedgerDirection
   amount    Int
@@ -447,6 +448,7 @@ model LedgerEntry {
 
   @@index([storeId, createdAt])
   @@index([branchId, createdAt])
+  @@index([saleId])
 }
 
 enum HandoverStatus {

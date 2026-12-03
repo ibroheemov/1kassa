@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { formatSom } from "@/lib/format";
 import { todayYmd, type DebtRow, type DebtStatus } from "@/lib/debtBook";
+import { RfField, RfSegment } from "./RfModal";
 import "./qarz-daftari.css";
 
 type Filter = "all" | "open" | "overdue" | "paid" | "canceled";
@@ -573,6 +574,7 @@ function DebtFormModal({ row, onClose, onSaved }: { row?: DebtRow; onClose: () =
 function PayModal({ row, onClose, onSaved }: { row: DebtRow; onClose: () => void; onSaved: () => void }) {
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(() => todayYmd());
+  const [method, setMethod] = useState<"CASH" | "CARD">("CASH");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -580,7 +582,7 @@ function PayModal({ row, onClose, onSaved }: { row: DebtRow; onClose: () => void
   async function save() {
     setSaving(true);
     setError("");
-    const failure = await send(`/api/debt-book/${row.id}/pay`, "POST", { amount: Number(amount), date, note });
+    const failure = await send(`/api/debt-book/${row.id}/pay`, "POST", { amount: Number(amount), method, date, note });
     setSaving(false);
     if (failure) {
       setError(failure);
@@ -631,6 +633,17 @@ function PayModal({ row, onClose, onSaved }: { row: DebtRow; onClose: () => void
           Qoldiqni to‘liq to‘lash
         </button>
       </label>
+      <RfField label="To‘lov turi" group>
+        <RfSegment
+          value={method}
+          onChange={setMethod}
+          ariaLabel="To‘lov turi"
+          options={[
+            ["CASH", "Naqd"],
+            ["CARD", "Karta"],
+          ]}
+        />
+      </RfField>
       <div className="qd-form-grid">
         <label className="field">
           <span className="label">To‘lov sanasi</span>

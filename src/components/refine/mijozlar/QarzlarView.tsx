@@ -15,7 +15,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { RfField, RfModal, RfSelect } from "../RfModal";
+import { RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
 import { avClass, initials, readError } from "./shared";
 import { daysBetween, formatDate, formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import { exportCreditLedgersToExcel } from "@/lib/exportExcel";
@@ -353,6 +353,7 @@ function PayModal({
   const remaining = ledger.totalAmount - ledger.paidAmount;
   const [amount, setAmount] = useState(String(remaining));
   const [employeeId, setEmployeeId] = useState("");
+  const [method, setMethod] = useState<"CASH" | "CARD">("CASH");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -369,7 +370,7 @@ function PayModal({
     const res = await fetch(`/api/credit/${ledger.id}/pay`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount: value, employeeId: employeeId || undefined, note }),
+      body: JSON.stringify({ amount: value, method, employeeId: employeeId || undefined, note }),
     });
     setSaving(false);
     if (!res.ok) {
@@ -444,6 +445,17 @@ function PayModal({
           </RfSelect>
         </RfField>
       )}
+      <RfField label="To‘lov turi" group>
+        <RfSegment
+          value={method}
+          onChange={setMethod}
+          ariaLabel="To‘lov turi"
+          options={[
+            ["CASH", "Naqd"],
+            ["CARD", "Karta"],
+          ]}
+        />
+      </RfField>
       <RfField label="Izoh" optional>
         <span className="control">
           <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Qo‘shimcha izoh" />

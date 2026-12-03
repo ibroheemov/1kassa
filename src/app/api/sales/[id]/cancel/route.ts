@@ -5,6 +5,7 @@ import { SALE_CANCEL_CATEGORY } from "@/lib/stats";
 import { changeStock } from "@/lib/stock";
 import { getMainBranchId } from "@/lib/branches";
 import { shiftBlock } from "@/lib/shift";
+import { refundRowsFor, writeSaleRows } from "@/lib/saleLedger";
 
 export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]/cancel">) {
   const scope = await getScope();
@@ -54,20 +55,19 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
       await tx.thirdPartySettlement.deleteMany({ where: { saleId: sale.id } });
     }
 
-    const cashBack = sale.cashAmount + sale.cardAmount;
-    if (cashBack > 0) {
-      await tx.ledgerEntry.create({
-        data: {
-          storeId: session.storeId,
-          branchId,
-          direction: "OUT",
-          amount: cashBack,
-          method: sale.cashAmount > 0 && sale.cardAmount > 0 ? "MIXED" : sale.cashAmount > 0 ? "CASH" : "CARD",
-          category: SALE_CANCEL_CATEGORY,
-          note: `Savdo bekor qilindi: ${sale.id}`,
-        },
-      });
-    }
+    // Cash goes back out of the drawer, card money out of the card balance and a custom method (Click, Payme...) out
+    // of its own: the sale's own rows are reversed one by one.
+    const incoming = await tx.ledgerEntry.findMany({
+      where: { saleId: sale.id, direction: "IN" },
+      select: { method: true, amount: true },
+    });
+    await writeSaleRows(tx, refundRowsFor(incoming), {
+      storeId: session.storeId,
+      branchId,
+      direction: "OUT",
+      category: SALE_CANCEL_CATEGORY,
+      note: `Savdo bekor qilindi: ${sale.id}`,
+    });
   });
 
   return NextResponse.json({ ok: true });
