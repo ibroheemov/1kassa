@@ -9,9 +9,22 @@ export default async function NewDesignTransfersPage() {
   if (!scope) redirect("/login");
   if (scope.session.role !== "ADMIN") redirect("/admin/ombor");
 
-  const [transfers, branch] = await Promise.all([
+  const [transfers, branches] = await Promise.all([
     listTransfers(scope.storeId, scope.branchId),
-    scope.branchId ? prisma.branch.findUnique({ where: { id: scope.branchId }, select: { name: true } }) : null,
+    prisma.branch.findMany({
+      where: { storeId: scope.storeId },
+      select: { id: true, name: true },
+      orderBy: [{ isMain: "desc" }, { name: "asc" }],
+    }),
   ]);
-  return <TransfersView transfers={transfers} branchId={scope.branchId} branchName={branch?.name ?? null} />;
+  const currentBranch = scope.branchId ? branches.find((b) => b.id === scope.branchId) : null;
+
+  return (
+    <TransfersView
+      transfers={transfers}
+      branches={branches}
+      branchId={scope.branchId}
+      branchName={currentBranch?.name ?? null}
+    />
+  );
 }

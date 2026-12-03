@@ -39,6 +39,8 @@ export const BRANCH_MODELS = [
   "OnlineOrder",
   "CreditLedger",
   "DebtEntry",
+  "InventoryAudit",
+  "SupplierOrder",
 ] as const satisfies readonly Prisma.ModelName[];
 
 const branchModels = new Set<string>(BRANCH_MODELS);

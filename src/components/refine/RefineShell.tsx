@@ -12,6 +12,9 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
+  ClipboardList,
+  DollarSign,
   Gift,
   HandCoins,
   LogOut,
@@ -49,6 +52,7 @@ type NavEntry = { href: string; label: string; icon: LucideIcon; group: NavGroup
 // Sidebar sections, in display order. A heading shows only when at least one of its items is visible.
 const navGroups: NavGroup[] = ["Savdo", "Ombor", "Boshqaruv"];
 
+const OMBOR = "/admin/ombor";
 const MIJOZLAR = "/admin/mijozlar";
 const FILIALLAR = "/admin/filiallar";
 const MOLIYA = "/admin/moliya";
@@ -70,8 +74,20 @@ const navEntries: NavEntry[] = [
     ],
   },
   { href: "/admin/qarz-daftari", label: "Qarz daftari", icon: BookOpen, group: "Savdo" },
-  { href: "/admin/ombor", label: "Ombor", icon: Package, group: "Ombor" },
-  { href: "/admin/kategoriyalar", label: "Kategoriyalar", icon: Tags, group: "Ombor" },
+  {
+    href: OMBOR,
+    label: "Ombor",
+    icon: Package,
+    group: "Ombor",
+    sub: [
+      { href: OMBOR, label: "Mahsulotlar", icon: Package },
+      { href: `${OMBOR}/inventarizatsiya`, label: "Inventarizatsiya", icon: ClipboardCheck },
+      { href: `${OMBOR}/buyurtmalar`, label: "Buyurtmalar", icon: ClipboardList },
+      { href: `${OMBOR}/otkazmalar`, label: "O‘tkazmalar", icon: ArrowLeftRight },
+      { href: `${OMBOR}/qayta-baholash`, label: "Qayta baholash", icon: DollarSign },
+      { href: `${OMBOR}/kategoriyalar`, label: "Kategoriyalar", icon: Tags },
+    ],
+  },
   {
     href: "/admin/yetkazib-beruvchilar",
     label: "Yetkazib beruvchilar",

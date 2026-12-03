@@ -1,0 +1,253 @@
+/* New design -> Inventarizatsiya & Ta'minotchi buyurtmalari. Scoped under .refine-ds; uses Refine tokens only. */
+
+.refine-ds .inv-page .page-h .acts .btn { height: 48px; }
+
+/* Filter panel (expandable below toolbar) */
+.refine-ds .inv-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sp-4);
+  padding: var(--sp-4) 0 var(--sp-5);
+  border-bottom: 1px solid var(--line-soft);
+}
+.refine-ds .inv-filters-acts {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+/* Column visibility popover */
+.refine-ds .inv-cols-wrap { position: relative; }
+.refine-ds .inv-cols-pop {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  right: 0;
+  z-index: 25;
+  width: 260px;
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface-raised);
+  box-shadow: var(--sh-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.refine-ds .inv-cols-list {
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--sp-1) 0;
+}
+
+/* Diff counters in table */
+.refine-ds .inv-diff-stack {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.refine-ds .inv-pill-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+.refine-ds .inv-pill-stat.is-ok { background: var(--primary-soft); color: var(--primary-text); }
+.refine-ds .inv-pill-stat.is-short { background: var(--danger-soft); color: var(--danger-text); }
+.refine-ds .inv-pill-stat.is-over { background: var(--info-soft); color: var(--info-text); }
+.refine-ds .inv-pill-stat.is-new { background: var(--accent-soft); color: var(--accent-text); }
+
+/* Progress track inside table cell */
+.refine-ds .inv-prog-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 112px;
+}
+.refine-ds .inv-prog-cell .prog { flex: 1; height: 7px; }
+
+/* Action icon buttons in table rows */
+.refine-ds .inv-row-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.refine-ds .inv-row-acts .btn-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+}
+
+/* Scan bar */
+.refine-ds .inv-scan-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--r-xl);
+  background: var(--surface-2);
+}
+.refine-ds .inv-scan-input {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 240px;
+}
+.refine-ds .inv-scan-suggest {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--sh-lg);
+}
+.refine-ds .inv-scan-qty { width: 120px; }
+.refine-ds .inv-count-input {
+  width: 96px;
+  height: 38px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text-strong);
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  text-align: right;
+}
+.refine-ds .inv-count-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--ring);
+}
+.refine-ds .inv-count-input:disabled {
+  background: var(--bg-subtle);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+/* Movement pills in scan table */
+.refine-ds .inv-moves {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.refine-ds .inv-move-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  background: var(--field);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+}
+.refine-ds .inv-move-chip.is-plus { background: var(--success-soft); color: var(--success-text); }
+.refine-ds .inv-move-chip.is-minus { background: var(--danger-soft); color: var(--danger-text); }
+
+/* 4x2 Statistika grid on Results screen */
+.refine-ds .inv-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+@media (max-width: 1120px) {
+  .refine-ds .inv-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .refine-ds .inv-stat-grid { grid-template-columns: 1fr; }
+}
+.refine-ds .inv-stat-card {
+  padding: var(--sp-5);
+  border-radius: var(--r-xl);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.refine-ds .inv-stat-card.is-action {
+  border: 0;
+  color: #fff;
+  background: radial-gradient(120% 140% at 100% 0%, #4F8CFF 0%, #246BFD 45%, #1744B5 100%);
+  box-shadow: var(--sh-md), 0 8px 18px -6px rgba(36, 107, 253, 0.45);
+  text-align: left;
+  cursor: pointer;
+  justify-content: space-between;
+  transition: transform var(--dur) var(--ease-out);
+}
+.refine-ds .inv-stat-card.is-action:hover { transform: translateY(-2px); }
+.refine-ds .inv-stat-card.is-action .kpi-label { color: rgba(255, 255, 255, 0.84); }
+.refine-ds .inv-stat-card.is-action b { font-size: var(--fs-xl); color: #fff; }
+
+/* Activity log accordion */
+.refine-ds .inv-logs {
+  border-top: 1px solid var(--line-soft);
+  padding-top: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.refine-ds .inv-log-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 8px var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+
+/* Order line-item table inputs */
+.refine-ds .ord-num-in {
+  width: 108px;
+  height: 38px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text-strong);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+.refine-ds .ord-num-in:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--ring);
+}
+.refine-ds .ord-num-in:disabled {
+  background: var(--bg-subtle);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+.refine-ds .ord-num-qty { width: 80px; }
+
+.refine-ds .ord-empty-box {
+  padding: var(--sp-16) var(--sp-6);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-2xl, 20px);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-3);
+}
