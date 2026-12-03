@@ -14,7 +14,6 @@ import {
   ChevronRight,
   Gift,
   HandCoins,
-  History,
   LogOut,
   Moon,
   Sun,
@@ -36,6 +35,8 @@ import {
 } from "lucide-react";
 import { KassaMark, KassaWordmark } from "./KassaMark";
 import { BranchSwitcher, type SwitcherBranch } from "./BranchSwitcher";
+import { MyAttendance, type MyAttendanceData } from "./MyAttendance";
+import { DeliveryToasts, ShellAlertItems, useShellAlerts } from "./ShellAlerts";
 import type { Features, FeatureKey } from "@/lib/features";
 import "./refine-tokens.css";
 import "./refine-ui.css";
@@ -43,25 +44,23 @@ import "./refine-shell.css";
 
 type SubEntry = { href: string; label: string; icon: LucideIcon; feature?: FeatureKey };
 type NavGroup = "Savdo" | "Ombor" | "Boshqaruv";
-type NavEntry = { href: string; label: string; icon: LucideIcon; group: NavGroup; migrated: boolean; sub?: SubEntry[] };
+type NavEntry = { href: string; label: string; icon: LucideIcon; group: NavGroup; sub?: SubEntry[] };
 
 // Sidebar sections, in display order. A heading shows only when at least one of its items is visible.
 const navGroups: NavGroup[] = ["Savdo", "Ombor", "Boshqaruv"];
 
-const MIJOZLAR = "/admin/yangi-dizayn/mijozlar";
-const FILIALLAR = "/admin/yangi-dizayn/filiallar";
-const MOLIYA = "/admin/yangi-dizayn/moliya";
+const MIJOZLAR = "/admin/mijozlar";
+const FILIALLAR = "/admin/filiallar";
+const MOLIYA = "/admin/moliya";
 
-// `migrated` entries exist in the New design; the others still open the Old design page.
 const navEntries: NavEntry[] = [
-  { href: "/admin/yangi-dizayn", label: "Kassa", icon: ShoppingCart, group: "Savdo", migrated: true },
-  { href: "/admin/yangi-dizayn/sotuvlar", label: "Sotuvlar", icon: Receipt, group: "Savdo", migrated: true },
+  { href: "/admin", label: "Kassa", icon: ShoppingCart, group: "Savdo" },
+  { href: "/admin/sotuvlar", label: "Sotuvlar", icon: Receipt, group: "Savdo" },
   {
     href: MIJOZLAR,
     label: "Mijozlar",
     icon: UserRound,
     group: "Savdo",
-    migrated: true,
     sub: [
       { href: MIJOZLAR, label: "Barcha mijozlar", icon: Users },
       { href: `${MIJOZLAR}/guruhlar`, label: "Guruhlar va teglar", icon: Tags, feature: "customerGroups" },
@@ -70,22 +69,20 @@ const navEntries: NavEntry[] = [
       { href: `${MIJOZLAR}/buyurtmalar`, label: "Buyurtmalar", icon: UsersRound },
     ],
   },
-  { href: "/admin/yangi-dizayn/qarz-daftari", label: "Qarz daftari", icon: BookOpen, group: "Savdo", migrated: true },
-  { href: "/admin/yangi-dizayn/ombor", label: "Ombor", icon: Package, group: "Ombor", migrated: true },
-  { href: "/admin/yangi-dizayn/kategoriyalar", label: "Kategoriyalar", icon: Tags, group: "Ombor", migrated: true },
+  { href: "/admin/qarz-daftari", label: "Qarz daftari", icon: BookOpen, group: "Savdo" },
+  { href: "/admin/ombor", label: "Ombor", icon: Package, group: "Ombor" },
+  { href: "/admin/kategoriyalar", label: "Kategoriyalar", icon: Tags, group: "Ombor" },
   {
-    href: "/admin/yangi-dizayn/yetkazib-beruvchilar",
+    href: "/admin/yetkazib-beruvchilar",
     label: "Yetkazib beruvchilar",
     icon: Truck,
     group: "Ombor",
-    migrated: true,
   },
   {
     href: MOLIYA,
     label: "Moliya",
     icon: Wallet,
     group: "Boshqaruv",
-    migrated: true,
     sub: [
       { href: MOLIYA, label: "Kassa", icon: Wallet },
       { href: `${MOLIYA}/kirim-chiqim`, label: "Kirim va chiqim", icon: ArrowLeftRight },
@@ -95,19 +92,18 @@ const navEntries: NavEntry[] = [
       { href: `${MOLIYA}/uchinchi-tomon`, label: "Uchinchi tomon to‘lovlari", icon: Clock },
     ],
   },
-  { href: "/admin/yangi-dizayn/xodimlar", label: "Xodimlar", icon: UserCog, group: "Boshqaruv", migrated: true },
+  { href: "/admin/xodimlar", label: "Xodimlar", icon: UserCog, group: "Boshqaruv" },
   {
     href: FILIALLAR,
     label: "Filiallar",
     icon: Store,
     group: "Boshqaruv",
-    migrated: true,
     sub: [
       { href: FILIALLAR, label: "Filiallar ro‘yxati", icon: Store },
       { href: `${FILIALLAR}/hisobot`, label: "Filiallar hisoboti", icon: BarChart3 },
     ],
   },
-  { href: "/admin/yangi-dizayn/sozlamalar", label: "Sozlamalar", icon: Settings, group: "Boshqaruv", migrated: true },
+  { href: "/admin/sozlamalar", label: "Sozlamalar", icon: Settings, group: "Boshqaruv" },
 ];
 
 function initials(name: string) {
@@ -127,7 +123,8 @@ export function RefineShell({
   userName,
   features,
   branchSwitcher,
-  oldDesignLink = true,
+  alerts,
+  attendance,
   children,
 }: {
   storeName: string;
@@ -136,8 +133,10 @@ export function RefineShell({
   kassaOnly?: boolean;
   /** Set only for admins of a store with several branches (and once branch data is separated). */
   branchSwitcher?: { branches: SwitcherBranch[]; activeId: string | null };
-  /** False for stores with several branches: their Old design pages redirect here (see lib/oldDesign.ts). */
-  oldDesignLink?: boolean;
+  /** Admins: new-order and delivery alerts, per Sozlamalar -> Bildirishnomalar. Omitted for employees. */
+  alerts?: { notifyNewOrders: boolean; soundAlert: boolean };
+  /** Employees: today's own check-in, marked from the sidebar. */
+  attendance?: MyAttendanceData;
   /** Optional features the store has switched on; hidden ones drop out of the sub-menus. */
   features: Features;
   children: React.ReactNode;
@@ -145,6 +144,11 @@ export function RefineShell({
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
+  const shellAlerts = useShellAlerts({
+    enabled: !!alerts,
+    notifyNewOrders: alerts?.notifyNewOrders ?? false,
+    soundAlert: alerts?.soundAlert ?? true,
+  });
 
   // Same preference the Old design uses (`savdo_theme` + `data-theme` on <html>), so both designs stay in sync.
   const [dark, setDark] = useState(false);
@@ -162,13 +166,13 @@ export function RefineShell({
   }
 
   // Kassa is a full-bleed work area: no page padding and no shell top bar, so it fills the whole content column.
-  const bleed = pathname === "/admin/yangi-dizayn";
+  const bleed = pathname === "/admin";
 
   const entries = kassaOnly
-    ? navEntries.filter((entry) => entry.href === "/admin/yangi-dizayn").map((entry) => ({ ...entry, sub: undefined }))
+    ? navEntries.filter((entry) => entry.href === "/admin").map((entry) => ({ ...entry, sub: undefined }))
     : navEntries;
 
-  const current = navEntries.find((entry) => entry.migrated && entry.href !== "/admin/yangi-dizayn" && pathname.startsWith(entry.href));
+  const current = navEntries.find((entry) => entry.href !== "/admin" && pathname.startsWith(entry.href));
   const visibleSub = current?.sub?.filter((item) => !item.feature || features[item.feature]);
   const currentSub = visibleSub
     ?.slice()
@@ -241,7 +245,7 @@ export function RefineShell({
             ) : (
               <>
                 {navGroups.map((group) => {
-                  const items = entries.filter((entry) => entry.migrated && entry.group === group);
+                  const items = entries.filter((entry) => entry.group === group);
                   if (items.length === 0) return null;
                   return (
                     <div className="sb-group" key={group} role="group" aria-label={group}>
@@ -249,7 +253,7 @@ export function RefineShell({
                       {items.map((entry) => {
                         const Icon = entry.icon;
                         const active =
-                          entry.href === "/admin/yangi-dizayn" ? pathname === entry.href : pathname.startsWith(entry.href);
+                          entry.href === "/admin" ? pathname === entry.href : pathname.startsWith(entry.href);
                         return (
                           <Link
                             key={entry.href}
@@ -272,46 +276,18 @@ export function RefineShell({
                     </div>
                   );
                 })}
-                {entries.some((entry) => !entry.migrated) && (
+                {attendance && (
                   <div className="sb-group">
-                    <span className="sb-label">Hozircha eski dizaynda</span>
-                    {entries
-                      .filter((entry) => !entry.migrated)
-                      .map((entry) => {
-                        const Icon = entry.icon;
-                        return (
-                          <Link key={entry.href} href={entry.href} className="sb-item" title={`${entry.label} (eski dizayn)`}>
-                            <Icon className="ic" size={20} />
-                            <span className="hide-c">{entry.label}</span>
-                          </Link>
-                        );
-                      })}
+                    <MyAttendance data={attendance} />
                   </div>
                 )}
-                {kassaOnly && (
-                  <div className="sb-group">
-                    <Link href="/admin" className="sb-item" title="Davomat (eski kassa)">
-                      <History className="ic" size={20} />
-                      <span className="hide-c">Davomat (eski kassa)</span>
-                    </Link>
-                  </div>
-                )}
+                <ShellAlertItems pendingOrders={shellAlerts.pendingOrders} dueDeliveries={shellAlerts.dueDeliveries} />
               </>
             )}
           </nav>
 
           <div className="sb-foot">
             {branchSwitcher && <BranchSwitcher branches={branchSwitcher.branches} activeId={branchSwitcher.activeId} />}
-            {oldDesignLink && !kassaOnly && (
-              <div className="sb-card hide-c">
-                <b>Bosqichma-bosqich o‘tish</b>
-                Barcha bo‘limlar yangi dizaynda. Eski dizayn hozircha ochiladi, lekin u endi yangilanmaydi.
-                <Link href="/admin" className="rf-old-link">
-                  Eski dizaynga o‘tish
-                  <ChevronRight className="ic" size={14} />
-                </Link>
-              </div>
-            )}
             <button
               type="button"
               className="sb-item"
@@ -339,6 +315,7 @@ export function RefineShell({
         <div className="main">
           <main className="content">{children}</main>
         </div>
+        <DeliveryToasts reminders={shellAlerts.reminders} now={shellAlerts.now} onAcknowledge={shellAlerts.acknowledge} />
       </div>
     </div>
   );

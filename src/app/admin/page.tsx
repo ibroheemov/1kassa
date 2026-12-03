@@ -1,47 +1,39 @@
-import { resolveFeatures } from "@/lib/features";
-import { checkInPlace } from "@/lib/branchLocation";
 import { productImageOmit, withImageUrls } from "@/lib/productImageUrls";
 import { getScope } from "@/lib/scope";
 import { inStockWhere, withBranchStock } from "@/lib/stock";
 import { prisma } from "@/lib/prisma";
-import { getDaySummary, startOfDay } from "@/lib/stats";
+import { resolveFeatures } from "@/lib/features";
 import { syncUsdPrices } from "@/lib/usdRate";
-import { KassaStats } from "@/components/pos/KassaStats";
 import { PosView } from "@/components/pos/PosView";
-import { MyAttendanceCard } from "@/components/employees/MyAttendanceCard";
-import { PendingOrders } from "@/components/orders/PendingOrders";
+import { ShiftGate } from "@/components/shift/ShiftGate";
+import { currentShift } from "@/lib/shiftView";
 
-export default async function KassaPage() {
+export default async function NewDesignKassaPage() {
   const scope = await getScope();
   if (!scope) return null;
   const { session } = scope;
 
   await syncUsdPrices(session.storeId);
 
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-
   const isEmployee = session.role === "EMPLOYEE";
-  const [summary, prevSummary, products, categories, customers, store, employees, currentUser] = await Promise.all([
-    getDaySummary(session.storeId, today, scope.branchId),
-    getDaySummary(session.storeId, yesterday, scope.branchId),
-    // Employees sell here: products in stock in their branch, with the branch's counts.
-    prisma.product.findMany({
-      where: { storeId: session.storeId, ...inStockWhere(scope.branchId) },
-      orderBy: { name: "asc" },
-      take: 24,
-      include: { category: true },
-      omit: productImageOmit,
-    })
+  const [products, customers, store, employees, currentUser] = await Promise.all([
+    // Products in stock in this branch, with this branch's counts.
+    prisma.product
+      .findMany({
+        where: { storeId: session.storeId, ...inStockWhere(scope.branchId) },
+        orderBy: { name: "asc" },
+        take: 24,
+        include: { category: true },
+        omit: productImageOmit,
+      })
       .then((rows) => withBranchStock(rows, scope.branchId))
       .then(withImageUrls),
-    prisma.category.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
     prisma.customer.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
     prisma.store.findUnique({ where: { id: session.storeId } }),
     isEmployee
       ? Promise.resolve([] as { id: string; name: string }[])
       : prisma.employee.findMany({
+          // Sellers of this branch (and anyone not placed in a branch yet).
           where: {
             storeId: session.storeId,
             active: true,
@@ -55,19 +47,7 @@ export default async function KassaPage() {
       : prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } }),
   ]);
 
-  const me = isEmployee
-    ? await prisma.employee.findUnique({
-        where: { id: session.employeeId },
-        include: { branch: { select: { lat: true, lng: true, radius: true } } },
-      })
-    : null;
-  const todayAttendance = me
-    ? await prisma.attendance.findFirst({
-        where: { employeeId: me.id, date: { gte: startOfDay(today), lt: new Date(startOfDay(today).getTime() + 86400000) } },
-      })
-    : null;
-
-  const receiptSettings = {
+  const receipt = {
     storeName: store?.name ?? "",
     phone: store?.phone ?? null,
     address: store?.address ?? null,
@@ -80,49 +60,28 @@ export default async function KassaPage() {
     autoPrint: store?.autoPrintReceipt ?? false,
   };
 
+  const shift = await currentShift(scope);
+
   return (
-    <div className="flex flex-col gap-6">
-      {resolveFeatures(store?.features).requireShift && (
-        <a href="/admin/yangi-dizayn" className="rounded-lg bg-accent-soft p-3 text-sm font-medium text-accent">
-          Sotish uchun smena ochish kerak. Smena yangi kassada ochiladi →
-        </a>
-      )}
-      {me && (
-        <MyAttendanceCard
-          employeeId={me.id}
-          employeeName={me.name}
-          requireLocation={checkInPlace(me, me.branch) != null}
-          requireFace={!!me.faceDescriptor}
-          checkIn={todayAttendance?.checkIn?.toISOString() ?? null}
-          checkOut={todayAttendance?.checkOut?.toISOString() ?? null}
-        />
-      )}
-
-      {!isEmployee && (
-        <KassaStats
-          initialSummary={summary}
-          prevSummary={{ totalSales: prevSummary.totalSales, totalProfit: prevSummary.totalProfit }}
-          receipt={receiptSettings}
-        />
-      )}
-
-      {!isEmployee && store?.notifyNewOrders !== false && <PendingOrders soundAlert={store?.soundAlert ?? true} />}
-
+    <ShiftGate initial={shift}>
       <PosView
         initialProducts={products}
-        categories={categories}
         customers={customers}
         employees={employees}
         currentUserName={currentUser?.name ?? "Men"}
         enableMixedPayment={store?.enableMixedPayment ?? true}
-        customPaymentMethods={Array.isArray(store?.customPaymentMethods) ? (store.customPaymentMethods as string[]) : []}
+        customPaymentMethods={
+          Array.isArray(store?.customPaymentMethods) ? (store.customPaymentMethods as string[]) : []
+        }
+        features={resolveFeatures(store?.features)}
+        paymentMethodOrder={Array.isArray(store?.paymentMethodOrder) ? (store.paymentMethodOrder as string[]) : []}
         deferredPaymentMethods={
           store?.deferredPaymentMethods && typeof store.deferredPaymentMethods === "object"
             ? (store.deferredPaymentMethods as Record<string, boolean>)
             : {}
         }
-        receipt={receiptSettings}
+        receipt={receipt}
       />
-    </div>
+    </ShiftGate>
   );
 }

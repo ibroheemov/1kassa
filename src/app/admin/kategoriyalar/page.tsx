@@ -1,18 +1,20 @@
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { CategoryList, type CategoryRow } from "@/components/categories/CategoryList";
-import { retireForBranches } from "@/lib/oldDesign";
+import { KategoriyalarView, type CategoryRow } from "@/components/refine/KategoriyalarView";
 
-export default async function KategoriyalarPage() {
+export default async function NewDesignKategoriyalarPage() {
   const session = await getSession();
   if (!session) return null;
-  await retireForBranches(session.storeId, "/admin/yangi-dizayn/kategoriyalar");
 
-  const categories = await prisma.category.findMany({
-    where: { storeId: session.storeId },
-    orderBy: { name: "asc" },
-    include: { _count: { select: { products: true } } },
-  });
+  const [categories, totalProducts, uncategorized] = await Promise.all([
+    prisma.category.findMany({
+      where: { storeId: session.storeId },
+      orderBy: { name: "asc" },
+      include: { _count: { select: { products: true } } },
+    }),
+    prisma.product.count({ where: { storeId: session.storeId } }),
+    prisma.product.count({ where: { storeId: session.storeId, categoryId: null } }),
+  ]);
 
   const rows: CategoryRow[] = categories.map((c) => ({
     id: c.id,
@@ -20,9 +22,5 @@ export default async function KategoriyalarPage() {
     productCount: c._count.products,
   }));
 
-  return (
-    <div className="flex flex-col gap-6">
-      <CategoryList initialCategories={rows} />
-    </div>
-  );
+  return <KategoriyalarView initialCategories={rows} totalProducts={totalProducts} uncategorized={uncategorized} />;
 }

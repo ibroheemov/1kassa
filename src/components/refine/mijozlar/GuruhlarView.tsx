@@ -9,7 +9,7 @@ import { ColorPicker, SegmentBadge, readError } from "./shared";
 import type { GroupRow, TagRow } from "@/lib/customerRows";
 import type { SegmentColor } from "@/lib/customerSegments";
 
-const BASE = "/admin/yangi-dizayn/mijozlar";
+const BASE = "/admin/mijozlar";
 
 type Kind = "group" | "tag";
 type FormState = { kind: Kind; editing: GroupRow | TagRow | null };

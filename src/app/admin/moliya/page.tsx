@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+import { MoliyaKassaView } from "@/components/refine/moliya/MoliyaKassaView";
 
-// Old design Moliya is retired: every tab has a New design page under /admin/yangi-dizayn/moliya
-// (Nasiya -> Mijozlar qarzlari, Tovar beruvchi -> Yetkazib beruvchilar).
-export default function MoliyaPage() {
-  redirect("/admin/yangi-dizayn/moliya");
+// New design -> Moliya -> Kassa. The data comes from /api/ledger and /api/handovers, which follow the active branch.
+export default async function NewDesignMoliyaKassaPage() {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  return <MoliyaKassaView />;
 }
