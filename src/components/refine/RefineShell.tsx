@@ -42,7 +42,11 @@ import "./refine-ui.css";
 import "./refine-shell.css";
 
 type SubEntry = { href: string; label: string; icon: LucideIcon; feature?: FeatureKey };
-type NavEntry = { href: string; label: string; icon: LucideIcon; migrated: boolean; sub?: SubEntry[] };
+type NavGroup = "Savdo" | "Ombor" | "Boshqaruv";
+type NavEntry = { href: string; label: string; icon: LucideIcon; group: NavGroup; migrated: boolean; sub?: SubEntry[] };
+
+// Sidebar sections, in display order. A heading shows only when at least one of its items is visible.
+const navGroups: NavGroup[] = ["Savdo", "Ombor", "Boshqaruv"];
 
 const MIJOZLAR = "/admin/yangi-dizayn/mijozlar";
 const FILIALLAR = "/admin/yangi-dizayn/filiallar";
@@ -50,14 +54,13 @@ const MOLIYA = "/admin/yangi-dizayn/moliya";
 
 // `migrated` entries exist in the New design; the others still open the Old design page.
 const navEntries: NavEntry[] = [
-  { href: "/admin/yangi-dizayn", label: "Kassa", icon: ShoppingCart, migrated: true },
-  { href: "/admin/yangi-dizayn/sotuvlar", label: "Sotuvlar", icon: Receipt, migrated: true },
-  { href: "/admin/yangi-dizayn/ombor", label: "Ombor", icon: Package, migrated: true },
-  { href: "/admin/yangi-dizayn/yetkazib-beruvchilar", label: "Yetkazib beruvchilar", icon: Truck, migrated: true },
+  { href: "/admin/yangi-dizayn", label: "Kassa", icon: ShoppingCart, group: "Savdo", migrated: true },
+  { href: "/admin/yangi-dizayn/sotuvlar", label: "Sotuvlar", icon: Receipt, group: "Savdo", migrated: true },
   {
     href: MIJOZLAR,
     label: "Mijozlar",
     icon: UserRound,
+    group: "Savdo",
     migrated: true,
     sub: [
       { href: MIJOZLAR, label: "Barcha mijozlar", icon: Users },
@@ -67,11 +70,21 @@ const navEntries: NavEntry[] = [
       { href: `${MIJOZLAR}/buyurtmalar`, label: "Buyurtmalar", icon: UsersRound },
     ],
   },
-  { href: "/admin/yangi-dizayn/qarz-daftari", label: "Qarz daftari", icon: BookOpen, migrated: true },
+  { href: "/admin/yangi-dizayn/qarz-daftari", label: "Qarz daftari", icon: BookOpen, group: "Savdo", migrated: true },
+  { href: "/admin/yangi-dizayn/ombor", label: "Ombor", icon: Package, group: "Ombor", migrated: true },
+  { href: "/admin/yangi-dizayn/kategoriyalar", label: "Kategoriyalar", icon: Tags, group: "Ombor", migrated: true },
+  {
+    href: "/admin/yangi-dizayn/yetkazib-beruvchilar",
+    label: "Yetkazib beruvchilar",
+    icon: Truck,
+    group: "Ombor",
+    migrated: true,
+  },
   {
     href: MOLIYA,
     label: "Moliya",
     icon: Wallet,
+    group: "Boshqaruv",
     migrated: true,
     sub: [
       { href: MOLIYA, label: "Kassa", icon: Wallet },
@@ -82,19 +95,19 @@ const navEntries: NavEntry[] = [
       { href: `${MOLIYA}/uchinchi-tomon`, label: "Uchinchi tomon to‘lovlari", icon: Clock },
     ],
   },
-  { href: "/admin/yangi-dizayn/xodimlar", label: "Xodimlar", icon: UserCog, migrated: true },
+  { href: "/admin/yangi-dizayn/xodimlar", label: "Xodimlar", icon: UserCog, group: "Boshqaruv", migrated: true },
   {
     href: FILIALLAR,
     label: "Filiallar",
     icon: Store,
+    group: "Boshqaruv",
     migrated: true,
     sub: [
       { href: FILIALLAR, label: "Filiallar ro‘yxati", icon: Store },
       { href: `${FILIALLAR}/hisobot`, label: "Filiallar hisoboti", icon: BarChart3 },
     ],
   },
-  { href: "/admin/yangi-dizayn/kategoriyalar", label: "Kategoriyalar", icon: Tags, migrated: true },
-  { href: "/admin/yangi-dizayn/sozlamalar", label: "Sozlamalar", icon: Settings, migrated: true },
+  { href: "/admin/yangi-dizayn/sozlamalar", label: "Sozlamalar", icon: Settings, group: "Boshqaruv", migrated: true },
 ];
 
 function initials(name: string) {
@@ -227,34 +240,38 @@ export function RefineShell({
               </div>
             ) : (
               <>
-                <div className="sb-group">
-                  <span className="sb-label">Yangi dizayn</span>
-                  {entries
-                    .filter((entry) => entry.migrated)
-                    .map((entry) => {
-                      const Icon = entry.icon;
-                      const active =
-                        entry.href === "/admin/yangi-dizayn" ? pathname === entry.href : pathname.startsWith(entry.href);
-                      return (
-                        <Link
-                          key={entry.href}
-                          href={entry.href}
-                          className={`sb-item${active ? " is-active" : ""}`}
-                          title={entry.label}
-                          aria-current={active ? "page" : undefined}
-                          onClick={entry.sub ? () => setBackedOutAt(null) : undefined}
-                        >
-                          <Icon className="ic" size={20} />
-                          <span className="hide-c">{entry.label}</span>
-                          {entry.sub && (
-                            <span className="end hide-c">
-                              <ChevronRight className="ic rf-sb-chev" size={18} />
-                            </span>
-                          )}
-                        </Link>
-                      );
-                    })}
-                </div>
+                {navGroups.map((group) => {
+                  const items = entries.filter((entry) => entry.migrated && entry.group === group);
+                  if (items.length === 0) return null;
+                  return (
+                    <div className="sb-group" key={group} role="group" aria-label={group}>
+                      <span className="sb-label">{group}</span>
+                      {items.map((entry) => {
+                        const Icon = entry.icon;
+                        const active =
+                          entry.href === "/admin/yangi-dizayn" ? pathname === entry.href : pathname.startsWith(entry.href);
+                        return (
+                          <Link
+                            key={entry.href}
+                            href={entry.href}
+                            className={`sb-item${active ? " is-active" : ""}`}
+                            title={entry.label}
+                            aria-current={active ? "page" : undefined}
+                            onClick={entry.sub ? () => setBackedOutAt(null) : undefined}
+                          >
+                            <Icon className="ic" size={20} />
+                            <span className="hide-c">{entry.label}</span>
+                            {entry.sub && (
+                              <span className="end hide-c">
+                                <ChevronRight className="ic rf-sb-chev" size={18} />
+                              </span>
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
                 {entries.some((entry) => !entry.migrated) && (
                   <div className="sb-group">
                     <span className="sb-label">Hozircha eski dizaynda</span>
