@@ -17,37 +17,38 @@ type Row = {
 
 export function InvoiceTable({ invoices, actions = false, showStore = true }: { invoices: Row[]; actions?: boolean; showStore?: boolean }) {
   return (
-    <table className="w-full text-sm">
-      <thead className="text-left text-xs text-muted">
-        <tr className="border-b border-border">
-          {showStore && <th className="py-2 font-medium">Do&apos;kon</th>}
-          <th className="py-2 font-medium">Davr</th>
-          <th className="py-2 text-right font-medium">Filial</th>
-          <th className="py-2 text-right font-medium">Summa</th>
-          <th className="py-2 pl-4 font-medium">{actions ? "" : "To'langan"}</th>
+    <div className="tbl-wrap pf-inline-tbl">
+    <table className="tbl tbl-compact">
+      <thead>
+        <tr>
+          {showStore && <th>Do‘kon</th>}
+          <th>Davr</th>
+          <th className="r">Filial</th>
+          <th className="r">Summa</th>
+          <th>{actions ? "" : "To‘langan"}</th>
         </tr>
       </thead>
       <tbody>
         {invoices.map((i) => (
-          <tr key={i.id} className="border-b border-border last:border-0">
+          <tr key={i.id}>
             {showStore && (
-              <td className="py-2">
-                <Link href={`/platform/stores/${i.store.id}`} className="hover:text-accent">
+              <td>
+                <Link href={`/platform/stores/${i.store.id}`} className="pf-link">
                   {i.store.name}
                 </Link>
               </td>
             )}
-            <td className="py-2">
+            <td>
               {formatDate(i.periodStart)} – {formatDate(i.periodEnd)}
             </td>
-            <td className="py-2 text-right">{i.branches}</td>
-            <td className="py-2 text-right font-medium">{formatSom(i.amount)}</td>
-            <td className="py-2 pl-4">
+            <td className="r">{i.branches}</td>
+            <td className="r">{formatSom(i.amount)}</td>
+            <td>
               {actions ? (
                 <InvoiceActions invoiceId={i.id} label={`${i.store.name}, ${formatSom(i.amount)}`} />
               ) : (
                 <span className="text-muted">
-                  {i.paidAt ? formatDateTime(i.paidAt) : "—"} · {i.paidVia === "card" ? "karta" : "qo'lda"}
+                  {i.paidAt ? formatDateTime(i.paidAt) : "—"} · {i.paidVia === "card" ? "karta" : "qo‘lda"}
                   {i.note ? ` · ${i.note}` : ""}
                 </span>
               )}
@@ -56,5 +57,6 @@ export function InvoiceTable({ invoices, actions = false, showStore = true }: { 
         ))}
       </tbody>
     </table>
+    </div>
   );
 }

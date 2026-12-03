@@ -510,3 +510,213 @@
     min-height: 160px;
   }
 }
+
+/* Empty list: the Kassa empty-cart look (FigmaPosView.css .figma-empty-state). A dashed outline fills the free space
+   under the toolbar and the grey message sits in its middle. The page grows to the window height so the outline does. */
+.refine-ds .content:has(> .xd-page) {
+  flex: 1 0 auto;
+}
+
+.refine-ds .xd-page {
+  flex: 1 0 auto;
+}
+
+.refine-ds .xd-page .sv-card {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.refine-ds .xd-empty {
+  --empty-ink: #8E97A8;
+  position: relative;
+  flex: 1 0 320px;
+  justify-content: center;
+  padding: 36px;
+}
+
+.refine-ds.theme-dark .xd-empty {
+  --empty-ink: #66718A;
+}
+
+/* Drawn as SVG because a CSS dashed border can't set dash length or gap. */
+.refine-ds .xd-empty-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  color: var(--line-strong);
+}
+
+.refine-ds .xd-empty-outline rect {
+  x: 1px;
+  y: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  rx: var(--r-2xl);
+  ry: var(--r-2xl);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-dasharray: 14 10;
+}
+
+.refine-ds .xd-empty .xd-empty-ic {
+  margin-bottom: var(--sp-2);
+  color: var(--empty-ink);
+}
+
+.refine-ds .xd-empty h4 {
+  color: var(--text-2);
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.01em;
+}
+
+.refine-ds .xd-empty p {
+  max-width: 400px;
+  color: var(--empty-ink);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-medium);
+  line-height: 1.45;
+}
+
+/* Toolbar in the Kassa top bar's measures (FigmaPosView.css .figma-topbar / .figma-search / .figma-toolbar-button):
+   13px above the 52px row, a full-width soft search with a 24px icon, 9px gaps, 52px square icon buttons. */
+.refine-ds .content:has(> .xd-page) {
+  padding-top: 13px;
+}
+
+.refine-ds .xd-page .sv-bar {
+  gap: 9px;
+}
+
+.refine-ds .xd-page .xd-search.control {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 13px;
+  padding: 0 15px 0 19px;
+  cursor: text;
+}
+
+.refine-ds .xd-tool-btn {
+  position: relative;
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--sh-xs);
+  color: var(--neutral-text);
+  cursor: pointer;
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.refine-ds .xd-tool-btn:hover {
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+}
+
+.refine-ds .xd-tool-tip {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 10px);
+  left: 50%;
+  width: max-content;
+  padding: 7px var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--text-strong);
+  box-shadow: var(--sh-lg);
+  color: var(--on-primary);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -4px);
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.refine-ds .xd-tool-btn:hover .xd-tool-tip,
+.refine-ds .xd-tool-btn:focus-visible .xd-tool-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 120ms;
+}
+
+/* Hero cards toggle icon: cards pivot on a point under the fan and animate between fanned and stacked. */
+.refine-ds .xd-cards-ic rect {
+  stroke: var(--surface);
+  stroke-width: 0.9px;
+  transform-box: view-box;
+  transform-origin: 12px 22px;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+/* Hero cards show/hide. The row's height animates (grid 1fr <-> 0fr) and the page gap under it closes with it, while
+   the cards lift, shrink a little and fade one after another. clip-path (not overflow) does the clipping, so the cards'
+   shadows still show while they're open. Transitions start once the page has painted ([data-ready]). */
+.refine-ds .xd-kpis {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.refine-ds .xd-kpis.is-hidden {
+  grid-template-rows: 0fr;
+  margin-bottom: calc(-1 * var(--sp-6));
+}
+
+.refine-ds .xd-kpis-inner {
+  min-height: 0;
+  clip-path: inset(-32px -32px -32px -32px);
+}
+
+.refine-ds .xd-kpis.is-hidden .xd-kpis-inner {
+  clip-path: inset(0 -32px 0 -32px);
+}
+
+.refine-ds .xd-kpis .sv-hero {
+  transform-origin: 50% 0;
+}
+
+.refine-ds .xd-kpis.is-hidden .sv-hero {
+  opacity: 0;
+  transform: translateY(-12px) scale(0.96);
+}
+
+.refine-ds .xd-kpis[data-ready] {
+  transition: grid-template-rows 420ms var(--ease-out), margin-bottom 420ms var(--ease-out);
+}
+
+.refine-ds .xd-kpis[data-ready] .xd-kpis-inner {
+  transition: clip-path 420ms var(--ease-out);
+}
+
+.refine-ds .xd-kpis[data-ready] .sv-hero {
+  transition: opacity 260ms var(--ease), transform 360ms var(--ease-out);
+}
+
+/* Stagger: open left to right, close right to left. */
+.refine-ds .xd-kpis[data-ready] .sv-hero:nth-child(2) { transition-delay: 40ms; }
+.refine-ds .xd-kpis[data-ready] .sv-hero:nth-child(3) { transition-delay: 80ms; }
+.refine-ds .xd-kpis[data-ready] .sv-hero:nth-child(4) { transition-delay: 120ms; }
+.refine-ds .xd-kpis[data-ready].is-hidden .sv-hero:nth-child(1) { transition-delay: 120ms; }
+.refine-ds .xd-kpis[data-ready].is-hidden .sv-hero:nth-child(2) { transition-delay: 80ms; }
+.refine-ds .xd-kpis[data-ready].is-hidden .sv-hero:nth-child(3) { transition-delay: 40ms; }
+.refine-ds .xd-kpis[data-ready].is-hidden .sv-hero:nth-child(4) { transition-delay: 0ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .refine-ds .xd-kpis[data-ready],
+  .refine-ds .xd-kpis[data-ready] .xd-kpis-inner,
+  .refine-ds .xd-kpis[data-ready] .sv-hero,
+  .refine-ds .xd-cards-ic rect {
+    transition: none;
+  }
+}

@@ -1,11 +1,7 @@
-import { notFound } from "next/navigation";
-import { LoginForm } from "@/components/auth/LoginForm";
-import { findStoreBySlug } from "@/lib/storefront";
+import { redirect } from "next/navigation";
 
-// Everyone who works in the store signs in here with their login (unique within the store).
+// Staff used to sign in here; everyone now signs in at /login. Kept so saved links still work.
 export default async function StoreLoginPage(props: PageProps<"/[slug]/login">) {
   const { slug } = await props.params;
-  const store = await findStoreBySlug(slug);
-  if (!store) notFound();
-  return <LoginForm mode="store" store={{ slug: store.slug, name: store.name }} />;
+  redirect(`/login?store=${encodeURIComponent(slug)}`);
 }

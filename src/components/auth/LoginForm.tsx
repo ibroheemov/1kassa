@@ -1,43 +1,56 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Logo } from "@/components/ui/Logo";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { KassaLogo } from "@/components/refine/KassaMark";
+import { RfField } from "@/components/refine/RfModal";
 import { formatUzLocalInput } from "@/lib/phone";
+import { useSavedDarkTheme } from "@/lib/useSavedTheme";
+import "@/components/refine/refine-tokens.css";
+import "@/components/refine/refine-ui.css";
+import "./login.css";
 
-const inputClass = "h-11 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-accent";
+type Mode = "phone" | "store";
 
-type Props =
-  // /login: store administrators, by phone. `lastStore` links staff to the store they last signed in to.
-  | { mode: "phone"; lastStore: { slug: string; name: string } | null }
-  // /<slug>/login: anyone working in that store, by login.
-  | { mode: "store"; store: { slug: string; name: string } };
+type Props = {
+  // The store to prefill on the staff tab: from ?store=<slug> or the store last signed in to on this device.
+  // When present the page opens on the staff tab.
+  store: { slug: string; name: string } | null;
+};
 
-export function LoginForm(props: Props) {
+// The one sign-in page, in the New design (same tokens and form controls as /admin). Store owners use their phone
+// (unique across stores); staff use the store's code plus their login, because logins are only unique within a store.
+export function LoginForm({ store }: Props) {
+  const [mode, setMode] = useState<Mode>(store ? "store" : "phone");
   const [phone, setPhone] = useState("");
+  const [storeSlug, setStoreSlug] = useState(store?.slug ?? "");
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const dark = useSavedDarkTheme();
   const router = useRouter();
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    setError("");
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError("");
     const body =
-      props.mode === "phone" ? { phone, password } : { store: props.store.slug, login, password };
+      mode === "phone" ? { phone, password } : { store: storeSlug.trim().toLowerCase(), login, password };
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    setLoading(false);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
+      setLoading(false);
       setError(data.error ?? "Xatolik yuz berdi");
       return;
     }
@@ -46,90 +59,110 @@ export function LoginForm(props: Props) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center gap-2 text-center">
-          <Logo className="rounded-2xl px-3 py-2" imgClassName="h-16" />
-          <h1 className="text-xl font-bold">{props.mode === "store" ? props.store.name : "Kabinetga kirish"}</h1>
-          <p className="text-sm text-muted">
-            {props.mode === "store"
-              ? "Xodim sifatida kirish uchun login va parolingizni kiriting"
-              : "Do'kon egasi sifatida telefon raqamingiz va parolingizni kiriting"}
-          </p>
+    <div className={`refine-ds lg-root${dark ? " theme-dark" : ""}`}>
+      <div className="lg-wrap">
+        <div className="lg-brand">
+          <KassaLogo size={36} />
         </div>
-        <form
-          onSubmit={onSubmit}
-          className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)]"
-        >
-          {props.mode === "phone" ? (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-foreground" htmlFor="login-phone">
-                Telefon raqam
-              </label>
-              <input
-                id="login-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                value={phone}
-                onChange={(e) => setPhone(formatUzLocalInput(e.target.value))}
-                className={inputClass}
-                placeholder="+998 90 123 45 67"
-                autoFocus
-              />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-foreground" htmlFor="login-name">
-                Login
-              </label>
-              <input
-                id="login-name"
-                autoComplete="username"
-                autoCapitalize="none"
-                value={login}
-                onChange={(e) => setLogin(e.target.value)}
-                className={inputClass}
-                autoFocus
-              />
-            </div>
-          )}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-foreground" htmlFor="login-password">
-              Parol
-            </label>
-            <input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={inputClass}
-              placeholder="••••••••"
-            />
+        <form className="card lg-card" onSubmit={onSubmit}>
+          <div className="lg-head">
+            <h1>Kabinetga kirish</h1>
+            <p>
+              {mode === "store"
+                ? "Do‘kon kodi, login va parolingizni kiriting"
+                : "Telefon raqamingiz va parolingizni kiriting"}
+            </p>
           </div>
-          {error && <p className="text-sm text-danger">{error}</p>}
-          <Button type="submit" size="lg" disabled={loading} className="mt-2">
-            {loading && <Loader2 size={16} className="animate-spin" />}
-            Kirish
-          </Button>
-        </form>
-        <p className="mt-4 text-center text-xs text-muted">
-          {props.mode === "store" ? (
-            <>
-              Do&apos;kon egasimisiz? <Link href="/login" className="font-medium text-accent">Telefon raqam bilan kirish</Link>
-            </>
-          ) : props.lastStore ? (
-            <>
-              Xodimmisiz?{" "}
-              <Link href={`/${props.lastStore.slug}/login`} className="font-medium text-accent">
-                {props.lastStore.name} xodimlari uchun kirish
-              </Link>
-            </>
-          ) : (
-            <>Xodimlar do&apos;koningiz sahifasidagi kirish havolasidan foydalanadi.</>
+          <div className="seg" role="tablist" aria-label="Kim sifatida kirish">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "phone"}
+              className={mode === "phone" ? "is-active" : undefined}
+              onClick={() => switchMode("phone")}
+            >
+              Do‘kon egasi
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "store"}
+              className={mode === "store" ? "is-active" : undefined}
+              onClick={() => switchMode("store")}
+            >
+              Xodim
+            </button>
+          </div>
+          <div className="lg-fields">
+            {mode === "phone" ? (
+              <RfField label="Telefon raqam" required>
+                <span className="control">
+                  <span className="addon" aria-hidden="true">
+                    +998
+                  </span>
+                  <span className="addon-sep" aria-hidden="true" />
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={phone.replace(/^\+998\s?/, "")}
+                    onChange={(e) => setPhone(formatUzLocalInput(e.target.value))}
+                    placeholder="90 123 45 67"
+                    maxLength={14}
+                    autoFocus
+                  />
+                </span>
+              </RfField>
+            ) : (
+              <>
+                <RfField label="Do‘kon kodi" required help="Do‘kon kodini do‘kon egasidan so‘rang">
+                  <span className="control">
+                    <input
+                      autoComplete="organization"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      value={storeSlug}
+                      onChange={(e) => setStoreSlug(e.target.value)}
+                      placeholder="masalan: texno-chegirma"
+                      autoFocus={!storeSlug}
+                    />
+                  </span>
+                </RfField>
+                <RfField label="Login" required>
+                  <span className="control">
+                    <input
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      value={login}
+                      onChange={(e) => setLogin(e.target.value)}
+                      autoFocus={Boolean(storeSlug)}
+                    />
+                  </span>
+                </RfField>
+              </>
+            )}
+            <RfField label="Parol" required>
+              <span className="control">
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </span>
+            </RfField>
+          </div>
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              <AlertCircle className="a-ic" size={16} />
+              {error}
+            </div>
           )}
-        </p>
+          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={loading}>
+            {loading && <Loader2 className="lg-spin" size={18} />}
+            Kirish
+          </button>
+        </form>
       </div>
     </div>
   );

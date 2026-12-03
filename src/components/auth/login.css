@@ -1,0 +1,15 @@
+/* /login in the New design: a single centered card on the app background, built from the Refine classes
+   (.card, .seg, .field, .control, .btn) so it reads as part of the /admin dashboard. */
+
+.refine-ds.lg-root {min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--sp-4);}
+.refine-ds .lg-wrap {width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: var(--sp-6);}
+.refine-ds .lg-brand {display: flex; justify-content: center; color: var(--text-strong);}
+.refine-ds .lg-card {padding: var(--sp-8) var(--sp-6) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-5);}
+.refine-ds .lg-head h1 {font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: var(--lh-snug); letter-spacing: var(--tr-tight); color: var(--text-strong);}
+.refine-ds .lg-head p {margin-top: 4px; font-size: var(--fs-sm); color: var(--text-3);}
+.refine-ds .lg-card .seg {display: flex;}
+.refine-ds .lg-card .seg button {flex: 1; justify-content: center;}
+.refine-ds .lg-fields {display: flex; flex-direction: column; gap: var(--sp-4);}
+.refine-ds .lg-card .alert {padding: 10px var(--sp-3); font-size: var(--fs-sm); color: var(--danger-text);}
+.refine-ds .lg-spin {animation: lg-spin 1s linear infinite;}
+@keyframes lg-spin {to {transform: rotate(360deg);}}

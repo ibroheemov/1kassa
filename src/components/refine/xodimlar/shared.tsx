@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Loader2 } from "lucide-react";
 import { avClass, initials, readError } from "../mijozlar/shared";
 import "../sotuvlar.css";
@@ -60,6 +60,44 @@ export function Hero({
         {foot && <span className="kpi-foot">{foot}</span>}
       </div>
     </div>
+  );
+}
+
+// The four Xodimlar hero card gradients (sotuvlar.css .sv-hero-primary / -info / -secondary / -brand), first to last.
+const HERO_ICON_COLORS = [
+  ["#4F8CFF", "#1744B5"],
+  ["#5CC6FF", "#0A58A6"],
+  ["#B692FF", "#5E34C2"],
+  ["#FF6B9B", "#C70F4B"],
+] as const;
+
+/** Show/hide toggle icon for the hero cards: the four cards fanned out while shown, stacked while hidden. */
+export function HeroCardsIcon({ open, size = 24 }: { open: boolean; size?: number }) {
+  const id = useId();
+  const angles = open ? [-27, -9, 9, 27] : [-12, -4, 4, 12];
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false" className="xd-cards-ic">
+      <defs>
+        {HERO_ICON_COLORS.map(([from, to], i) => (
+          <linearGradient key={i} id={`${id}-${i}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor={from} />
+            <stop offset="1" stopColor={to} />
+          </linearGradient>
+        ))}
+      </defs>
+      {angles.map((angle, i) => (
+        <rect
+          key={i}
+          x="7.5"
+          y="5"
+          width="9"
+          height="13"
+          rx="2"
+          fill={`url(#${id}-${i})`}
+          style={{ transform: `rotate(${angle}deg)` }}
+        />
+      ))}
+    </svg>
   );
 }
 

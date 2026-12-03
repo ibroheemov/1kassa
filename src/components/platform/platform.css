@@ -1,0 +1,32 @@
+/* /platform in the New design. Header is the dashboard's .topbar with a brand and pill tabs; pages sit in .content. */
+
+.refine-ds.pf-root {min-height: 100vh; background: var(--bg-app);}
+.refine-ds .pf-top {position: sticky; top: 0; z-index: 10; padding-top: var(--sp-2); padding-bottom: var(--sp-2); min-height: 64px;}
+.refine-ds .pf-brand {display: flex; align-items: center; gap: 2px; color: var(--text-strong); text-decoration: none;}
+.refine-ds .pf-brand small {margin-left: var(--sp-2); padding: 0 8px; height: 22px; display: inline-flex; align-items: center; border-radius: var(--r-full); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-wide); text-transform: uppercase; color: var(--primary-text); background: var(--primary-soft);}
+.refine-ds .pf-top .tabs-pill .tab {text-decoration: none;}
+.refine-ds .pf-content {max-width: 1200px;}
+.refine-ds .pf-stats {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5) var(--sp-4);}
+@media (min-width: 640px) {.refine-ds .pf-stats {grid-template-columns: repeat(4, minmax(0, 1fr));}}
+.refine-ds .pf-stats dt {font-size: var(--fs-xs); color: var(--text-3);}
+.refine-ds .pf-stats dd {margin-top: 2px; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--text-strong);}
+.refine-ds .pf-sub {display: block; font-size: var(--fs-xs); color: var(--text-3);}
+.refine-ds .pf-rows > * + * {border-top: 1px solid var(--line-soft);}
+.refine-ds .pf-rows > * {padding: var(--sp-3) 0;}
+.refine-ds .pf-rows > :first-child {padding-top: 0;}
+.refine-ds .pf-rows > :last-child {padding-bottom: 0;}
+.refine-ds .pf-inline-tbl .tbl th {height: 36px; background: transparent;}
+.refine-ds .pf-inline-tbl .tbl th:first-child,
+.refine-ds .pf-inline-tbl .tbl td:first-child {padding-left: 0;}
+.refine-ds .pf-inline-tbl .tbl th:last-child,
+.refine-ds .pf-inline-tbl .tbl td:last-child {padding-right: 0;}
+.refine-ds .pf-link {color: var(--text-strong); font-weight: var(--fw-semibold); text-decoration: none;}
+.refine-ds .pf-link:hover {color: var(--primary-text);}
+
+/* /platform/login */
+.refine-ds.pf-login {display: flex; align-items: center; justify-content: center; padding: var(--sp-4);}
+.refine-ds .pf-login-wrap {width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: var(--sp-6);}
+.refine-ds .pf-login-card {padding: var(--sp-8) var(--sp-6) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-5);}
+.refine-ds .pf-login-card h1 {font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: var(--lh-snug); letter-spacing: var(--tr-tight); color: var(--text-strong);}
+.refine-ds .pf-login-card .pf-lead {margin-top: 4px; font-size: var(--fs-sm); color: var(--text-3);}
+.refine-ds .pf-login-card .alert {padding: 10px var(--sp-3); font-size: var(--fs-sm); color: var(--danger-text);}

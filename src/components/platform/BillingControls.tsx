@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Field, Input } from "@/components/ui/Field";
+import { Button, ErrorText, Field, Input } from "./ui";
 import type { BillingSettingsValues } from "@/lib/billing";
 
 async function send(url: string, method: string, body: unknown) {
@@ -33,7 +32,7 @@ export function BillingSettingsForm({ initial }: { initial: BillingSettingsValue
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (!window.confirm("Saqlansinmi? Yangi narxlar bundan keyin chiqariladigan hisoblarga qo'llanadi.")) return;
+    if (!window.confirm("Saqlansinmi? Yangi narxlar bundan keyin chiqariladigan hisoblarga qo‘llanadi.")) return;
     setSaving(true);
     setMessage("");
     try {
@@ -49,12 +48,12 @@ export function BillingSettingsForm({ initial }: { initial: BillingSettingsValue
   return (
     <form onSubmit={save} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        {field("monthlyPrice", "Oylik narx, so'm (1 filial bilan)")}
-        {field("extraBranchPrice", "Har bir qo'shimcha filial, so'm/oy")}
-        {field("trialDays", "Yangi do'konga sinov, kun")}
+        {field("monthlyPrice", "Oylik narx, so‘m (1 filial bilan)")}
+        {field("extraBranchPrice", "Har bir qo‘shimcha filial, so‘m/oy")}
+        {field("trialDays", "Yangi do‘konga sinov, kun")}
         {field("graceDays", "Muddat tugagach ishlash, kun")}
         {field("invoiceLeadDays", "Hisob necha kun oldin chiqadi")}
-        {field("paymentWindowMinutes", "Karta bir to'lovchiga necha daqiqa beriladi")}
+        {field("paymentWindowMinutes", "Karta bir to‘lovchiga necha daqiqa beriladi")}
       </div>
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={saving}>
@@ -67,7 +66,7 @@ export function BillingSettingsForm({ initial }: { initial: BillingSettingsValue
   );
 }
 
-/** "To'landi" / "Bekor qilish" on an unpaid invoice. */
+/** "To‘landi" / "Bekor qilish" on an unpaid invoice. */
 export function InvoiceActions({ invoiceId, label }: { invoiceId: string; label: string }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -75,7 +74,7 @@ export function InvoiceActions({ invoiceId, label }: { invoiceId: string; label:
 
   async function act(action: "pay" | "void") {
     const note = window.prompt(
-      action === "pay" ? `${label} — qanday to'landi? (masalan: naqd, Humo ***1234)` : `${label} — nega bekor qilinmoqda?`
+      action === "pay" ? `${label} — qanday to‘landi? (masalan: naqd, Humo ***1234)` : `${label} — nega bekor qilinmoqda?`
     );
     if (note === null) return;
     setSaving(true);
@@ -92,12 +91,12 @@ export function InvoiceActions({ invoiceId, label }: { invoiceId: string; label:
   return (
     <span className="flex items-center gap-2">
       <Button size="sm" disabled={saving} onClick={() => act("pay")}>
-        To&apos;landi
+        To‘landi
       </Button>
       <Button size="sm" variant="ghost" disabled={saving} onClick={() => act("void")}>
         Bekor qilish
       </Button>
-      {error && <span className="text-xs text-danger">{error}</span>}
+      {error && <span className="help is-error">{error}</span>}
     </span>
   );
 }
@@ -141,7 +140,7 @@ export function SubscriptionControls({ storeId, free }: { storeId: string; free:
           variant="ghost"
           disabled={saving}
           onClick={() => {
-            if (window.confirm(free ? "Do'kon pullik qilinsinmi?" : "Do'kon bepul qilinsinmi? Ochiq hisoblar bekor qilinadi.")) {
+            if (window.confirm(free ? "Do‘kon pullik qilinsinmi?" : "Do‘kon bepul qilinsinmi? Ochiq hisoblar bekor qilinadi.")) {
               void patch({ free: !free, reason: free ? "pullik qilindi" : "bepul qilindi" });
             }
           }}
@@ -149,7 +148,7 @@ export function SubscriptionControls({ storeId, free }: { storeId: string; free:
           {free ? "Pullik qilish" : "Bepul qilish"}
         </Button>
       </div>
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <ErrorText>{error}</ErrorText>}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   Banknote,
@@ -29,8 +29,8 @@ import { checkInPlace } from "@/lib/branchLocation";
 import { PERIOD_LABELS, PayModal, type PayKind, type PayrollRow, type Period } from "./PayModal";
 import {
   Hero,
+  HeroCardsIcon,
   Loading,
-  FilterSelect,
   TableFoot,
   TimeSelect,
   exportCsv,
@@ -43,6 +43,22 @@ import {
 
 type MenuState = { id: string; right: number; top?: number; bottom?: number } | null;
 
+// Whether the summary cards above the table are hidden, remembered on this device.
+const KPIS_HIDDEN_KEY = "savdo_xodimlar_kpis_hidden";
+const KPIS_EVENT = "savdo-xodimlar-kpis";
+function subscribeKpis(onChange: () => void) {
+  window.addEventListener(KPIS_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(KPIS_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+function setKpisHidden(hidden: boolean) {
+  localStorage.setItem(KPIS_HIDDEN_KEY, hidden ? "1" : "0");
+  window.dispatchEvent(new Event(KPIS_EVENT));
+}
+
 // Rough height of the longest row menu, used to open it upward when there is no room below.
 const MENU_HEIGHT = 330;
 
@@ -52,9 +68,9 @@ const MENU_HEIGHT = 330;
  */
 export function XodimlarPage({ employees, branches }: { employees: EmployeeRow[]; branches: BranchOption[] }) {
   const router = useRouter();
-  // Payroll is always the current month here; the Bugun/Hafta/Oy switch was replaced by the branch filter.
+  // Payroll is always the current month here.
   const period: Period = "month";
-  const [branchFilter, setBranchFilter] = useState("all");
+  const kpisHidden = useSyncExternalStore(subscribeKpis, () => localStorage.getItem(KPIS_HIDDEN_KEY) === "1", () => false);
   const [query, setQuery] = useState("");
   const [drawer, setDrawer] = useState<{ employee: Employee | "new"; tab: "info" | "attendance" } | null>(null);
   const [payTarget, setPayTarget] = useState<{ row: PayrollRow; kind: PayKind } | null>(null);
@@ -68,28 +84,33 @@ export function XodimlarPage({ employees, branches }: { employees: EmployeeRow[]
   const [fixError, setFixError] = useState("");
   const [fixSaving, setFixSaving] = useState(false);
   const [menu, setMenu] = useState<MenuState>(null);
+  const kpisRef = useRef<HTMLDivElement>(null);
+
+  // Animate the cards only after the first paint, so a page that opens with them hidden doesn't play the collapse.
+  // A data attribute, not a class: React rewrites className on every toggle and would drop it.
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => kpisRef.current?.setAttribute("data-ready", ""));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const branchNames = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
 
   const payroll = useApi<{ rows?: PayrollRow[] }>(`/api/payroll?period=${period}`);
   const payrollById = useMemo(() => new Map((payroll.data?.rows ?? []).map((r) => [r.id, r])), [payroll.data]);
 
-  // Everything below (cards and table) follows the branch filter.
-  const scoped = useMemo(
-    () => (branchFilter === "all" ? employees : employees.filter((e) => e.branchId === branchFilter)),
-    [employees, branchFilter],
-  );
-  const total = scoped.length;
-  const presentCount = scoped.filter((e) => e.presentToday).length;
-  const onShiftCount = scoped.filter((e) => e.onShift).length;
-  const totalPay = scoped.reduce((sum, e) => sum + (payrollById.get(e.id)?.pay ?? 0), 0);
-  const totalPaid = scoped.reduce((sum, e) => sum + (payrollById.get(e.id)?.paid ?? 0), 0);
+  const total = employees.length;
+  const presentCount = employees.filter((e) => e.presentToday).length;
+  const onShiftCount = employees.filter((e) => e.onShift).length;
+  const totalPay = employees.reduce((sum, e) => sum + (payrollById.get(e.id)?.pay ?? 0), 0);
+  const totalPaid = employees.reduce((sum, e) => sum + (payrollById.get(e.id)?.paid ?? 0), 0);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return scoped;
-    return scoped.filter((e) => e.name.toLowerCase().includes(q) || e.phone?.toLowerCase().includes(q));
-  }, [scoped, query]);
+    if (!q) return employees;
+    return employees.filter((e) => e.name.toLowerCase().includes(q) || e.phone?.toLowerCase().includes(q));
+  }, [employees, query]);
   const paged = usePaged(visible);
 
   // The row menu is fixed-positioned; close it on any outside click, scroll, resize or Escape.
@@ -200,52 +221,44 @@ export function XodimlarPage({ employees, branches }: { employees: EmployeeRow[]
 
   return (
     <>
-      <div className="page-h">
-        <div className="ttl">
-          <h1 className="t-h1">Xodimlar</h1>
-          <p className="t-body-sm">Xodimlar, davomat va maosh</p>
+      <div
+        ref={kpisRef}
+        id="xd-kpis"
+        className={`xd-kpis${kpisHidden ? " is-hidden" : ""}`}
+        inert={kpisHidden}
+      >
+        <div className="xd-kpis-inner">
+          <div className="sv-kpis">
+            <Hero tone="primary" label="Xodimlar" value={total} unit="ta" foot={`${presentCount} tasi bugun kelgan`} />
+            <Hero
+              tone="info"
+              label="Hozir ishda"
+              value={onShiftCount}
+              unit="ta"
+              foot={`${total - presentCount} tasi bugun kelmagan`}
+            />
+            <Hero
+              tone="secondary"
+              label="Jami oylik"
+              value={formatCompact(totalPay)}
+              unit="UZS"
+              foot={PERIOD_LABELS[period]}
+            />
+            <Hero
+              tone="brand"
+              label="To‘langan"
+              value={formatCompact(totalPaid)}
+              unit="UZS"
+              foot={`Qoldiq ${formatCompact(Math.max(0, totalPay - totalPaid))} UZS`}
+            />
+          </div>
         </div>
-        <div className="acts">
-          <button
-            type="button"
-            className="btn btn-primary btn-lg"
-            onClick={() => setDrawer({ employee: "new", tab: "info" })}
-          >
-            <Plus className="ic" size={18} />
-            Yangi xodim
-          </button>
-        </div>
-      </div>
-
-      <div className="sv-kpis">
-        <Hero tone="primary" label="Xodimlar" value={total} unit="ta" foot={`${presentCount} tasi bugun kelgan`} />
-        <Hero
-          tone="info"
-          label="Hozir ishda"
-          value={onShiftCount}
-          unit="ta"
-          foot={`${total - presentCount} tasi bugun kelmagan`}
-        />
-        <Hero
-          tone="secondary"
-          label="Jami oylik"
-          value={formatCompact(totalPay)}
-          unit="UZS"
-          foot={PERIOD_LABELS[period]}
-        />
-        <Hero
-          tone="success"
-          label="To‘langan"
-          value={formatCompact(totalPaid)}
-          unit="UZS"
-          foot={`Qoldiq ${formatCompact(Math.max(0, totalPay - totalPaid))} UZS`}
-        />
       </div>
 
       <div className="card sv-card">
         <div className="tbl-bar sv-bar">
-          <div className="control control-soft control-lg sv-search">
-            <Search className="ic" size={16} />
+          <label className="control control-soft control-lg sv-search xd-search">
+            <Search size={24} strokeWidth={1.6} aria-hidden="true" />
             <input
               placeholder="Ism yoki telefon"
               value={query}
@@ -255,48 +268,42 @@ export function XodimlarPage({ employees, branches }: { employees: EmployeeRow[]
               }}
               aria-label="Xodim qidirish"
             />
-          </div>
-          <span className="grow" />
-          <FilterSelect
-            value={branchFilter}
-            onChange={(next) => {
-              setBranchFilter(next);
-              paged.setPage(1);
-            }}
-            ariaLabel="Filial bo‘yicha"
+          </label>
+          <button
+            type="button"
+            className="xd-tool-btn"
+            onClick={() => setKpisHidden(!kpisHidden)}
+            aria-expanded={!kpisHidden}
+            aria-controls="xd-kpis"
+            aria-label={kpisHidden ? "Kartalarni ko‘rsatish" : "Kartalarni yashirish"}
           >
-            <option value="all">Barcha filiallar</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </FilterSelect>
+            <HeroCardsIcon open={!kpisHidden} size={42} />
+            <span className="xd-tool-tip" aria-hidden="true">
+              {kpisHidden ? "Kartalarni ko‘rsatish" : "Kartalarni yashirish"}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-lg"
+            onClick={() => setDrawer({ employee: "new", tab: "info" })}
+          >
+            <Plus className="ic" size={18} />
+            Yangi xodim
+          </button>
         </div>
 
         {visible.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <UserRound className="ic" size={28} />
-            </span>
+          <div className="empty xd-empty">
+            <svg className="xd-empty-outline" aria-hidden="true">
+              <rect />
+            </svg>
+            <UserRound className="xd-empty-ic" size={48} strokeWidth={1.75} aria-hidden="true" />
             <h4>{total === 0 ? "Hali xodim qo‘shilmagan" : "Xodim topilmadi"}</h4>
             <p>
               {total === 0
                 ? "Birinchi xodimni qo‘shing: davomat va oylik shu yerdan yuritiladi."
                 : "Qidiruvni o‘zgartirib ko‘ring."}
             </p>
-            {total === 0 && (
-              <div className="acts">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => setDrawer({ employee: "new", tab: "info" })}
-                >
-                  <Plus className="ic" size={16} />
-                  Yangi xodim
-                </button>
-              </div>
-            )}
           </div>
         ) : (
           <div className="tbl-wrap">

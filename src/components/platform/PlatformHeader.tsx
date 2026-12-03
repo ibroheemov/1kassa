@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, ShieldCheck } from "lucide-react";
+import { LogOut } from "lucide-react";
+import { KassaLogo } from "@/components/refine/KassaMark";
 import { cn } from "@/lib/cn";
 
 export function PlatformHeader({ adminName }: { adminName: string }) {
@@ -16,30 +17,32 @@ export function PlatformHeader({ adminName }: { adminName: string }) {
   }
 
   const link = (href: string, label: string, active: boolean) => (
-    <Link
-      href={href}
-      className={cn("rounded-lg px-3 py-1.5 text-sm font-medium", active ? "bg-accent-soft text-accent" : "text-muted hover:text-foreground")}
-    >
+    <Link href={href} className={cn("tab", active && "is-active")} aria-current={active ? "page" : undefined}>
       {label}
     </Link>
   );
 
   return (
-    <header className="border-b border-border bg-surface">
-      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
-        <span className="flex items-center gap-2 font-bold">
-          <ShieldCheck size={18} className="text-accent" /> Savdo platformasi
+    <header className="topbar pf-top">
+      <Link href="/platform" className="pf-brand" aria-label="1kassa platforma">
+        <KassaLogo size={30} />
+        <small>Platforma</small>
+      </Link>
+      <nav className="tabs tabs-pill" aria-label="Platforma bo‘limlari">
+        {link("/platform", "Do‘konlar", pathname === "/platform" || (pathname.startsWith("/platform/stores/") && pathname !== "/platform/stores/new"))}
+        {link("/platform/billing", "To‘lovlar", pathname === "/platform/billing")}
+        {link("/platform/stores/new", "Yangi do‘kon", pathname === "/platform/stores/new")}
+      </nav>
+      <span className="grow" />
+      <span className="hdr-user">
+        <span>
+          <b>{adminName}</b>
+          <small>Platforma administratori</small>
         </span>
-        <nav className="flex gap-1">
-          {link("/platform", "Do'konlar", pathname === "/platform" || (pathname.startsWith("/platform/stores/") && pathname !== "/platform/stores/new"))}
-          {link("/platform/billing", "To'lovlar", pathname === "/platform/billing")}
-          {link("/platform/stores/new", "Yangi do'kon", pathname === "/platform/stores/new")}
-        </nav>
-        <span className="ml-auto text-sm text-muted">{adminName}</span>
-        <button onClick={logout} className="flex items-center gap-1 text-sm text-muted hover:text-foreground" type="button">
-          <LogOut size={16} /> Chiqish
-        </button>
-      </div>
+      </span>
+      <button onClick={logout} className="btn btn-ghost btn-sm" type="button">
+        <LogOut size={16} /> Chiqish
+      </button>
     </header>
   );
 }

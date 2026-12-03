@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { Button, ErrorText, Field, Input, Select, Textarea } from "./ui";
 
 async function send(url: string, method: string, body: unknown) {
   const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -48,18 +47,18 @@ export function AddCardForm() {
             placeholder="8600 1234 5678 9012"
           />
         </Field>
-        <Field label="Karta egasi (to'lovchiga ko'rinadi)">
+        <Field label="Karta egasi (to‘lovchiga ko‘rinadi)">
           <Input value={holderName} onChange={(e) => setHolderName(e.target.value)} placeholder="SHOHJAHON I." />
         </Field>
         <Field label="Izoh (faqat sizga)">
           <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="NBU Humo" />
         </Field>
       </div>
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <ErrorText>{error}</ErrorText>}
       <div>
         <Button type="submit" size="sm" disabled={saving || number.replace(/\D/g, "").length !== 16 || !holderName.trim()}>
           {saving && <Loader2 size={14} className="animate-spin" />}
-          Karta qo&apos;shish
+          Karta qo‘shish
         </Button>
       </div>
     </form>
@@ -88,9 +87,9 @@ export function CardToggle({ cardId, active }: { cardId: string; active: boolean
           setSaving(false);
         }}
       >
-        {active ? "O'chirish" : "Yoqish"}
+        {active ? "O‘chirish" : "Yoqish"}
       </Button>
-      {error && <span className="text-xs text-danger">{error}</span>}
+      {error && <span className="help is-error">{error}</span>}
     </span>
   );
 }
@@ -101,19 +100,19 @@ export function PasteNotification() {
   const [saving, setSaving] = useState(false);
   const router = useRouter();
   const OUTCOME: Record<string, string> = {
-    matched: "Hisobga mos keldi va to'landi",
+    matched: "Hisobga mos keldi va to‘landi",
     unmatched: "Saqlandi, lekin hech bir hisobga mos kelmadi",
-    "not-a-pool-card": "Bu karta ro'yxatda yo'q: saqlanmadi",
+    "not-a-pool-card": "Bu karta ro‘yxatda yo‘q: saqlanmadi",
     duplicate: "Bu xabar allaqachon saqlangan",
   };
 
   return (
     <div className="flex flex-col gap-2">
-      <textarea
+      <Textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={6}
-        className="rounded-lg border border-border bg-background p-3 font-mono text-xs outline-none focus:border-accent"
+        className="mono text-xs"
         placeholder={"🟢 Perevod na kartu\n➕ 299 000.00 UZS\n💳 ***3522\n📍 NBU P2P HUMO UZCARD, UZ\n🕓 03.12.26 17:32\n💵 1 234 567.00 UZS"}
       />
       <div className="flex items-center gap-3">
@@ -135,7 +134,7 @@ export function PasteNotification() {
             setSaving(false);
           }}
         >
-          Xabarni qo&apos;shish
+          Xabarni qo‘shish
         </Button>
         {result && <span className="text-sm text-muted">{result}</span>}
       </div>
@@ -163,7 +162,7 @@ export function UnmatchedActions({ paymentId, invoices }: { paymentId: string; i
 
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <Select value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} className="h-8 text-xs">
+      <Select small value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)}>
         <option value="">Hisobni tanlang…</option>
         {invoices.map((i) => (
           <option key={i.id} value={i.id}>
@@ -179,13 +178,13 @@ export function UnmatchedActions({ paymentId, invoices }: { paymentId: string; i
         variant="ghost"
         disabled={saving}
         onClick={() => {
-          const note = window.prompt("Nega e'tiborsiz? (masalan: shaxsiy o'tkazma)");
+          const note = window.prompt("Nega e’tiborsiz? (masalan: shaxsiy o‘tkazma)");
           if (note !== null) void act({ action: "ignore", note });
         }}
       >
-        E&apos;tiborsiz
+        E’tiborsiz
       </Button>
-      {error && <span className="text-xs text-danger">{error}</span>}
+      {error && <span className="help is-error">{error}</span>}
     </span>
   );
 }
