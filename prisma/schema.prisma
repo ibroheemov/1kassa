@@ -106,7 +106,9 @@ model Store {
   debtEntries      DebtEntry[]
   saleDrafts       SaleDraft[]
   stockTransfers   StockTransfer[]
-  shifts Shift[]
+  shifts           Shift[]
+  inventoryAudits  InventoryAudit[]
+  supplierOrders   SupplierOrder[]
 }
 
 // Per-chat state for the Telegram shopping bot. A bot webhook handles one
@@ -229,11 +231,13 @@ model Product {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  saleItems     SaleItem[]
-  receipts      GoodsReceipt[]
-  layawayOrders LayawayOrder[]
-  branchStock   BranchStock[]
-  transferItems StockTransferItem[]
+  saleItems           SaleItem[]
+  receipts            GoodsReceipt[]
+  layawayOrders       LayawayOrder[]
+  branchStock         BranchStock[]
+  transferItems       StockTransferItem[]
+  inventoryAuditItems InventoryAuditItem[]
+  supplierOrderItems  SupplierOrderItem[]
 
   @@unique([storeId, sku])
   @@index([storeId, name])
@@ -526,6 +530,7 @@ model Supplier {
 
   receipts GoodsReceipt[]
   payments SupplierPayment[]
+  orders   SupplierOrder[]
 
   @@index([storeId, name])
 }
@@ -547,15 +552,18 @@ model GoodsReceipt {
   currency      String        @default("som")
   costUsd       Float?
   usdRate       Int?
-  paymentMethod PaymentMethod
-  paidAmount    Int           @default(0)
-  paidUsd       Float         @default(0)
-  createdAt     DateTime      @default(now())
+  paymentMethod   PaymentMethod
+  paidAmount      Int           @default(0)
+  paidUsd         Float         @default(0)
+  supplierOrderId String?
+  supplierOrder   SupplierOrder? @relation(fields: [supplierOrderId], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now())
 
   paymentAllocations SupplierPaymentReceipt[]
 
   @@index([storeId, supplierId])
   @@index([branchId])
+  @@index([supplierOrderId])
 }
 
 // A single payment made toward a supplier's debt. Linked to the specific
@@ -684,7 +692,9 @@ model Branch {
   transfersOut     StockTransfer[]        @relation("TransfersOut")
   transfersIn      StockTransfer[]        @relation("TransfersIn")
 
-  shifts Shift[]
+  shifts          Shift[]
+  inventoryAudits InventoryAudit[]
+  supplierOrders  SupplierOrder[]
 
   @@unique([storeId, name])
 }
@@ -894,4 +904,152 @@ model SaleDraft {
 
   @@index([storeId, kind, updatedAt])
   @@index([branchId])
+}
+
+// ---------- Inventarizatsiya (Inventory Audits) ----------
+
+enum InventoryAuditType {
+  FULL
+  PARTIAL
+}
+
+enum InventoryAuditStatus {
+  IN_PROGRESS
+  FINISHED
+  CANCELED
+}
+
+model InventoryAudit {
+  id             String               @id @default(cuid())
+  number         Int                  @default(autoincrement())
+  storeId        String
+  branchId       String
+  branch         Branch               @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  store          Store                @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name           String
+  type           InventoryAuditType   @default(FULL)
+  status         InventoryAuditStatus @default(IN_PROGRESS)
+  locked         Boolean              @default(false)
+  lockedById     String?
+  lockedByName   String?
+  createdById    String
+  createdByName  String
+  finishedById   String?
+  finishedByName String?
+  finishedAt     DateTime?
+  appliedToStock Boolean              @default(false)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  items InventoryAuditItem[]
+  logs  InventoryAuditLog[]
+
+  @@index([storeId, createdAt])
+  @@index([branchId, status])
+}
+
+model InventoryAuditItem {
+  id           String         @id @default(cuid())
+  auditId      String
+  audit        InventoryAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName  String
+  sku          String
+  unit         String         @default("dona")
+  categoryName String?
+  imageUrl     String?
+  expectedQty  Int            @default(0)
+  countedQty   Int            @default(0)
+  scanned      Boolean        @default(false)
+  costPrice    Int            @default(0)
+  salePrice    Int            @default(0)
+  isNew        Boolean        @default(false)
+  disputed     Boolean        @default(false)
+  note         String?
+  updatedAt    DateTime       @updatedAt
+
+  @@index([auditId])
+  @@index([auditId, sku])
+}
+
+model InventoryAuditLog {
+  id        String         @id @default(cuid())
+  auditId   String
+  audit     InventoryAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  userName  String
+  action    String
+  detail    String?
+  createdAt DateTime       @default(now())
+
+  @@index([auditId, createdAt])
+}
+
+// ---------- Ta'minotchi buyurtmalari (Supplier Orders) ----------
+
+enum SupplierOrderStatus {
+  DRAFT
+  ORDERED
+  PARTIAL
+  RECEIVED
+  CANCELED
+}
+
+enum SupplierOrderPaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+model SupplierOrder {
+  id            String                     @id @default(cuid())
+  number        Int                        @default(autoincrement())
+  name          String
+  storeId       String
+  branchId      String
+  branch        Branch                     @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  store         Store                      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  supplierId    String
+  supplier      Supplier                   @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  status        SupplierOrderStatus        @default(DRAFT)
+  paymentStatus SupplierOrderPaymentStatus @default(UNPAID)
+  currency      String                     @default("som")
+  usdRate       Int?
+  expectedDate  DateTime?
+  receivedAt    DateTime?
+  note          String?
+  fromFile      Boolean                    @default(false)
+  totalCost     Int                        @default(0)
+  totalUsd      Float                      @default(0)
+  paidAmount    Int                        @default(0)
+  createdById   String
+  createdByName String
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+
+  items    SupplierOrderItem[]
+  receipts GoodsReceipt[]
+
+  @@index([storeId, createdAt])
+  @@index([branchId, status])
+  @@index([supplierId])
+}
+
+model SupplierOrderItem {
+  id          String        @id @default(cuid())
+  orderId     String
+  order       SupplierOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName String
+  sku         String?
+  unit        String        @default("dona")
+  orderedQty  Int
+  receivedQty Int           @default(0)
+  costPrice   Int           @default(0)
+  costUsd     Float?
+  salePrice   Int           @default(0)
+  lineTotal   Int           @default(0)
+
+  @@index([orderId])
 }

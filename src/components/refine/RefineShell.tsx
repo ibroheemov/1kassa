@@ -9,6 +9,8 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
+  ClipboardList,
   Gift,
   HandCoins,
   History,
@@ -41,6 +43,7 @@ import "./refine-shell.css";
 type SubEntry = { href: string; label: string; icon: LucideIcon; feature?: FeatureKey };
 type NavEntry = { href: string; label: string; icon: LucideIcon; migrated: boolean; sub?: SubEntry[] };
 
+const OMBOR = "/admin/yangi-dizayn/ombor";
 const MIJOZLAR = "/admin/yangi-dizayn/mijozlar";
 const FILIALLAR = "/admin/yangi-dizayn/filiallar";
 const MOLIYA = "/admin/yangi-dizayn/moliya";
@@ -49,7 +52,19 @@ const MOLIYA = "/admin/yangi-dizayn/moliya";
 const navEntries: NavEntry[] = [
   { href: "/admin/yangi-dizayn", label: "Kassa", icon: ShoppingCart, migrated: true },
   { href: "/admin/yangi-dizayn/sotuvlar", label: "Sotuvlar", icon: Receipt, migrated: true },
-  { href: "/admin/yangi-dizayn/ombor", label: "Ombor", icon: Package, migrated: true },
+  {
+    href: OMBOR,
+    label: "Ombor",
+    icon: Package,
+    migrated: true,
+    sub: [
+      { href: OMBOR, label: "Mahsulotlar", icon: Package },
+      { href: `${OMBOR}/inventarizatsiya`, label: "Inventarizatsiya", icon: ClipboardCheck },
+      { href: `${OMBOR}/buyurtmalar`, label: "Buyurtmalar", icon: ClipboardList },
+      { href: `${OMBOR}/otkazmalar`, label: "O‘tkazmalar", icon: ArrowLeftRight },
+      { href: `${OMBOR}/kategoriyalar`, label: "Kategoriyalar", icon: Tags },
+    ],
+  },
   { href: "/admin/yangi-dizayn/yetkazib-beruvchilar", label: "Yetkazib beruvchilar", icon: Truck, migrated: true },
   {
     href: MIJOZLAR,
@@ -88,7 +103,6 @@ const navEntries: NavEntry[] = [
       { href: `${FILIALLAR}/hisobot`, label: "Filiallar hisoboti", icon: BarChart3 },
     ],
   },
-  { href: "/admin/yangi-dizayn/kategoriyalar", label: "Kategoriyalar", icon: Tags, migrated: true },
   { href: "/admin/yangi-dizayn/sozlamalar", label: "Sozlamalar", icon: Settings, migrated: true },
 ];
 
