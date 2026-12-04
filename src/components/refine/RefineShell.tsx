@@ -10,6 +10,7 @@ import {
   PackagePlus,
   BarChart3,
   BookOpen,
+  Landmark,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
@@ -24,8 +25,9 @@ import {
   PanelLeftOpen,
   Package,
   Settings,
-  ShoppingCart,
+  ScanLine,
   Tags,
+  Trophy,
   Truck,
   Store,
   UserCog,
@@ -47,7 +49,7 @@ import "./refine-shell.css";
 
 type SubEntry = { href: string; label: string; icon: LucideIcon; feature?: FeatureKey };
 type NavGroup = "Savdo" | "Ombor" | "Boshqaruv";
-type NavEntry = { href: string; label: string; icon: LucideIcon; group: NavGroup; sub?: SubEntry[] };
+type NavEntry = { href: string; label: string; icon: LucideIcon; group: NavGroup; sub?: SubEntry[]; feature?: FeatureKey };
 
 // Sidebar sections, in display order. A heading shows only when at least one of its items is visible.
 const navGroups: NavGroup[] = ["Savdo", "Ombor", "Boshqaruv"];
@@ -58,8 +60,9 @@ const FILIALLAR = "/admin/filiallar";
 const MOLIYA = "/admin/moliya";
 
 const navEntries: NavEntry[] = [
-  { href: "/admin", label: "Kassa", icon: ShoppingCart, group: "Savdo" },
+  { href: "/admin", label: "Yangi sotuv", icon: ScanLine, group: "Savdo" },
   { href: "/admin/sotuvlar", label: "Sotuvlar", icon: Receipt, group: "Savdo" },
+  { href: "/admin/kassa", label: "Kassa", icon: Landmark, group: "Savdo" },
   {
     href: MIJOZLAR,
     label: "Mijozlar",
@@ -73,7 +76,7 @@ const navEntries: NavEntry[] = [
       { href: `${MIJOZLAR}/buyurtmalar`, label: "Buyurtmalar", icon: UsersRound },
     ],
   },
-  { href: "/admin/qarz-daftari", label: "Qarz daftari", icon: BookOpen, group: "Savdo" },
+  { href: "/admin/qarz-daftari", label: "Qarz daftari", icon: BookOpen, group: "Savdo", feature: "debtBook" },
   {
     href: OMBOR,
     label: "Ombor",
@@ -100,15 +103,14 @@ const navEntries: NavEntry[] = [
     icon: Wallet,
     group: "Boshqaruv",
     sub: [
-      { href: MOLIYA, label: "Kassa", icon: Wallet },
-      { href: `${MOLIYA}/kirim-chiqim`, label: "Kirim va chiqim", icon: ArrowLeftRight },
+      { href: MOLIYA, label: "Kirim/Chiqim", icon: Wallet },
       { href: `${MOLIYA}/hisobot`, label: "Hisobot", icon: FileBarChart },
-      { href: `${MOLIYA}/sotuvchilar`, label: "Sotuvchilar", icon: Users },
-      { href: `${MOLIYA}/xaqdorlar`, label: "Xaqdorlar", icon: PackagePlus },
-      { href: `${MOLIYA}/uchinchi-tomon`, label: "Uchinchi tomon to‘lovlari", icon: Clock },
+      { href: `${MOLIYA}/xaqdorlar`, label: "Xaqdorlar", icon: PackagePlus, feature: "xaqdorlar" },
+      { href: `${MOLIYA}/uchinchi-tomon`, label: "Uchinchi tomon to‘lovlari", icon: Clock, feature: "thirdParty" },
     ],
   },
   { href: "/admin/xodimlar", label: "Xodimlar", icon: UserCog, group: "Boshqaruv" },
+  { href: "/admin/sotuvchilar", label: "Sotuvchilar", icon: Trophy, group: "Boshqaruv" },
   {
     href: FILIALLAR,
     label: "Filiallar",
@@ -186,7 +188,7 @@ export function RefineShell({
 
   const entries = kassaOnly
     ? navEntries.filter((entry) => entry.href === "/admin").map((entry) => ({ ...entry, sub: undefined }))
-    : navEntries;
+    : navEntries.filter((entry) => !entry.feature || features[entry.feature]);
 
   const current = navEntries.find((entry) => entry.href !== "/admin" && pathname.startsWith(entry.href));
   const visibleSub = current?.sub?.filter((item) => !item.feature || features[item.feature]);

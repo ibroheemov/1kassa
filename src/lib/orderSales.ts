@@ -21,7 +21,7 @@ type OrderItem = { productId?: string; qty?: number; price?: number };
 // recorded, so "Savdo summasi" and the Kassa balance reflect them. Orders made at
 // the till with "needs delivery" (source POS) already have their Sale and are never touched here.
 // Installment orders (CUSTOM) are skipped: they are not paid in full on delivery.
-export async function recordSaleForDeliveredOrder(tx: Prisma.TransactionClient, order: OrderRow) {
+export async function recordSaleForDeliveredOrder(tx: Prisma.TransactionClient, order: OrderRow, drawerId?: string) {
   if (order.source === "POS") return;
   if (order.paymentMethod !== "CASH" && order.paymentMethod !== "CARD") return;
 
@@ -65,6 +65,7 @@ export async function recordSaleForDeliveredOrder(tx: Prisma.TransactionClient, 
     data: {
       storeId: order.storeId,
       branchId,
+      drawerId,
       customerId: customer?.id,
       total,
       profit,
@@ -86,6 +87,7 @@ export async function recordSaleForDeliveredOrder(tx: Prisma.TransactionClient, 
       data: {
         storeId: order.storeId,
         branchId,
+        drawerId,
         saleId: sale.id,
         direction: "IN",
         amount: total,
@@ -99,7 +101,7 @@ export async function recordSaleForDeliveredOrder(tx: Prisma.TransactionClient, 
 
 // A delivered order that is moved out of "Yetkazildi" (canceled, failed, reopened):
 // undo the sale it created — mark it canceled, return the stock, refund the ledger.
-export async function revertSaleForOrder(tx: Prisma.TransactionClient, order: OrderRow) {
+export async function revertSaleForOrder(tx: Prisma.TransactionClient, order: OrderRow, drawerId?: string) {
   if (order.source === "POS" || !order.saleId) return;
 
   const sale = await tx.sale.findUnique({ where: { id: order.saleId }, include: { items: true } });
@@ -120,6 +122,7 @@ export async function revertSaleForOrder(tx: Prisma.TransactionClient, order: Or
       data: {
         storeId: sale.storeId,
         branchId,
+        drawerId,
         direction: "OUT",
         amount: cashBack,
         method: sale.cardAmount > 0 ? "CARD" : "CASH",

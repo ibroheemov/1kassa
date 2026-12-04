@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { MAIN_DRAWER_NAME } from "@/lib/drawers";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { ensureMainBranch, readBranchPlace } from "@/lib/branches";
@@ -48,6 +49,8 @@ export async function POST(req: NextRequest) {
       lat: place.lat,
       lng: place.lng,
       radius: place.radius,
+      // Every branch starts with its main cash drawer.
+      drawers: { create: { storeId: session.storeId, name: MAIN_DRAWER_NAME, isMain: true } },
     },
     select: BRANCH_SELECT,
   });

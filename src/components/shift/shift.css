@@ -185,3 +185,14 @@
   width: 100%;
   text-align: left;
 }
+
+/* Drawer choice: the open drawers to pick from, and the switcher in the status. */
+.refine-ds .sh-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.refine-ds .sh-status-pick select {
+  max-width: 160px;
+}

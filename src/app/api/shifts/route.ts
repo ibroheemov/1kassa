@@ -13,7 +13,7 @@ export async function GET() {
     where: { storeId: scope.storeId, ...branchWhere(scope) },
     orderBy: { openedAt: "desc" },
     take: 30,
-    include: { differences: { select: { difference: true, status: true } } },
+    include: { differences: { select: { difference: true, status: true } }, drawer: { select: { name: true } } },
   });
   const rows = await Promise.all(shifts.map(async (shift) => ({ ...shift, totals: await shiftTotals(shift) })));
   return NextResponse.json({ shifts: rows, canForceClose: scope.session.role === "ADMIN" });

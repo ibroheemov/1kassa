@@ -1,17 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Eye, Loader2, Users } from "lucide-react";
-import { formatCompact, formatNumber, formatSom } from "@/lib/format";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Eye, Loader2, Search, Users } from "lucide-react";
+import { formatNumber, formatSom } from "@/lib/format";
 import { RfModal } from "../RfModal";
-import { Hero, PeriodSwitch, exportCsv, readError } from "../xodimlar/shared";
+import { PeriodSwitch, exportCsv, readError } from "../xodimlar/shared";
 import { LEDGER_PERIODS, PERIOD_TEXT, type LedgerPeriod } from "./shared";
 import "./moliya.css";
 
 type SellerRow = { id: string | null; name: string; receipts: number; revenue: number; profit: number; itemsQty: number };
+type SortKey = "name" | "receipts" | "itemsQty" | "revenue" | "profit";
 type Totals = { receipts: number; revenue: number; profit: number; itemsQty: number };
 
-/** New design -> Moliya -> Sotuvchilar: sales per seller in the branch, with what each one sold. */
+/** New design -> Boshqaruv -> Sotuvchilar: sales per seller in the branch, with what each one sold. */
 export function SotuvchilarView() {
   const [period, setPeriod] = useState<LedgerPeriod>("month");
   const [rows, setRows] = useState<SellerRow[]>([]);
@@ -19,6 +20,9 @@ export function SotuvchilarView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [detail, setDetail] = useState<SellerRow | null>(null);
+  const [query, setQuery] = useState("");
+  // Biggest sellers first, as the server sends them.
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "revenue", dir: "desc" });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,70 +45,84 @@ export function SotuvchilarView() {
     load();
   }, [load]);
 
-  const best = rows[0];
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows.slice();
+    const sign = sort.dir === "asc" ? 1 : -1;
+    return list.sort((a, b) =>
+      sort.key === "name" ? sign * a.name.localeCompare(b.name, "uz") : sign * (a[sort.key] - b[sort.key]),
+    );
+  }, [rows, query, sort]);
+
+  // First click sorts names A-Z and numbers biggest first; clicking the same column again flips it.
+  function sortBy(key: SortKey) {
+    setSort((cur) => (cur.key === key ? { key, dir: cur.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "name" ? "asc" : "desc" }));
+  }
+
+  function sortTh(k: SortKey, label: string, right?: boolean) {
+    const active = sort.key === k;
+    const Icon = !active ? ChevronsUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+    return (
+      <th key={k} className={right ? "r" : undefined} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+        <button type="button" className={`mo-sort${active ? " is-active" : ""}`} onClick={() => sortBy(k)}>
+          {label}
+          <Icon className="ic" size={14} aria-hidden="true" />
+        </button>
+      </th>
+    );
+  }
 
   function exportRows() {
     exportCsv(
       `sotuvchilar-${period}.csv`,
       ["Sotuvchi", "Cheklar", "Sotilgan dona", "Sotuv summasi", "Foyda"],
-      rows.map((r) => [r.name, r.receipts, r.itemsQty, r.revenue, r.profit])
+      visible.map((r) => [r.name, r.receipts, r.itemsQty, r.revenue, r.profit])
     );
   }
 
   return (
-    <div className="sv-page mo-page">
-      <div className="page-h">
-        <div className="ttl">
-          <h1 className="t-h1">Sotuvchilar</h1>
-          <p className="t-body-sm">
-            Har bir sotuvchining savdosi · {PERIOD_TEXT[period]}
-            {loading && <Loader2 className="ic mo-spin" size={14} aria-label="Yuklanmoqda" />}
-          </p>
-        </div>
-        <div className="acts">
+    <div className="sv-page xd-page mo-page">
+      <div className="card sv-card">
+        <div className="tbl-bar sv-bar">
+          <label className="control control-soft control-lg sv-search xd-search">
+            <Search size={24} strokeWidth={1.6} aria-hidden="true" />
+            <input
+              placeholder="Sotuvchi ismi"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              aria-label="Sotuvchi qidirish"
+            />
+          </label>
           <PeriodSwitch value={period} onChange={setPeriod} options={LEDGER_PERIODS} ariaLabel="Davr" />
         </div>
-      </div>
 
-      {error && <div className="alert alert-danger sv-error">{error}</div>}
+        {error && <div className="alert alert-danger sv-error">{error}</div>}
 
-      <div className="sv-kpis">
-        <Hero tone="primary" label="Sotuv summasi" value={formatCompact(totals.revenue)} unit="UZS" foot={`${formatNumber(totals.receipts)} ta chek`} />
-        <Hero tone="success" label="Foyda" value={formatCompact(totals.profit)} unit="UZS" foot="Sotuvlardan" />
-        <Hero tone="info" label="Sotilgan" value={formatNumber(totals.itemsQty)} unit="dona" foot={`${rows.length} ta sotuvchi`} />
-        <Hero
-          tone="brand"
-          label="Eng ko‘p sotgan"
-          value={best ? best.name : "—"}
-          foot={best ? `${formatCompact(best.revenue)} UZS · ${Math.round((best.revenue / Math.max(1, totals.revenue)) * 100)}%` : "Bu davrda savdo yo‘q"}
-        />
-      </div>
-
-      <div className="card sv-card">
-        {!loading && rows.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <Users className="ic" size={28} />
-            </span>
-            <h4>Bu davrda savdo yo‘q</h4>
-            <p>Boshqa davrni tanlab ko‘ring.</p>
+        {!loading && visible.length === 0 ? (
+          <div className="empty xd-empty">
+            <svg className="xd-empty-outline" aria-hidden="true">
+              <rect />
+            </svg>
+            <Users className="xd-empty-ic" size={48} strokeWidth={1.75} aria-hidden="true" />
+            <h4>{rows.length > 0 ? "Sotuvchi topilmadi" : "Bu davrda savdo yo‘q"}</h4>
+            <p>{rows.length > 0 ? "Qidiruvni o‘zgartirib ko‘ring." : "Boshqa davrni tanlab ko‘ring."}</p>
           </div>
         ) : (
-          <div className="tbl-wrap">
+          <div className={`tbl-wrap${loading ? " sv-loading" : ""}`}>
             <table className="tbl sv-tbl">
               <thead>
                 <tr>
-                  <th>Sotuvchi</th>
-                  <th className="r">Cheklar</th>
-                  <th className="r">Sotilgan</th>
-                  <th className="r">Sotuv summasi</th>
+                  {sortTh("name", "Sotuvchi")}
+                  {sortTh("receipts", "Cheklar", true)}
+                  {sortTh("itemsQty", "Sotilgan", true)}
+                  {sortTh("revenue", "Sotuv summasi", true)}
                   <th>Ulushi</th>
-                  <th className="r">Foyda</th>
+                  {sortTh("profit", "Foyda", true)}
                   <th className="yb-col-act" aria-label="Amallar" />
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => {
+                {visible.map((r) => {
                   const share = Math.round((r.revenue / Math.max(1, totals.revenue)) * 100);
                   return (
                     <tr key={r.id ?? "admin"} className="sv-row" tabIndex={0} onClick={() => setDetail(r)}>
@@ -144,9 +162,9 @@ export function SotuvchilarView() {
             </table>
           </div>
         )}
-        {rows.length > 0 && (
+        {visible.length > 0 && (
           <div className="sv-foot">
-            <span className="t-caption">{rows.length} ta sotuvchi</span>
+            <span className="t-caption">{visible.length} ta sotuvchi</span>
             <button type="button" className="btn btn-outline btn-sm" onClick={exportRows}>
               Excelga yuklash
             </button>

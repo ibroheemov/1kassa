@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { createCashHandover } from "@/lib/cashHandover";
-import { shiftBlock } from "@/lib/shift";
+import { workDrawer } from "@/lib/shift";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
     where: { storeId: session.storeId, ...branchWhere(scope) },
     orderBy: { createdAt: "desc" },
     take: limit,
+    include: { drawer: { select: { name: true } } },
   });
 
   const stats = {
@@ -32,13 +33,14 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const scope = await getScope();
   if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
-  // The cash belongs to one branch's till.
+  // The cash belongs to one drawer of one branch.
   if (!scope.branchId) return NextResponse.json({ error: "Avval filialni tanlang" }, { status: 400 });
-  const noShift = await shiftBlock(scope.session, scope.branchId);
-  if (noShift) return noShift;
 
   const body = await req.json().catch(() => ({}));
-  const result = await createCashHandover(scope.storeId, scope.branchId, body);
+  // The cash comes out of the drawer the cashier works in; an admin may name another drawer of the branch.
+  const work = await workDrawer(scope.session, scope.branchId, typeof body.drawerId === "string" ? body.drawerId : null);
+  if (!work.ok) return work.response;
+  const result = await createCashHandover(scope.storeId, scope.branchId, work.drawerId, body);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
   return NextResponse.json({ handover: result.handover }, { status: 201 });
 }

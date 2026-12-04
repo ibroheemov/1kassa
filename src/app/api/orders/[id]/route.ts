@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { recordSaleForDeliveredOrder, revertSaleForOrder } from "@/lib/orderSales";
-import { shiftBlock } from "@/lib/shift";
+import { workDrawer } from "@/lib/shift";
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/orders/[id]">) {
   const scope = await getScope();
@@ -42,9 +42,11 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/orders/[id
   const statusChanged = data.status !== undefined && data.status !== order.status;
 
   // Marking an online order delivered (or taking that back) takes or refunds money; an order from Kassa is already paid.
+  let drawerId: string | undefined;
   if (statusChanged && order.source !== "POS" && (data.status === "DELIVERED" || order.status === "DELIVERED")) {
-    const noShift = await shiftBlock(session, order.branchId);
-    if (noShift) return noShift;
+    const work = await workDrawer(session, order.branchId ?? scope.mainBranchId);
+    if (!work.ok) return work.response;
+    drawerId = work.drawerId;
   }
 
   const updated = await prisma.$transaction(async (tx) => {
@@ -54,9 +56,9 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/orders/[id
       if (count === 0) return null;
 
       if (data.status === "DELIVERED") {
-        await recordSaleForDeliveredOrder(tx, order);
+        await recordSaleForDeliveredOrder(tx, order, drawerId);
       } else if (order.status === "DELIVERED") {
-        await revertSaleForOrder(tx, order);
+        await revertSaleForOrder(tx, order, drawerId);
       }
       return tx.onlineOrder.findUniqueOrThrow({ where: { id } });
     }

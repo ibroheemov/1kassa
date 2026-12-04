@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { actingDrawerId } from "@/lib/shift";
 import { getScope } from "@/lib/scope";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { getSupplierOrderDetail } from "@/lib/supplierOrder";
@@ -59,6 +60,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
       data: {
         storeId: scope.storeId,
         branchId: order.branchId,
+        drawerId: await actingDrawerId(scope.session, order.branchId),
         direction: "OUT",
         amount,
         method,

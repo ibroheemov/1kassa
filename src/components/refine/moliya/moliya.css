@@ -83,3 +83,16 @@
 .refine-ds .mo-picked > div {display: flex; flex-direction: column; gap: 2px;}
 .refine-ds .mo-total {margin: -4px 0 0; color: var(--text-2);}
 .refine-ds .mo-total b {color: var(--text-strong);}
+
+/* Sortable column headers: the header text is a button with an arrow that shows the current direction. */
+.refine-ds .mo-sort {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none;
+  color: inherit; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit;
+}
+.refine-ds .mo-sort .ic { opacity: 0.45; }
+.refine-ds .mo-sort:hover { color: var(--text-strong); }
+.refine-ds .mo-sort:hover .ic, .refine-ds .mo-sort.is-active .ic { opacity: 1; }
+.refine-ds .mo-sort.is-active { color: var(--text-strong); }
+
+/* Kassa toolbar: tabs on the left, the action button pushed to the right. */
+.refine-ds .kassa-bar-acts { display: flex; gap: var(--sp-3); margin-left: auto; }

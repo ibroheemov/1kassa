@@ -96,7 +96,8 @@ async function main() {
           customerPhone: "+998900000001", items: [], total: 0,
         },
       });
-      return { ...created, store, product, customer, order, chatId };
+      const drawer = await prisma.drawer.findFirstOrThrow({ where: { storeId: store.id, isMain: true } });
+      return { ...created, store, product, customer, order, chatId, drawer };
     };
     const A = await setup("a", 7_000_000_001);
     const B = await setup("b", 7_000_000_002);
@@ -199,6 +200,7 @@ async function main() {
       ["GET", `/api/customers/${B.customer.id}/sales`, undefined],
       ["PATCH", `/api/customers/${B.customer.id}`, { name: "changed" }],
       ["PATCH", `/api/orders/${B.order.id}`, { status: "CONFIRMED" }],
+      ["PATCH", `/api/drawers/${B.drawer.id}`, { name: "changed" }],
     ] as const) {
       await check(`${method} ${path.replace(/[a-z0-9]{20,}/g, "<B>")}: not found`, async () => {
         const res = await http(path, { method, cookie: sessionA, json: body });
@@ -209,6 +211,7 @@ async function main() {
       assert.equal((await prisma.product.findUniqueOrThrow({ where: { id: B.product.id } })).name, B.product.name);
       assert.equal((await prisma.customer.findUniqueOrThrow({ where: { id: B.customer.id } })).name, B.customer.name);
       assert.equal((await prisma.onlineOrder.findUniqueOrThrow({ where: { id: B.order.id } })).status, B.order.status);
+      assert.equal((await prisma.drawer.findUniqueOrThrow({ where: { id: B.drawer.id } })).name, B.drawer.name);
     });
   } finally {
     // Children first: several relations have no ON DELETE CASCADE.
