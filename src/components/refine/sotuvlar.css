@@ -468,3 +468,7 @@
 .refine-ds .sv-bar > .xd-tool-btn:last-child .xd-tool-tip { left: auto; right: 0; transform: translate(0, -4px); }
 .refine-ds .sv-bar > .xd-tool-btn:last-child:hover .xd-tool-tip,
 .refine-ds .sv-bar > .xd-tool-btn:last-child:focus-visible .xd-tool-tip { transform: translate(0, 0); }
+
+/* The receipt preview: the paper sits on a soft grey backdrop, as in the dialog after a new sale. */
+.refine-ds .sv-receipt .modal-b { padding: 18px var(--sp-6); background: var(--bg-subtle, var(--surface-2)); }
+.refine-ds .sv-receipt .rc-paper { margin-top: 7px; margin-bottom: 7px; filter: drop-shadow(0 4px 14px rgba(28, 41, 69, 0.14)); }

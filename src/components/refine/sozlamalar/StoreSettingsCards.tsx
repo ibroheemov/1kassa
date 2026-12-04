@@ -787,8 +787,12 @@ export function ReceiptCard({ store }: { store: StoreSettings }) {
         />
 
         <div className="sz-logo">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logoUrl || "/logo.png"} alt="Chekdagi logo" />
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl} alt="Chekdagi logo" />
+          ) : (
+            <span className="sz-logo-empty">Logo yo‘q</span>
+          )}
           <div className="field">
             <div>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => fileRef.current?.click()}>

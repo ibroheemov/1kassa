@@ -41,6 +41,7 @@
 .refine-ds .sz-qr-empty { display: grid; place-items: center; color: var(--text-3); background: var(--bg-subtle); }
 .refine-ds .sz-logo { display: flex; align-items: center; gap: var(--sp-4); }
 .refine-ds .sz-logo img { height: 56px; width: auto; max-width: 140px; padding: var(--sp-1); object-fit: contain; border: 1px solid var(--line); border-radius: var(--r-md); background: #fff; }
+.refine-ds .sz-logo-empty { display: grid; place-items: center; height: 56px; min-width: 100px; padding: 0 var(--sp-3); border: 1px dashed var(--line-strong); border-radius: var(--r-md); color: var(--text-3); font-size: var(--fs-sm); white-space: nowrap; }
 .refine-ds .sz-danger { border-color: var(--danger-border); }
 .refine-ds .sz-danger .ic-tile { color: var(--danger-text); background: var(--danger-soft); }
 .refine-ds .sz-danger .sz-head { align-items: flex-start; }
