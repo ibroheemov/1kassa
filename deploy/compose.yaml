@@ -1,0 +1,62 @@
+# Runs on the server in /opt/apps/1kassa. Each deploy replaces this file with the copy inside the new image.
+name: 1kassa
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: 1kassa-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kassa
+      POSTGRES_DB: kassa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    # The server is small and shared with other apps.
+    command: postgres -c shared_buffers=64MB -c max_connections=40
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kassa -d kassa"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    image: ghcr.io/ibroheemov/1kassa:${IMAGE_TAG:?}
+    container_name: 1kassa
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://kassa:${POSTGRES_PASSWORD:?}@db:5432/kassa?connection_limit=10
+      TZ: Asia/Tashkent
+    ports:
+      - "127.0.0.1:3200:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 450m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
+
+  # Off unless .env has COMPOSE_PROFILES=card-listener and the TELEGRAM_* values.
+  card-listener:
+    image: ghcr.io/ibroheemov/1kassa:${IMAGE_TAG:?}
+    container_name: 1kassa-card-listener
+    profiles: ["card-listener"]
+    restart: unless-stopped
+    command: npm run card-listener
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://kassa:${POSTGRES_PASSWORD:?}@db:5432/kassa?connection_limit=3
+      TZ: Asia/Tashkent
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 200m
+
+volumes:
+  pgdata:
