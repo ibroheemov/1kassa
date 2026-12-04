@@ -54,7 +54,10 @@ export function KassaView({ initialTab }: { initialTab: KassaTab }) {
   const changed = useCallback(() => setVersion((v) => v + 1), []);
 
   const activeDrawers = drawers.filter((d) => d.active);
-  const removalDrawers = activeDrawers.map((d) => ({
+  // An administrator (canManage) may take cash from any drawer; others only from one with an open shift. With none
+  // open the whole list stays, and the server says what is missing.
+  const openDrawers = activeDrawers.filter((d) => d.shift);
+  const removalDrawers = (canManage || openDrawers.length === 0 ? activeDrawers : openDrawers).map((d) => ({
     id: d.id,
     name: d.name,
     cash: d.cash ?? 0,
@@ -118,7 +121,7 @@ export function KassaView({ initialTab }: { initialTab: KassaTab }) {
       {removalOpen && (
         <CashRemovalModal
           drawers={removalDrawers}
-          defaultDrawerId={(activeDrawers.find((d) => d.shift) ?? activeDrawers[0])?.id ?? ""}
+          defaultDrawerId={(openDrawers[0] ?? activeDrawers[0])?.id ?? ""}
           onClose={() => setRemovalOpen(false)}
           onSaved={changed}
         />

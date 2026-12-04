@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { createCashHandover } from "@/lib/cashHandover";
-import { workDrawer } from "@/lib/shift";
+import { removalDrawer } from "@/lib/shift";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -37,8 +37,8 @@ export async function POST(req: NextRequest) {
   if (!scope.branchId) return NextResponse.json({ error: "Avval filialni tanlang" }, { status: 400 });
 
   const body = await req.json().catch(() => ({}));
-  // The cash comes out of the drawer the cashier works in; an admin may name another drawer of the branch.
-  const work = await workDrawer(scope.session, scope.branchId, typeof body.drawerId === "string" ? body.drawerId : null);
+  // The cash comes out of the drawer named in the request; who may name which is decided by removalDrawer.
+  const work = await removalDrawer(scope.session, scope.branchId, typeof body.drawerId === "string" ? body.drawerId : null);
   if (!work.ok) return work.response;
   const result = await createCashHandover(scope.storeId, scope.branchId, work.drawerId, body);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });

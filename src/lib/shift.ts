@@ -99,6 +99,29 @@ export async function actingDrawerId(session: SessionPayload, branchId: string) 
 }
 
 /**
+ * The drawer cash is taken out of. An administrator may take it from any active drawer, with or without a shift.
+ * Anyone else needs a drawer they can work in (workDrawer). A drawer named in the request is the one charged, or the
+ * request is refused: it is never swapped for another.
+ */
+export async function removalDrawer(
+  session: SessionPayload,
+  branchId: string,
+  pick?: string | null,
+): Promise<{ ok: true; drawerId: string } | { ok: false; response: NextResponse }> {
+  if (session.role === "ADMIN") {
+    if (!pick) return { ok: true, drawerId: await actingDrawerId(session, branchId) };
+    const drawer = await prisma.drawer.findFirst({
+      where: { id: pick, storeId: session.storeId, branchId, active: true },
+      select: { id: true },
+    });
+    return drawer ? { ok: true, drawerId: drawer.id } : refuse(404, "Kassa topilmadi");
+  }
+  const work = await workDrawer(session, branchId, pick);
+  if (work.ok && pick && work.drawerId !== pick) return refuse(409, "Bu kassadan pul olish uchun unda smena ochiq bo‘lishi kerak");
+  return work;
+}
+
+/**
  * Guard for actions that move money (sales, payments, refunds, cash expenses): the refusal to return when the
  * store requires a shift and there is no usable one in the branch, else null. Callers that also need the drawer
  * use workDrawer.
