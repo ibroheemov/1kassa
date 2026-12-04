@@ -185,6 +185,11 @@
   width: 100%;
   text-align: left;
 }
+.refine-ds .sh-count-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
 
 /* Drawer choice: the open drawers to pick from, and the switcher in the status. */
 .refine-ds .sh-picks {

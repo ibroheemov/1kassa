@@ -238,7 +238,7 @@ function CountFields({ count }: { count: Count }) {
     <>
       {count.mode === "open" && count.drawers.length > 1 && (
         <RfField label="Kassa" required>
-          <RfSelect value={count.drawerId} onChange={count.setDrawerId} ariaLabel="Kassa">
+          <RfSelect value={count.drawerId} onChange={count.setDrawerId} size="lg" ariaLabel="Kassa">
             {count.drawers.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
