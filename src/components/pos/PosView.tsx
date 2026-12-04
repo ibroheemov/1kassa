@@ -9,7 +9,8 @@ import { BarcodeScannerModal } from "./BarcodeScannerModal";
 import { ReceiptModal } from "./ReceiptModal";
 import { MixedPaymentModal } from "./MixedPaymentModal";
 import { FigmaPosView } from "./FigmaPosView";
-import { InstallmentModal, type InstallmentTerms } from "./InstallmentModal";
+import { defaultInstallmentTerms, type InstallmentState } from "./InstallmentSection";
+import { buildSchedule, installmentTotals, isYmd } from "@/lib/installmentPlan";
 import { useSaleDrafts } from "./useSaleDrafts";
 import type { SaleDraftDto } from "@/lib/saleDrafts";
 import { resolveFeatures, type Features } from "@/lib/features";
@@ -131,7 +132,8 @@ export function PosView({
   const [lightboxProduct, setLightboxProduct] = useState<ProductWithCategory | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [lastSale, setLastSale] = useState<LastSale | null>(null);
-  const [installmentOpen, setInstallmentOpen] = useState(false);
+  const [installmentOn, setInstallmentOn] = useState(false);
+  const [installmentTerms, setInstallmentTerms] = useState(defaultInstallmentTerms);
   const [receiptPreviewOpen, setReceiptPreviewOpen] = useState(false);
 
   useEffect(() => {
@@ -280,8 +282,28 @@ export function PosView({
   );
   // A client is optional, except where the sale needs one (Qarz/nasiya is tied to a client's debt, and a
   // delivery order is created from the client's details).
+  // "Bo‘lib to‘lash": its own terms replace the payment methods. The server prices it again from the same markups.
+  const installment: InstallmentState = (() => {
+    const terms = installmentTerms;
+    const { base, total } = installmentTotals(
+      cart.map((l) => ({ unitPrice: cartUnitPrice(l), qty: l.qty, markups: l.product.installmentMarkups })),
+      terms.months,
+      discountAmount,
+    );
+    const financed = total - terms.downPayment;
+    const valid = cart.length > 0 && financed >= terms.months && isYmd(terms.firstDueDate);
+    return {
+      on: Boolean(features?.installments) && installmentOn,
+      terms,
+      base,
+      total,
+      schedule: valid ? buildSchedule(financed, terms.months, terms.firstDueDate) : [],
+    };
+  })();
   const hasCreditPart = !standaloneCustomMethod && (method === "CREDIT" || (method === "MIXED" && mixedCredit > 0));
-  const customerRequiredReason: string | null = hasCreditPart
+  const customerRequiredReason: string | null = installment.on
+    ? "Bo‘lib to‘lash uchun mijozni tanlang"
+    : hasCreditPart
     ? "Nasiya (qarz) uchun mijozni tanlang"
     : needsDelivery
       ? "Yetkazib berish uchun mijozni tanlang"
@@ -319,6 +341,8 @@ export function PosView({
     setMixedCredit(0);
     setMixedCustomAmounts({});
     setStandaloneCustomMethod(null);
+    setInstallmentOn(false);
+    setInstallmentTerms(defaultInstallmentTerms());
     setSettlementDate("");
     setDueDate(defaultDueDate());
     setSettlementNote("");
@@ -380,7 +404,11 @@ export function PosView({
   }
 
   /** Sells the cart as an installment contract; resolves to the refusal, or "" once saved. */
-  async function checkoutInstallment(terms: InstallmentTerms) {
+  async function sellInstallment() {
+    const { terms, schedule } = installment;
+    if (!cart.length) return "Savatcha bo'sh";
+    if (!schedule.length) return "Boshlang‘ich to‘lov jami summadan kam bo‘lishi kerak";
+    if (customerMode === "new" ? !newCustomerName.trim() : !customerId) return "Bo‘lib to‘lash uchun mijozni tanlang";
     if (needsDelivery && (!deliveryDate || !deliveryTime)) return "Yetkazib berish sanasi va vaqtini tanlang";
     const name = customerMode === "new" ? newCustomerName.trim() : (selectedCustomer?.name ?? null);
     const resolved = await resolveCustomer();
@@ -436,6 +464,13 @@ export function PosView({
 
   async function checkout() {
     setError("");
+    if (installment.on) {
+      setSubmitting(true);
+      const refused = await sellInstallment();
+      setSubmitting(false);
+      setError(refused);
+      return;
+    }
     if (!cart.length) {
       setError("Savatcha bo'sh");
       return;
@@ -546,16 +581,6 @@ export function PosView({
           onClose={() => setReceiptPreviewOpen(false)}
           sale={lastSale}
           settings={receipt}
-        />
-      )}
-
-      {installmentOpen && (
-        <InstallmentModal
-          lines={cart.map((l) => ({ unitPrice: cartUnitPrice(l), qty: l.qty, markups: l.product.installmentMarkups }))}
-          discount={discountAmount}
-          customerName={customerMode === "new" ? newCustomerName.trim() || null : (selectedCustomer?.name ?? null)}
-          onClose={() => setInstallmentOpen(false)}
-          onSubmit={checkoutInstallment}
         />
       )}
 
@@ -677,8 +702,9 @@ export function PosView({
         setSettlementNote={setSettlementNote}
         setDueDate={setDueDate}
         checkout={checkout}
-        onInstallment={() => setInstallmentOpen(true)}
-        dialogOpen={installmentOpen}
+        installment={installment}
+        setInstallmentOn={setInstallmentOn}
+        setInstallmentTerms={setInstallmentTerms}
         setScannerOpen={setScannerOpen}
         setReceiptPreviewOpen={setReceiptPreviewOpen}
         drafts={saleDrafts.drafts}
