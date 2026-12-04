@@ -945,6 +945,15 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               {/* The rest of the shortcuts open upward from the bar; `inert` keeps them out of reach while closed. */}
               <div className="figma-shortcuts-more" id="figma-shortcuts-more" inert={!shortcutsOpen}>
                 <div className="figma-shortcuts-list">
+                  {/* The bar's two hints, listed here when the shift status needs the whole bar. */}
+                  <span className="figma-shortcuts-group is-moved">
+                    Savatchada harakatlanish <Shortcut>↑</Shortcut>
+                    <Shortcut>↓</Shortcut>
+                  </span>
+                  <span className="figma-shortcuts-group is-moved">
+                    Miqdorni o&apos;zgartirish <Shortcut>←</Shortcut>
+                    <Shortcut>→</Shortcut>
+                  </span>
                   <span className="figma-shortcuts-group">
                     Mahsulotni o&apos;chirish <Shortcut>Del</Shortcut>
                   </span>

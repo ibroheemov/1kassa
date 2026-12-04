@@ -168,6 +168,10 @@ async function apiChecks({ prisma, store, a, b, product, tag, check }: Ctx) {
     const handover = await prisma.cashHandover.create({
       data: { storeId: store.id, branchId: branch.id, drawerId: drawer.id, handedOverBy: `${m} cashier`, receivedBy: "Admin", cashAmount: 1, totalAmount: 1 },
     });
+    const till = await prisma.drawer.create({ data: { storeId: store.id, branchId: branch.id, name: `${m} till` } });
+    const cashTransfer = await prisma.cashTransfer.create({
+      data: { storeId: store.id, branchId: branch.id, fromDrawerId: drawer.id, toDrawerId: till.id, amount: 1, createdById: admin.id, createdByName: `${m} sender` },
+    });
     await prisma.goodsReceipt.create({
       data: { storeId: store.id, branchId: branch.id, supplierId: supplier.id, productName: `${m} received`, qty: 1, totalCost: amount, paymentMethod: "CREDIT" },
     });
@@ -185,7 +189,7 @@ async function apiChecks({ prisma, store, a, b, product, tag, check }: Ctx) {
     const draft = await prisma.saleDraft.create({
       data: { storeId: store.id, branchId: branch.id, items: [], createdById: admin.id, createdByName: `${m} drafter` },
     });
-    Object.assign(ids[key], { employee: employee.id, sale: sale.id, ledger: manual.id, handover: handover.id, layaway: layaway.id, debt: debt.id, order: order.id, draft: draft.id });
+    Object.assign(ids[key], { employee: employee.id, sale: sale.id, ledger: manual.id, handover: handover.id, layaway: layaway.id, debt: debt.id, order: order.id, draft: draft.id, cashTransfer: cashTransfer.id });
   }
   await prisma.stockTransfer.create({
     data: {
@@ -216,6 +220,7 @@ async function apiChecks({ prisma, store, a, b, product, tag, check }: Ctx) {
     "/api/sale-drafts",
     "/api/ledger?period=all",
     "/api/handovers",
+    "/api/transfers",
     "/api/finance/breakdown?direction=IN&period=all",
     "/api/finance/settlements?period=all",
     "/api/finance/sellers?period=all",
@@ -264,6 +269,7 @@ async function apiChecks({ prisma, store, a, b, product, tag, check }: Ctx) {
     ["PATCH", `/api/sale-drafts/${B.draft}`, { resume: true }],
     ["PATCH", `/api/ledger/${B.ledger}`, { amount: 1 }],
     ["PATCH", `/api/handovers/${B.handover}`, { status: "APPROVED" }],
+    ["PATCH", `/api/transfers/${B.cashTransfer}`, { status: "APPROVED" }],
     ["POST", `/api/layaway/${B.layaway}/pay`, { amount: 1 }],
     ["POST", `/api/layaway/${B.layaway}/cancel`],
     ["POST", `/api/debt-book/${B.debt}/pay`, { amount: 1 }],

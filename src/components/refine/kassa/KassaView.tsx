@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { HandCoins, Plus } from "lucide-react";
+import { ArrowLeftRight, HandCoins, Plus } from "lucide-react";
 import { KassalarPanel } from "./KassalarPanel";
 import { SmenalarPanel } from "./SmenalarPanel";
 import { SmenaFarqlariPanel, type Handover } from "./SmenaFarqlariPanel";
+import { OtkazmalarPanel } from "./OtkazmalarPanel";
+import { NO_TRANSFERS, TransferModal, type TransferData } from "../../shift/CashTransfers";
 import type { KassaTab } from "./KassaBar";
 import { DrawerModal, type DrawerEditing, type DrawerRow } from "../moliya/DrawersCard";
 import { CashRemovalModal } from "../moliya/HandoverModals";
@@ -15,7 +17,7 @@ import "../moliya/moliya.css";
 
 export type { KassaTab };
 
-/** New design -> Savdo -> Kassa: the drawers, the cashier shifts and the shift differences, switched in the toolbar. */
+/** New design -> Savdo -> Kassa: the drawers, the cashier shifts, transfers and shift differences, switched in the toolbar. */
 export function KassaView({ initialTab }: { initialTab: KassaTab }) {
   const [tab, setTab] = useState<KassaTab>(initialTab);
   // Bumped after any change so every tab reloads its figures.
@@ -30,10 +32,18 @@ export function KassaView({ initialTab }: { initialTab: KassaTab }) {
   const [loaded, setLoaded] = useState(false);
   const [editing, setEditing] = useState<DrawerEditing | null>(null);
   const [removalOpen, setRemovalOpen] = useState(false);
+  const [transfers, setTransfers] = useState<TransferData>(NO_TRANSFERS);
+  const [transferOpen, setTransferOpen] = useState(false);
 
-  // All three tabs' data is loaded here, once, so switching tabs is instant.
+  // All the tabs' data is loaded here, once, so switching tabs is instant.
   const load = useCallback(async () => {
-    const [drawerRes, handoverRes, shiftRes] = await Promise.all([fetch("/api/drawers"), fetch("/api/handovers"), fetch("/api/shifts")]);
+    const [drawerRes, handoverRes, shiftRes, transferRes] = await Promise.all([
+      fetch("/api/drawers"),
+      fetch("/api/handovers"),
+      fetch("/api/shifts"),
+      fetch("/api/transfers"),
+    ]);
+    setTransfers(transferRes.ok ? await transferRes.json() : NO_TRANSFERS);
     const drawerData = drawerRes.ok ? await drawerRes.json() : null;
     setDrawers(drawerData?.drawers ?? []);
     setCanManage(Boolean(drawerData?.canManage));
@@ -54,16 +64,25 @@ export function KassaView({ initialTab }: { initialTab: KassaTab }) {
   const changed = useCallback(() => setVersion((v) => v + 1), []);
 
   const activeDrawers = drawers.filter((d) => d.active);
-  const removalDrawers = activeDrawers.map((d) => ({
+  // An administrator (canManage) may take cash from any drawer; others only from one with an open shift. With none
+  // open the whole list stays, and the server says what is missing.
+  const openDrawers = activeDrawers.filter((d) => d.shift);
+  const removalDrawers = (canManage || openDrawers.length === 0 ? activeDrawers : openDrawers).map((d) => ({
     id: d.id,
     name: d.name,
     cash: d.cash ?? 0,
     hasPending: handovers.some((h) => h.status === "PENDING" && h.kind === "REMOVAL" && h.drawerId === d.id),
   }));
 
-  // The same two buttons on every tab: the secondary one on the left of the primary one.
+  // The same buttons on every tab: the secondary ones on the left of the primary one.
   const actions = (
     <>
+      {activeDrawers.length > 1 && transfers.sources.length > 0 && (
+        <button type="button" className="btn btn-secondary btn-lg" onClick={() => setTransferOpen(true)}>
+          <ArrowLeftRight className="ic" size={18} />
+          O‘tkazish
+        </button>
+      )}
       <button type="button" className="btn btn-secondary btn-lg" onClick={() => setRemovalOpen(true)}>
         <HandCoins className="ic" size={18} />
         Kassadan pul olish
@@ -102,6 +121,9 @@ export function KassaView({ initialTab }: { initialTab: KassaTab }) {
           onChanged={changed}
         />
       )}
+      {tab === "otkazmalar" && (
+        <OtkazmalarPanel tab={tab} onTab={setTab} actions={actions} transfers={transfers.transfers} loaded={loaded} onChanged={changed} />
+      )}
       {tab === "smena-farqlari" && (
         <SmenaFarqlariPanel
           tab={tab}
@@ -114,11 +136,19 @@ export function KassaView({ initialTab }: { initialTab: KassaTab }) {
         />
       )}
 
+      {transferOpen && (
+        <TransferModal
+          data={transfers}
+          cash={Object.fromEntries(drawers.flatMap((d) => (d.cash === null ? [] : [[d.id, d.cash]])))}
+          onClose={() => setTransferOpen(false)}
+          onSaved={changed}
+        />
+      )}
       <DrawerModal editing={editing} onClose={() => setEditing(null)} onSaved={changed} />
       {removalOpen && (
         <CashRemovalModal
           drawers={removalDrawers}
-          defaultDrawerId={(activeDrawers.find((d) => d.shift) ?? activeDrawers[0])?.id ?? ""}
+          defaultDrawerId={(openDrawers[0] ?? activeDrawers[0])?.id ?? ""}
           onClose={() => setRemovalOpen(false)}
           onSaved={changed}
         />

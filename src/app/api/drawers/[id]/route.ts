@@ -28,12 +28,14 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/drawers/[i
     const active = body.active === true;
     if (!active) {
       if (drawer.isMain) return NextResponse.json({ error: "Asosiy kassani o‘chirib bo‘lmaydi" }, { status: 409 });
-      const [openShift, pending] = await Promise.all([
+      const [openShift, pending, moving] = await Promise.all([
         prisma.shift.findFirst({ where: { drawerId: id, status: "OPEN" }, select: { id: true } }),
         prisma.cashHandover.findFirst({ where: { drawerId: id, status: "PENDING" }, select: { id: true } }),
+        prisma.cashTransfer.findFirst({ where: { status: "PENDING", OR: [{ fromDrawerId: id }, { toDrawerId: id }] }, select: { id: true } }),
       ]);
       if (openShift) return NextResponse.json({ error: "Bu kassada smena ochiq. Avval uni yoping" }, { status: 409 });
       if (pending) return NextResponse.json({ error: "Bu kassada tasdiqlanmagan topshirish bor" }, { status: 409 });
+      if (moving) return NextResponse.json({ error: "Bu kassada tasdiqlanmagan o‘tkazma bor" }, { status: 409 });
     }
     data.active = active;
   }

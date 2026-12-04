@@ -51,7 +51,7 @@ export default async function NewDesignKassaPage() {
     storeName: store?.name ?? "",
     phone: store?.phone ?? null,
     address: store?.address ?? null,
-    logoUrl: store?.logoUrl || "/logo.png",
+    logoUrl: store?.logoUrl || null,
     telegramUsername: store?.telegramUsername ?? null,
     instagramUsername: store?.instagramUsername ?? null,
     telegramBotUsername: store?.telegramBotUsername ?? null,

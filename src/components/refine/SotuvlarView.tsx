@@ -13,7 +13,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { ReceiptModal } from "../pos/ReceiptModal";
+import { ReceiptPreviewModal } from "./ReceiptPreviewModal";
 import { formatCompact, formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import { periodToParams, toDateInputValue, toMonthInputValue, type PeriodValue } from "@/lib/period";
 import { receiptNumber as shortReceiptNumber, resolveMethodLabel, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
@@ -215,6 +215,8 @@ export function SotuvlarView({
       method: resolveMethodLabel(row.paymentMethod, row.customAmounts),
       customerName: row.customerName,
       createdAt: row.createdAt,
+      number: shortReceiptNumber(row.id),
+      soldByName: row.soldByName,
     });
   }
 
@@ -565,12 +567,13 @@ export function SotuvlarView({
         <SaleDrawer
           row={selected}
           canSeeProfit={canSeeProfit}
-          onClose={() => setSelected(null)}
+          // Escape closes the receipt first, not the drawer behind it.
+          onClose={() => !previewSale && setSelected(null)}
           onReceipt={() => openReceipt(selected)}
         />
       )}
 
-      <ReceiptModal open={!!previewSale} onClose={() => setPreviewSale(null)} sale={previewSale} settings={receipt} />
+      <ReceiptPreviewModal sale={previewSale} onClose={() => setPreviewSale(null)} settings={receipt} />
     </div>
   );
 }

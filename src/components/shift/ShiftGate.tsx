@@ -6,11 +6,19 @@ import { formatSom } from "@/lib/format";
 import type { CurrentShift } from "@/lib/shiftView";
 import { GroupedInput } from "../refine/GroupedInput";
 import { RfField, RfModal, RfSelect } from "../refine/RfModal";
+import { IncomingTransfers, NO_TRANSFERS, TransferModal, type TransferData } from "./CashTransfers";
 import "./shift.css";
 
 type Mode = "open" | "close";
 
-type ShiftStatusValue = { current: CurrentShift; onClose: () => void; onPick: (drawerId: string) => void };
+type ShiftStatusValue = {
+  current: CurrentShift;
+  transfers: TransferData;
+  onClose: () => void;
+  onPick: (drawerId: string) => void;
+  onTransfer: () => void;
+  onIncoming: () => void;
+};
 
 /** The shift state, for the status in Kassa's "Tezkor tugmalar" row (see ShiftStatus). */
 const ShiftStatusContext = createContext<ShiftStatusValue | null>(null);
@@ -30,17 +38,36 @@ export function ShiftGate({ initial, children }: { initial: CurrentShift; childr
   const [priceMode, setPriceMode] = useState(false);
   /** "Smena ochish" turns the card itself into the count form, instead of opening a second dialog. */
   const [opening, setOpening] = useState(false);
+  const [transfers, setTransfers] = useState<TransferData>(NO_TRANSFERS);
+  const [transferDialog, setTransferDialog] = useState<"send" | "incoming" | null>(null);
+  const several = current.drawers.length > 1;
+
+  const loadTransfers = useCallback(async () => {
+    const res = await fetch("/api/transfers");
+    if (res.ok) setTransfers(await res.json());
+  }, []);
 
   const refresh = useCallback(async () => {
-    const res = await fetch("/api/shifts/current");
+    const [res] = await Promise.all([fetch("/api/shifts/current"), loadTransfers()]);
     if (res.ok) setCurrent(await res.json());
-  }, []);
+  }, [loadTransfers]);
 
   // Another tab or an admin may have opened or closed the shift meanwhile.
   useEffect(() => {
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, [refresh]);
+
+  // Cash can be sent to this drawer at any moment, so with several drawers the list is re-read now and then.
+  useEffect(() => {
+    if (!several) return;
+    const first = setTimeout(loadTransfers, 0);
+    const timer = setInterval(loadTransfers, 30_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [several, loadTransfers, current.shift?.id]);
 
   const { shift, required, hasBranch, drawers, needsPick } = current;
   const blocked = required && (!hasBranch || !shift || !shift.usable);
@@ -62,7 +89,16 @@ export function ShiftGate({ initial, children }: { initial: CurrentShift; childr
   );
 
   return (
-    <ShiftStatusContext.Provider value={{ current, onClose: () => setDialog("close"), onPick: pick }}>
+    <ShiftStatusContext.Provider
+      value={{
+        current,
+        transfers,
+        onClose: () => setDialog("close"),
+        onPick: pick,
+        onTransfer: () => setTransferDialog("send"),
+        onIncoming: () => setTransferDialog("incoming"),
+      }}
+    >
       <div className="sh-wrap">
         <div className="sh-body">
           <div className="sh-content" inert={blocked}>
@@ -135,6 +171,16 @@ export function ShiftGate({ initial, children }: { initial: CurrentShift; childr
           )}
         </div>
 
+        {transferDialog === "send" && (
+          <TransferModal data={transfers} defaultFrom={shift?.drawerId} onClose={() => setTransferDialog(null)} onSaved={loadTransfers} />
+        )}
+        {transferDialog === "incoming" && (
+          <IncomingTransfers
+            transfers={transfers.transfers.filter((t) => t.incoming && t.status === "PENDING")}
+            onClose={() => setTransferDialog(null)}
+            onChanged={loadTransfers}
+          />
+        )}
         {dialog && (
           <CountDialog
             mode={dialog}
@@ -159,6 +205,8 @@ export function ShiftStatus() {
   const multi = drawers.length > 1;
   // Staff may switch between drawers that have a shift open; an employee works in their own.
   const switchable = drawers.filter((d) => d.shift);
+  const { transfers } = value;
+  const incoming = transfers.transfers.filter((t) => t.incoming && t.status === "PENDING").length;
   return (
     <span className="sh-status" role="status">
       <span className={`sh-dot${shift ? " is-on" : ""}`} aria-hidden="true" />
@@ -166,7 +214,8 @@ export function ShiftStatus() {
         {shift ? (
           <>
             <b>Smena ochiq</b> · {multi && <>{shift.drawerName} · </>}
-            {shift.openedByName} · {time(shift.openedAt)} dan
+            {shift.openedByName}
+            <span className="sh-status-since" title="Smena ochilgan vaqt"> · {time(shift.openedAt)} dan</span>
           </>
         ) : (
           <b>Smena ochilmagan</b>
@@ -186,6 +235,16 @@ export function ShiftStatus() {
             ))}
           </select>
         </span>
+      )}
+      {incoming > 0 && (
+        <button type="button" className="sh-status-close sh-status-incoming" onClick={value.onIncoming}>
+          Kiruvchi pul: {incoming}
+        </button>
+      )}
+      {multi && shift?.canClose && transfers.sources.includes(shift.drawerId) && (
+        <button type="button" className="sh-status-close" onClick={value.onTransfer}>
+          O‘tkazish
+        </button>
       )}
       {shift?.canClose && (
         <button type="button" className="sh-status-close" onClick={value.onClose}>
@@ -238,7 +297,7 @@ function CountFields({ count }: { count: Count }) {
     <>
       {count.mode === "open" && count.drawers.length > 1 && (
         <RfField label="Kassa" required>
-          <RfSelect value={count.drawerId} onChange={count.setDrawerId} ariaLabel="Kassa">
+          <RfSelect value={count.drawerId} onChange={count.setDrawerId} size="lg" ariaLabel="Kassa">
             {count.drawers.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}

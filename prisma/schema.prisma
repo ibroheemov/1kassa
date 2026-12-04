@@ -122,6 +122,7 @@ model Store {
   writeOffs        StockWriteOff[]
   subscription     Subscription?
   invoices         Invoice[]
+  cashTransfers CashTransfer[]
 }
 
 // Per-chat state for the Telegram shopping bot. A bot webhook handles one
@@ -547,6 +548,36 @@ model CashHandover {
   @@index([drawerId])
 }
 
+// Cash moved from one drawer of a branch to another. The branch's cash does not change, so it is neither income nor
+// expense. The receiving drawer's cashier (or an admin) confirms it; until then it already counts as moved in both
+// drawers' expected cash (lib/cashHandover.ts).
+model CashTransfer {
+  id            String         @id @default(cuid())
+  storeId       String
+  // The branch this row belongs to (branch separation).
+  branchId      String
+  store         Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  branch        Branch         @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  fromDrawerId  String
+  fromDrawer    Drawer         @relation("DrawerTransfersOut", fields: [fromDrawerId], references: [id], onDelete: NoAction)
+  toDrawerId    String
+  toDrawer      Drawer         @relation("DrawerTransfersIn", fields: [toDrawerId], references: [id], onDelete: NoAction)
+  amount        Int
+  note          String?
+  status        HandoverStatus @default(PENDING)
+  // userId of the session that sent it (the employee id for employee logins).
+  createdById   String
+  createdByName String
+  decidedByName String?
+  createdAt     DateTime       @default(now())
+  decidedAt     DateTime?
+
+  @@index([storeId, createdAt])
+  @@index([branchId])
+  @@index([fromDrawerId, status])
+  @@index([toDrawerId, status])
+}
+
 // A cash drawer (till) of a branch. Every branch has a main one; a branch may have more, each with its own cash,
 // shifts and cash removals. Stock and the cash book stay per branch: only cash is split by drawer.
 model Drawer {
@@ -565,6 +596,8 @@ model Drawer {
   handovers CashHandover[]
   ledger    LedgerEntry[]
   sales     Sale[]
+  transfersOut CashTransfer[] @relation("DrawerTransfersOut")
+  transfersIn  CashTransfer[] @relation("DrawerTransfersIn")
 
   @@unique([branchId, name])
   @@index([storeId])
@@ -746,6 +779,7 @@ model Branch {
   saleDrafts       SaleDraft[]
   layawayOrders    LayawayOrder[]
   handovers        CashHandover[]
+  cashTransfers    CashTransfer[]
   receipts         GoodsReceipt[]
   supplierPayments SupplierPayment[]
   salaryPayments   SalaryPayment[]

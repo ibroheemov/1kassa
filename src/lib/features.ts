@@ -15,7 +15,7 @@ export const FEATURES: FeatureDefinition[] = [
   {
     key: "requireShift",
     label: "Smenasiz sotishni taqiqlash",
-    description: "Kassir smena ochmaguncha sotuv, to‘lov qabul qilish va kassadan pul chiqarish mumkin emas.",
+    description: "Kassir smena ochmaguncha sotuv, to‘lov qabul qilish va kassadan pul chiqarish mumkin emas. Administrator kassadan pulni smenasiz ham olishi mumkin.",
     area: "Kassa",
     default: false,
   },

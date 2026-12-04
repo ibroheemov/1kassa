@@ -30,17 +30,35 @@ export async function drawerCash(db: Prisma.TransactionClient, storeId: string, 
     where: { storeId, branchId, drawerId, status: "APPROVED" },
     _sum: { cashAmount: true, difference: true },
   });
+  const moved = await transferSums(db, storeId, branchId, drawerId, "APPROVED");
   return (
     (cashIn._sum.amount ?? 0) -
     (cashOut._sum.amount ?? 0) -
     (handed._sum.cashAmount ?? 0) +
-    (handed._sum.difference ?? 0)
+    (handed._sum.difference ?? 0) +
+    moved.in -
+    moved.out
   );
+}
+
+/** Cash moved into and out of a drawer from the branch's other drawers. */
+async function transferSums(
+  db: Prisma.TransactionClient,
+  storeId: string,
+  branchId: string,
+  drawerId: string,
+  status: "PENDING" | "APPROVED",
+) {
+  const where = { storeId, branchId, status };
+  const into = await db.cashTransfer.aggregate({ where: { ...where, toDrawerId: drawerId }, _sum: { amount: true } });
+  const out = await db.cashTransfer.aggregate({ where: { ...where, fromDrawerId: drawerId }, _sum: { amount: true } });
+  return { in: into._sum.amount ?? 0, out: out._sum.amount ?? 0 };
 }
 
 /**
  * Cash physically expected in a drawer: the book balance, with undecided records taken as already happened
- * (a requested removal has left the drawer; a counted shortage or surplus is really there).
+ * (a requested removal or transfer has left the drawer and reached the other one; a counted shortage or surplus is
+ * really there).
  */
 export async function expectedDrawer(db: Prisma.TransactionClient, storeId: string, branchId: string, drawerId: string) {
   const book = await drawerCash(db, storeId, branchId, drawerId);
@@ -48,7 +66,17 @@ export async function expectedDrawer(db: Prisma.TransactionClient, storeId: stri
     where: { storeId, branchId, drawerId, status: "PENDING" },
     _sum: { cashAmount: true, difference: true },
   });
-  return book - (pending._sum.cashAmount ?? 0) + (pending._sum.difference ?? 0);
+  const moving = await transferSums(db, storeId, branchId, drawerId, "PENDING");
+  return book - (pending._sum.cashAmount ?? 0) + (pending._sum.difference ?? 0) + moving.in - moving.out;
+}
+
+/**
+ * Cash that may be taken out of a drawer: the expected cash without transfers still waiting to be confirmed on the
+ * way in, so money is not spent twice if such a transfer is rejected.
+ */
+export async function availableDrawer(db: Prisma.TransactionClient, storeId: string, branchId: string, drawerId: string) {
+  const expected = await expectedDrawer(db, storeId, branchId, drawerId);
+  return expected - (await transferSums(db, storeId, branchId, drawerId, "PENDING")).in;
 }
 
 /**
@@ -58,7 +86,7 @@ export async function expectedDrawer(db: Prisma.TransactionClient, storeId: stri
 export async function refundShort(storeId: string, branchId: string, drawerId: string, cash: number) {
   if (cash <= 0) return null;
   if ((await prisma.drawer.count({ where: { branchId, active: true } })) < 2) return null;
-  if (cash <= (await expectedDrawer(prisma, storeId, branchId, drawerId))) return null;
+  if (cash <= (await availableDrawer(prisma, storeId, branchId, drawerId))) return null;
   return "Bu kassada qaytarish uchun yetarli naqd pul yo‘q. Savdoni naqd pul tushgan kassadan bekor qiling.";
 }
 
@@ -125,7 +153,7 @@ export async function createCashHandover(
       select: { id: true },
     });
     if (pending) return fail(409, PENDING_EXISTS);
-    if (cashAmount > (await expectedDrawer(tx, storeId, branchId, drawerId))) return fail(400, "Kassada buncha naqd pul yo‘q");
+    if (cashAmount > (await availableDrawer(tx, storeId, branchId, drawerId))) return fail(400, "Kassada buncha naqd pul yo‘q");
 
     const handover = await tx.cashHandover.create({
       data: {
@@ -158,11 +186,11 @@ export async function decideCashHandover(
     if (!handover) return fail(404, "Topilmadi");
     if (handover.status !== "PENDING") return fail(409, "Bu topshirish bo‘yicha qaror allaqachon qabul qilingan");
     // Cash may have been spent since the removal was requested.
-    // (expectedDrawer already subtracts this pending removal.)
+    // (availableDrawer already subtracts this pending removal.)
     if (
       status === "APPROVED" &&
       handover.kind === "REMOVAL" &&
-      (await expectedDrawer(tx, handover.storeId, handover.branchId, handover.drawerId)) < 0
+      (await availableDrawer(tx, handover.storeId, handover.branchId, handover.drawerId)) < 0
     ) {
       return fail(409, "Kassada buncha naqd pul qolmagan. Topshirishni rad eting.");
     }

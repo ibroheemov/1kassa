@@ -185,6 +185,11 @@
   width: 100%;
   text-align: left;
 }
+.refine-ds .sh-count-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
 
 /* Drawer choice: the open drawers to pick from, and the switcher in the status. */
 .refine-ds .sh-picks {
@@ -195,4 +200,41 @@
 }
 .refine-ds .sh-status-pick select {
   max-width: 160px;
+}
+
+/* Cash transfers between drawers: the waiting ones in the status and their list. */
+.refine-ds .sh-status-incoming {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+.refine-ds .sh-decide {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.refine-ds .sh-transfers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.refine-ds .sh-transfers li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.refine-ds .sh-transfers li > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.refine-ds .sh-transfers li > div:first-child b {
+  color: var(--text-strong);
+  font-size: var(--fs-lg);
+}
+.refine-ds .sh-transfers li > div:first-child span {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
 }

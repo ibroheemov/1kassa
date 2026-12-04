@@ -6,7 +6,7 @@ import { resolveMethodLabel, type ReceiptSale, type ReceiptSettings } from "@/li
 
 // One stylesheet for both the on-screen paper and the print window, so they always look the same.
 export const SALE_RECEIPT_CSS = `
-.rc-paper{position:relative;width:340px;max-width:100%;margin:0 auto;padding:28px 24px 26px;background:#fff;color:#111;font-family:'DM Sans',Inter,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:14px;line-height:1.35;box-sizing:border-box}
+.rc-paper{position:relative;width:340px;max-width:100%;margin:0 auto;padding:28px 24px 26px;background:#fff;color:#111;font-family:'DM Sans Variable','DM Sans',Inter,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:14px;line-height:1.35;box-sizing:border-box}
 .rc-paper *{box-sizing:border-box}
 .rc-paper::before,.rc-paper::after{content:"";position:absolute;left:0;right:0;height:7px;pointer-events:none}
 .rc-paper::before{top:-7px;background:conic-gradient(from -45deg at 50% 100%,#fff 0 90deg,transparent 0) 0 0/14px 7px repeat-x}

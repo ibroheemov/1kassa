@@ -8,7 +8,7 @@ const secret = new TextEncoder().encode(process.env.SESSION_SECRET ?? "dev-secre
 /**
  * Employee accounts (role EMPLOYEE) may only: open the Kassa pages, sell
  * (products/customers lookups, sale drafts, POST /api/sales), open and close their shift, and mark their OWN
- * attendance.
+ * attendance; they may also move cash between drawers within lib/cashTransfer.ts's rules.
  * Everything else under /admin and /api is admin/cashier-only.
  */
 function employeeMayCall(method: string, path: string, employeeId: string): boolean {
@@ -21,6 +21,9 @@ function employeeMayCall(method: string, path: string, employeeId: string): bool
   if (path === "/api/shifts/current") return method === "GET";
   // Opening, and closing (lib/shift.ts lets an employee close only their own). The shift history stays admin-only.
   if (path === "/api/shifts" || /^\/api\/shifts\/[^/]+\/close$/.test(path)) return method === "POST";
+  // Sending cash from their own shift's drawer, and confirming what is sent to it (lib/cashTransfer.ts).
+  if (path === "/api/transfers") return method === "GET" || method === "POST";
+  if (/^\/api\/transfers\/[^/]+$/.test(path)) return method === "PATCH";
   if (path === `/api/employees/${employeeId}/attendance`) return method === "POST" || method === "PATCH";
   return false;
 }

@@ -1,14 +1,9 @@
-import { Sora } from "next/font/google";
-
-const sora = Sora({ subsets: ["latin"], weight: "700", display: "swap" });
-
 // "kassa" wordmark of the 1kassa logo (Sora Bold, tight tracking). The "1" lives in the mark, so the two
 // read as "1kassa" side by side. Sized relative to the mark height, as in the design (120px text / 140px mark).
 export function KassaWordmark({ size = 36 }: { size?: number }) {
   return (
     <span
-      className={sora.className}
-      style={{ fontSize: size * (120 / 140), lineHeight: 1, letterSpacing: "-0.045em", fontWeight: 700 }}
+      style={{ fontFamily: "Sora, sans-serif", fontSize: size * (120 / 140), lineHeight: 1, letterSpacing: "-0.045em", fontWeight: 700 }}
     >
       kassa
     </span>

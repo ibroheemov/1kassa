@@ -171,11 +171,11 @@ export function RfSelect({
   value: string;
   onChange: (value: string) => void;
   children: ReactNode;
-  size?: "sm";
+  size?: "sm" | "lg";
   ariaLabel?: string;
 }) {
   return (
-    <span className={`control rfm-select${size === "sm" ? " control-sm" : ""}`}>
+    <span className={`control rfm-select${size ? ` control-${size}` : ""}`}>
       <select value={value} onChange={(event) => onChange(event.target.value)} aria-label={ariaLabel}>
         {children}
       </select>

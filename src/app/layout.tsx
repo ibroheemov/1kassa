@@ -1,37 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Mono, DM_Sans, Geist, Geist_Mono, IBM_Plex_Mono } from "next/font/google";
+// The fonts ship with the project (npm packages), so neither the build nor the dev server depends on Google Fonts.
+// Their family names are tied to --font-dm-sans and --font-ibm-plex-mono in globals.css.
+import "@fontsource-variable/dm-sans/wght.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/600.css";
+import "@fontsource/ibm-plex-mono/700.css";
+import "@fontsource/sora/700.css";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  variable: "--font-ibm-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const dmMono = DM_Mono({
-  variable: "--font-dm-mono",
-  subsets: ["latin"],
-  weight: ["500"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "1kassa — Do‘koningizni avtomatlashtiring",
@@ -45,10 +21,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="uz"
-      className={`${geistSans.variable} ${geistMono.variable} ${dmSans.variable} ${ibmPlexMono.variable} ${dmMono.variable} h-full antialiased`}
-    >
+    <html lang="uz" className="h-full antialiased">
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
