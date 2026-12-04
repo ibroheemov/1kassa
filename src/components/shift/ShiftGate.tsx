@@ -214,7 +214,8 @@ export function ShiftStatus() {
         {shift ? (
           <>
             <b>Smena ochiq</b> · {multi && <>{shift.drawerName} · </>}
-            {shift.openedByName} · {time(shift.openedAt)} dan
+            {shift.openedByName}
+            <span className="sh-status-since" title="Smena ochilgan vaqt"> · {time(shift.openedAt)} dan</span>
           </>
         ) : (
           <b>Smena ochilmagan</b>

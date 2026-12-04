@@ -565,6 +565,7 @@
 /* The slot keeps the closed bar's height in the layout; the drawer floats over the table when it opens. */
 .figma-pos .figma-shortcuts-slot { position: relative; flex: 0 0 auto; height: 64px; }
 .figma-pos .figma-shortcuts {
+  container-type: inline-size;
   position: absolute;
   right: 0;
   bottom: 0;
@@ -581,13 +582,29 @@
 .figma-pos .figma-shortcuts-bar {
   display: flex;
   min-height: 64px;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 24px;
+  gap: 24px;
   padding: 10px 14px 10px 24px;
 }
-/* The shift status takes the free space, so the chevron always ends the row; it drops to its own line when tight. */
-.figma-pos .figma-shortcuts-bar .sh-status { margin-left: auto; }
+/* The shift status takes the free space, so the chevron always ends the row. It stays on one line: its text is cut
+   short when tight, its actions never. */
+.figma-pos .figma-shortcuts-bar .sh-status { flex: 1 1 0; justify-content: flex-end; }
+.figma-pos .figma-shortcuts-bar .sh-status > :not(.sh-status-text) { flex: none; }
+.figma-pos .figma-shortcuts-group.is-moved { display: none; }
+/* No room for both beside an open shift: the two hints move into the list that opens upward. */
+@container (max-width: 1219px) {
+  .figma-pos .figma-shortcuts-bar:has(.sh-dot.is-on) > .figma-shortcuts-group { display: none; }
+  .figma-pos .figma-shortcuts-bar:has(.sh-dot.is-on) ~ .figma-shortcuts-more .figma-shortcuts-group.is-moved { display: inline-flex; }
+}
+/* Narrower still, the opening time goes, so the drawer and the cashier stay readable. */
+@container (max-width: 759px) {
+  .figma-pos .figma-shortcuts-bar .sh-status-since { display: none; }
+}
+/* Even without a shift the hints need about this much. */
+@container (max-width: 719px) {
+  .figma-pos .figma-shortcuts-bar > .figma-shortcuts-group { display: none; }
+  .figma-pos .figma-shortcuts-group.is-moved { display: inline-flex; }
+}
 
 .figma-pos .figma-shortcuts-group {
   display: inline-flex;
@@ -1283,7 +1300,7 @@
   }
 
   .figma-pos .figma-shortcuts-bar {
-    gap: 8px var(--sp-4);
+    gap: var(--sp-4);
     padding: var(--sp-2) 14px var(--sp-2) var(--sp-4);
   }
 }
