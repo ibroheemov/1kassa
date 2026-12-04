@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { LAYAWAY_PAYMENT_CATEGORY } from "@/lib/stats";
-import { shiftBlock } from "@/lib/shift";
+import { workDrawer } from "@/lib/shift";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id]/pay">) {
   const scope = await getScope();
@@ -15,8 +15,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id
     include: { customer: true },
   });
   if (!order) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
-  const noShift = await shiftBlock(session, order.branchId);
-  if (noShift) return noShift;
+  const work = await workDrawer(session, order.branchId);
+  if (!work.ok) return work.response;
   if (order.status !== "ACTIVE") {
     return NextResponse.json({ error: "Bu buyurtma uchun to'lov qabul qilib bo'lmaydi" }, { status: 400 });
   }
@@ -42,6 +42,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id
         storeId: session.storeId,
         // Payments go into the cash book of the order's branch.
         branchId: order.branchId,
+        drawerId: work.drawerId,
         direction: "IN",
         amount,
         method,

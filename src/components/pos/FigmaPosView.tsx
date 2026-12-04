@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Customer } from "@prisma/client";
-import { Banknote, CalendarDays, Check, ChevronDown, Clock, Command, CreditCard, MapPin, Minus, Plus, ScanLine, Search, Settings, Tag, Trash2, Wallet, X } from "lucide-react";
+import { Banknote, CalendarDays, Check, ChevronDown, ChevronUp, Clock, CreditCard, MapPin, Minus, Plus, ScanLine, Search, Settings, Tag, Trash2, Wallet, X } from "lucide-react";
 import { printDraftSlip, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
 import { formatDraftNumber, type SaleDraftDto } from "@/lib/saleDrafts";
 import type { CartLine, PaymentMethod, PriceAdjustment, ProductWithCategory } from "./PosView";
@@ -234,6 +234,8 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   const discountRef = useRef<HTMLInputElement>(null);
   const [saleType, setSaleType] = useState<"retail" | "wholesale">("retail");
   const [discountOpen, setDiscountOpen] = useState(false);
+  // A bottom drawer: two shortcuts show in its bar, the rest open upward from the chevron.
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [priceEditorId, setPriceEditorId] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState(0);
   const [paymentLineMethods, setPaymentLineMethods] = useState(["Naqd"]);
@@ -917,17 +919,44 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               </div>
             </div>
 
-            <div className="figma-shortcuts">
-              <span className="figma-shortcuts-title">
-                <Command size={18} strokeWidth={1.6} aria-hidden="true" />
-                <strong>Tezkor tugmalar</strong>
-              </span>
-              <span><Shortcut>↑</Shortcut><Shortcut>↓</Shortcut> tanlash</span>
-              <span><Shortcut>←</Shortcut><Shortcut>→</Shortcut> miqdor</span>
-              <span><Shortcut>Del</Shortcut> o&apos;chirish</span>
-              <span><Shortcut>/</Shortcut> qidirish</span>
-              <span><Shortcut>F4</Shortcut> chegirma</span>
-              <ShiftStatus />
+            <div className="figma-shortcuts-slot">
+            <div className={`figma-shortcuts${shortcutsOpen ? " is-open" : ""}`}>
+              <div className="figma-shortcuts-bar">
+                <span className="figma-shortcuts-group">
+                  Savatchada harakatlanish <Shortcut>↑</Shortcut>
+                  <Shortcut>↓</Shortcut>
+                </span>
+                <span className="figma-shortcuts-group">
+                  Miqdorni o&apos;zgartirish <Shortcut>←</Shortcut>
+                  <Shortcut>→</Shortcut>
+                </span>
+                <ShiftStatus />
+                <button
+                  type="button"
+                  className="figma-shortcuts-toggle"
+                  aria-expanded={shortcutsOpen}
+                  aria-controls="figma-shortcuts-more"
+                  aria-label={shortcutsOpen ? "Tezkor tugmalarni yig‘ish" : "Barcha tezkor tugmalar"}
+                  onClick={() => setShortcutsOpen((open) => !open)}
+                >
+                  <ChevronUp size={20} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
+              {/* The rest of the shortcuts open upward from the bar; `inert` keeps them out of reach while closed. */}
+              <div className="figma-shortcuts-more" id="figma-shortcuts-more" inert={!shortcutsOpen}>
+                <div className="figma-shortcuts-list">
+                  <span className="figma-shortcuts-group">
+                    Mahsulotni o&apos;chirish <Shortcut>Del</Shortcut>
+                  </span>
+                  <span className="figma-shortcuts-group">
+                    Mahsulot qidirish <Shortcut>/</Shortcut>
+                  </span>
+                  <span className="figma-shortcuts-group">
+                    Chegirma <Shortcut>F4</Shortcut>
+                  </span>
+                </div>
+              </div>
+            </div>
             </div>
           </section>
 

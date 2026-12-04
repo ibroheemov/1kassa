@@ -151,10 +151,10 @@ export function HisobotView() {
         <div className="mo-card-h">
           <div>
             <h2 className="t-h3">Xarajat toifalari</h2>
-            <span className="t-caption">Batafsil ro‘yxat “Kirim va chiqim” sahifasida</span>
+            <span className="t-caption">Batafsil ro‘yxat Kirim/Chiqim sahifasida</span>
           </div>
-          <Link href="/admin/moliya/kirim-chiqim" className="btn btn-outline btn-sm">
-            Kirim va chiqim
+          <Link href="/admin/moliya" className="btn btn-outline btn-sm">
+            Kirim/Chiqim
           </Link>
         </div>
         {expenses.length === 0 ? (

@@ -164,8 +164,9 @@ async function apiChecks({ prisma, store, a, b, product, tag, check }: Ctx) {
     await prisma.thirdPartySettlement.create({
       data: { storeId: store.id, branchId: branch.id, saleId: sale.id, methodName: `${m} company`, amount: 5, expectedDate: today },
     });
+    const drawer = await prisma.drawer.create({ data: { storeId: store.id, branchId: branch.id, name: `${m} drawer`, isMain: true } });
     const handover = await prisma.cashHandover.create({
-      data: { storeId: store.id, branchId: branch.id, handedOverBy: `${m} cashier`, receivedBy: "Admin", cashAmount: 1, totalAmount: 1 },
+      data: { storeId: store.id, branchId: branch.id, drawerId: drawer.id, handedOverBy: `${m} cashier`, receivedBy: "Admin", cashAmount: 1, totalAmount: 1 },
     });
     await prisma.goodsReceipt.create({
       data: { storeId: store.id, branchId: branch.id, supplierId: supplier.id, productName: `${m} received`, qty: 1, totalCost: amount, paymentMethod: "CREDIT" },

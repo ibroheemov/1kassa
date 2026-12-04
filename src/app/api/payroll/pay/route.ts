@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { actingDrawerId } from "@/lib/shift";
 import { branchWhere, getScope } from "@/lib/scope";
 import { BONUS_CATEGORY, SALARY_CATEGORY } from "@/lib/stats";
 
@@ -31,6 +32,7 @@ export async function POST(req: NextRequest) {
       data: {
         storeId: session.storeId,
         branchId,
+        drawerId: await actingDrawerId(session, branchId),
         direction: "OUT",
         amount,
         method,

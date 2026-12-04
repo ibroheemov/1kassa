@@ -89,7 +89,7 @@ export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/branches
           select: {
             sales: true, ledger: true, saleDrafts: true, layawayOrders: true, handovers: true, receipts: true,
             supplierPayments: true, salaryPayments: true, settlements: true, orders: true, creditLedgers: true, debtEntries: true,
-            transfersOut: true, transfersIn: true,
+            transfersOut: true, transfersIn: true, shifts: true,
           },
         },
       },
@@ -108,6 +108,7 @@ export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/branches
     );
   }
 
-  await prisma.branch.delete({ where: { id } });
+  // Its drawers (empty: there are no records) go with it.
+  await prisma.$transaction([prisma.drawer.deleteMany({ where: { branchId: id } }), prisma.branch.delete({ where: { id } })]);
   return NextResponse.json({ ok: true });
 }

@@ -4,8 +4,9 @@ import { getScope } from "@/lib/scope";
 import { SALE_CANCEL_CATEGORY } from "@/lib/stats";
 import { changeStock } from "@/lib/stock";
 import { getMainBranchId } from "@/lib/branches";
-import { shiftBlock } from "@/lib/shift";
+import { workDrawer } from "@/lib/shift";
 import { refundRowsFor, writeSaleRows } from "@/lib/saleLedger";
+import { refundShort } from "@/lib/cashHandover";
 
 export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]/cancel">) {
   const scope = await getScope();
@@ -20,8 +21,9 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
   });
   if (!sale) return NextResponse.json({ error: "Savdo topilmadi" }, { status: 404 });
   if (sale.canceled) return NextResponse.json({ error: "Bu savdo allaqachon bekor qilingan" }, { status: 409 });
-  const noShift = await shiftBlock(session, sale.branchId);
-  if (noShift) return noShift;
+  // The refund comes out of the drawer the cashier works in, which may not be the one that took the sale.
+  const work = await workDrawer(session, sale.branchId);
+  if (!work.ok) return work.response;
   if (sale.creditDebt && sale.creditDebt.paidAmount > 0) {
     return NextResponse.json(
       { error: "Qisman to'langan nasiya savdosini bekor qilib bo'lmaydi" },
@@ -34,6 +36,17 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
       { status: 409 }
     );
   }
+
+  const refunds = refundRowsFor(
+    await prisma.ledgerEntry.findMany({ where: { saleId: sale.id, direction: "IN" }, select: { method: true, amount: true } }),
+  );
+  const short = await refundShort(
+    session.storeId,
+    sale.branchId,
+    work.drawerId,
+    refunds.filter((r) => r.method === "CASH").reduce((sum, r) => sum + r.amount, 0),
+  );
+  if (short) return NextResponse.json({ error: short }, { status: 409 });
 
   await prisma.$transaction(async (tx) => {
     await tx.sale.update({
@@ -57,13 +70,10 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
 
     // Cash goes back out of the drawer, card money out of the card balance and a custom method (Click, Payme...) out
     // of its own: the sale's own rows are reversed one by one.
-    const incoming = await tx.ledgerEntry.findMany({
-      where: { saleId: sale.id, direction: "IN" },
-      select: { method: true, amount: true },
-    });
-    await writeSaleRows(tx, refundRowsFor(incoming), {
+    await writeSaleRows(tx, refunds, {
       storeId: session.storeId,
       branchId,
+      drawerId: work.drawerId,
       direction: "OUT",
       category: SALE_CANCEL_CATEGORY,
       note: `Savdo bekor qilindi: ${sale.id}`,

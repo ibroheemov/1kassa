@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { inStockWhere, withBranchStock } from "@/lib/stock";
+import { resolveFeatures } from "@/lib/features";
 import { XaqdorlarView } from "@/components/refine/moliya/XaqdorlarView";
 
 // New design -> Moliya -> Xaqdorlar. Customers are shared by the store; products are the ones in stock in the
@@ -9,6 +10,10 @@ import { XaqdorlarView } from "@/components/refine/moliya/XaqdorlarView";
 export default async function NewDesignXaqdorlarPage() {
   const scope = await getScope();
   if (!scope) redirect("/login");
+
+  // Hidden until the store switches this feature on in Sozlamalar.
+  const store = await prisma.store.findUnique({ where: { id: scope.storeId }, select: { features: true } });
+  if (!resolveFeatures(store?.features).xaqdorlar) redirect("/admin/moliya");
 
   const [customers, products] = await Promise.all([
     prisma.customer.findMany({

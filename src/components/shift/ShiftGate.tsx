@@ -5,12 +5,12 @@ import { ArrowLeft, CheckCircle2, Clock, Lock, Search, TriangleAlert } from "luc
 import { formatSom } from "@/lib/format";
 import type { CurrentShift } from "@/lib/shiftView";
 import { GroupedInput } from "../refine/GroupedInput";
-import { RfField, RfModal } from "../refine/RfModal";
+import { RfField, RfModal, RfSelect } from "../refine/RfModal";
 import "./shift.css";
 
 type Mode = "open" | "close";
 
-type ShiftStatusValue = { current: CurrentShift; onClose: () => void };
+type ShiftStatusValue = { current: CurrentShift; onClose: () => void; onPick: (drawerId: string) => void };
 
 /** The shift state, for the status in Kassa's "Tezkor tugmalar" row (see ShiftStatus). */
 const ShiftStatusContext = createContext<ShiftStatusValue | null>(null);
@@ -42,11 +42,27 @@ export function ShiftGate({ initial, children }: { initial: CurrentShift; childr
     return () => window.removeEventListener("focus", refresh);
   }, [refresh]);
 
-  const { shift, required, hasBranch } = current;
+  const { shift, required, hasBranch, drawers, needsPick } = current;
   const blocked = required && (!hasBranch || !shift || !shift.usable);
+  const multi = drawers.length > 1;
+  const freeDrawers = drawers.filter((d) => !d.shift);
+  const openDrawers = drawers.filter((d) => d.shift);
+
+  /** Staff work in the drawer they pick when several shifts are open. */
+  const pick = useCallback(
+    async (drawerId: string) => {
+      await fetch("/api/drawers/select", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ drawerId }),
+      });
+      await refresh();
+    },
+    [refresh],
+  );
 
   return (
-    <ShiftStatusContext.Provider value={{ current, onClose: () => setDialog("close") }}>
+    <ShiftStatusContext.Provider value={{ current, onClose: () => setDialog("close"), onPick: pick }}>
       <div className="sh-wrap">
         <div className="sh-body">
           <div className="sh-content" inert={blocked}>
@@ -58,6 +74,7 @@ export function ShiftGate({ initial, children }: { initial: CurrentShift; childr
                 <PriceCheck onBack={() => setPriceMode(false)} />
               ) : opening && hasBranch && !shift ? (
                 <OpenShiftCard
+                  drawers={freeDrawers}
                   onCancel={() => setOpening(false)}
                   onDone={() => {
                     setOpening(false);
@@ -72,19 +89,38 @@ export function ShiftGate({ initial, children }: { initial: CurrentShift; childr
                   <h2 className="t-h2">
                     {!hasBranch
                       ? "Filialni tanlang"
-                      : shift
-                        ? `Smena ${shift.openedByName} nomida ochiq`
-                        : "Smena ochilmagan"}
+                      : needsPick
+                        ? "Qaysi kassada ishlaysiz?"
+                        : freeDrawers.length === 0
+                          ? multi
+                            ? "Barcha kassalarda smena ochiq"
+                            : `Smena ${openDrawers[0]?.shift?.openedByName ?? ""} nomida ochiq`
+                          : "Smena ochilmagan"}
                   </h2>
                   <p>
                     {!hasBranch
                       ? "Sotuv uchun yon paneldan bitta filialni tanlang."
-                      : shift
-                        ? "Sotishdan oldin u o‘z smenasini yopishi kerak. Shundan so‘ng o‘zingiz smena ochasiz."
-                        : "Sotishni boshlash uchun kassadagi naqd pulni sanab, smena oching."}
+                      : needsPick
+                        ? "Bir nechta kassada smena ochiq. Ishlaydigan kassangizni tanlang."
+                        : freeDrawers.length === 0
+                          ? multi
+                            ? "Kassalardan biri bo‘shaguncha kuting: smenasi ochiq xodim uni yopishi kerak."
+                            : "Sotishdan oldin u o‘z smenasini yopishi kerak. Shundan so‘ng o‘zingiz smena ochasiz."
+                          : multi
+                            ? "Kassani tanlab, undagi naqd pulni sanang va smena oching."
+                            : "Sotishni boshlash uchun kassadagi naqd pulni sanab, smena oching."}
                   </p>
+                  {needsPick && (
+                    <div className="sh-picks">
+                      {openDrawers.map((d) => (
+                        <button key={d.id} type="button" className="btn btn-outline btn-lg" onClick={() => pick(d.id)}>
+                          {d.name} · {d.shift?.openedByName}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className="sh-acts">
-                    {hasBranch && !shift && (
+                    {hasBranch && !shift && freeDrawers.length > 0 && (
                       <button type="button" className="btn btn-primary btn-lg" onClick={() => setOpening(true)}>
                         Smena ochish
                       </button>
@@ -119,19 +155,38 @@ export function ShiftGate({ initial, children }: { initial: CurrentShift; childr
 export function ShiftStatus() {
   const value = useContext(ShiftStatusContext);
   if (!value || !value.current.hasBranch) return null;
-  const { shift } = value.current;
+  const { shift, drawers } = value.current;
+  const multi = drawers.length > 1;
+  // Staff may switch between drawers that have a shift open; an employee works in their own.
+  const switchable = drawers.filter((d) => d.shift);
   return (
     <span className="sh-status" role="status">
       <span className={`sh-dot${shift ? " is-on" : ""}`} aria-hidden="true" />
       <span className="sh-status-text">
         {shift ? (
           <>
-            <b>Smena ochiq</b> · {shift.openedByName} · {time(shift.openedAt)} dan
+            <b>Smena ochiq</b> · {multi && <>{shift.drawerName} · </>}
+            {shift.openedByName} · {time(shift.openedAt)} dan
           </>
         ) : (
           <b>Smena ochilmagan</b>
         )}
       </span>
+      {shift && switchable.length > 1 && value.current.canPick && (
+        <span className="control control-sm sh-status-pick">
+          <select
+            value={shift.drawerId}
+            aria-label="Kassa"
+            onChange={(event) => value.onPick(event.target.value)}
+          >
+            {switchable.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </span>
+      )}
       {shift?.canClose && (
         <button type="button" className="sh-status-close" onClick={value.onClose}>
           Smenani yopish
@@ -142,7 +197,8 @@ export function ShiftStatus() {
 }
 
 /** Blind count shared by the inline opening card and the closing dialog: the expected figure is never shown. */
-function useCount(mode: Mode, shiftId?: string) {
+function useCount(mode: Mode, shiftId?: string, drawers: { id: string; name: string }[] = []) {
+  const [drawerId, setDrawerId] = useState(drawers[0]?.id ?? "");
   const [counted, setCounted] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
@@ -160,7 +216,7 @@ function useCount(mode: Mode, shiftId?: string) {
     const res = await fetch(mode === "open" ? "/api/shifts" : `/api/shifts/${shiftId}/close`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ countedCash: Number(counted), note }),
+      body: JSON.stringify({ countedCash: Number(counted), note, drawerId: mode === "open" ? drawerId || undefined : undefined }),
     });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
@@ -172,7 +228,7 @@ function useCount(mode: Mode, shiftId?: string) {
     return true;
   }
 
-  return { mode, counted, setCounted, note, setNote, saving, error, setError, difference, done: difference !== null, submit };
+  return { mode, drawers, drawerId, setDrawerId, counted, setCounted, note, setNote, saving, error, setError, difference, done: difference !== null, submit };
 }
 
 type Count = ReturnType<typeof useCount>;
@@ -180,6 +236,17 @@ type Count = ReturnType<typeof useCount>;
 function CountFields({ count }: { count: Count }) {
   return (
     <>
+      {count.mode === "open" && count.drawers.length > 1 && (
+        <RfField label="Kassa" required>
+          <RfSelect value={count.drawerId} onChange={count.setDrawerId} ariaLabel="Kassa">
+            {count.drawers.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </RfSelect>
+        </RfField>
+      )}
       <RfField label="Sanalgan naqd pul" required error={count.error || undefined}>
         <span className={`control control-lg${count.error ? " is-error" : ""}`}>
           <GroupedInput
@@ -222,8 +289,16 @@ function CountResult({ count }: { count: Count }) {
 }
 
 /** The "Smena ochilmagan" card, turned into the opening count. Sales unlock once the result is dismissed. */
-function OpenShiftCard({ onCancel, onDone }: { onCancel: () => void; onDone: () => void }) {
-  const count = useCount("open");
+function OpenShiftCard({
+  drawers,
+  onCancel,
+  onDone,
+}: {
+  drawers: { id: string; name: string }[];
+  onCancel: () => void;
+  onDone: () => void;
+}) {
+  const count = useCount("open", undefined, drawers);
 
   return (
     <form

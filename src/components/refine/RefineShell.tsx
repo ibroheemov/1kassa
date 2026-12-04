@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -10,6 +10,7 @@ import {
   PackagePlus,
   BarChart3,
   BookOpen,
+  Landmark,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
@@ -24,8 +25,9 @@ import {
   PanelLeftOpen,
   Package,
   Settings,
-  ShoppingCart,
+  ScanLine,
   Tags,
+  Trophy,
   Truck,
   Store,
   UserCog,
@@ -41,13 +43,14 @@ import { BranchSwitcher, type SwitcherBranch } from "./BranchSwitcher";
 import { MyAttendance, type MyAttendanceData } from "./MyAttendance";
 import { DeliveryToasts, ShellAlertItems, useShellAlerts } from "./ShellAlerts";
 import type { Features, FeatureKey } from "@/lib/features";
+import { setDarkTheme, useDarkTheme } from "@/lib/theme";
 import "./refine-tokens.css";
 import "./refine-ui.css";
 import "./refine-shell.css";
 
 type SubEntry = { href: string; label: string; icon: LucideIcon; feature?: FeatureKey };
 type NavGroup = "Savdo" | "Ombor" | "Boshqaruv";
-type NavEntry = { href: string; label: string; icon: LucideIcon; group: NavGroup; sub?: SubEntry[] };
+type NavEntry = { href: string; label: string; icon: LucideIcon; group: NavGroup; sub?: SubEntry[]; feature?: FeatureKey };
 
 // Sidebar sections, in display order. A heading shows only when at least one of its items is visible.
 const navGroups: NavGroup[] = ["Savdo", "Ombor", "Boshqaruv"];
@@ -58,8 +61,9 @@ const FILIALLAR = "/admin/filiallar";
 const MOLIYA = "/admin/moliya";
 
 const navEntries: NavEntry[] = [
-  { href: "/admin", label: "Kassa", icon: ShoppingCart, group: "Savdo" },
+  { href: "/admin", label: "Yangi sotuv", icon: ScanLine, group: "Savdo" },
   { href: "/admin/sotuvlar", label: "Sotuvlar", icon: Receipt, group: "Savdo" },
+  { href: "/admin/kassa", label: "Kassa", icon: Landmark, group: "Savdo" },
   {
     href: MIJOZLAR,
     label: "Mijozlar",
@@ -73,7 +77,7 @@ const navEntries: NavEntry[] = [
       { href: `${MIJOZLAR}/buyurtmalar`, label: "Buyurtmalar", icon: UsersRound },
     ],
   },
-  { href: "/admin/qarz-daftari", label: "Qarz daftari", icon: BookOpen, group: "Savdo" },
+  { href: "/admin/qarz-daftari", label: "Qarz daftari", icon: BookOpen, group: "Savdo", feature: "debtBook" },
   {
     href: OMBOR,
     label: "Ombor",
@@ -100,15 +104,14 @@ const navEntries: NavEntry[] = [
     icon: Wallet,
     group: "Boshqaruv",
     sub: [
-      { href: MOLIYA, label: "Kassa", icon: Wallet },
-      { href: `${MOLIYA}/kirim-chiqim`, label: "Kirim va chiqim", icon: ArrowLeftRight },
+      { href: MOLIYA, label: "Kirim/Chiqim", icon: Wallet },
       { href: `${MOLIYA}/hisobot`, label: "Hisobot", icon: FileBarChart },
-      { href: `${MOLIYA}/sotuvchilar`, label: "Sotuvchilar", icon: Users },
-      { href: `${MOLIYA}/xaqdorlar`, label: "Xaqdorlar", icon: PackagePlus },
-      { href: `${MOLIYA}/uchinchi-tomon`, label: "Uchinchi tomon to‘lovlari", icon: Clock },
+      { href: `${MOLIYA}/xaqdorlar`, label: "Xaqdorlar", icon: PackagePlus, feature: "xaqdorlar" },
+      { href: `${MOLIYA}/uchinchi-tomon`, label: "Uchinchi tomon to‘lovlari", icon: Clock, feature: "thirdParty" },
     ],
   },
   { href: "/admin/xodimlar", label: "Xodimlar", icon: UserCog, group: "Boshqaruv" },
+  { href: "/admin/sotuvchilar", label: "Sotuvchilar", icon: Trophy, group: "Boshqaruv" },
   {
     href: FILIALLAR,
     label: "Filiallar",
@@ -166,27 +169,14 @@ export function RefineShell({
     soundAlert: alerts?.soundAlert ?? true,
   });
 
-  // Same preference the Old design uses (`savdo_theme` + `data-theme` on <html>), so both designs stay in sync.
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    const saved = localStorage.getItem("savdo_theme");
-    const initial = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-    setDark(initial);
-    document.documentElement.setAttribute("data-theme", initial ? "dark" : "light");
-  }, []);
-  function toggleTheme() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.setAttribute("data-theme", next ? "dark" : "light");
-    localStorage.setItem("savdo_theme", next ? "dark" : "light");
-  }
+  const dark = useDarkTheme();
 
   // Kassa is a full-bleed work area: no page padding and no shell top bar, so it fills the whole content column.
   const bleed = pathname === "/admin";
 
   const entries = kassaOnly
     ? navEntries.filter((entry) => entry.href === "/admin").map((entry) => ({ ...entry, sub: undefined }))
-    : navEntries;
+    : navEntries.filter((entry) => !entry.feature || features[entry.feature]);
 
   const current = navEntries.find((entry) => entry.href !== "/admin" && pathname.startsWith(entry.href));
   const visibleSub = current?.sub?.filter((item) => !item.feature || features[item.feature]);
@@ -304,20 +294,25 @@ export function RefineShell({
 
           <div className="sb-foot">
             {branchSwitcher && <BranchSwitcher branches={branchSwitcher.branches} activeId={branchSwitcher.activeId} />}
-            <button
-              type="button"
-              className="sb-item"
-              onClick={toggleTheme}
-              title={dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}
-              aria-label="Mavzuni almashtirish"
-            >
-              {dark ? <Sun className="ic" size={20} /> : <Moon className="ic" size={20} />}
-              <span className="hide-c">{dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}</span>
-            </button>
-            <button type="button" className="sb-item" onClick={logout} title="Chiqish" aria-label="Chiqish">
-              <LogOut className="ic" size={20} />
-              <span className="hide-c">Chiqish</span>
-            </button>
+            {/* Cashier logins can't open Sozlamalar, so their sign-out and theme stay here; everyone else finds them in Sozlamalar. */}
+            {kassaOnly && (
+              <>
+                <button
+                  type="button"
+                  className="sb-item"
+                  onClick={() => setDarkTheme(!dark)}
+                  title={dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}
+                  aria-label="Mavzuni almashtirish"
+                >
+                  {dark ? <Sun className="ic" size={20} /> : <Moon className="ic" size={20} />}
+                  <span className="hide-c">{dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}</span>
+                </button>
+                <button type="button" className="sb-item" onClick={logout} title="Chiqish" aria-label="Chiqish">
+                  <LogOut className="ic" size={20} />
+                  <span className="hide-c">Chiqish</span>
+                </button>
+              </>
+            )}
             <div className="sb-user" title={`${userName} · ${storeName}`}>
               <span className="av av-sm av-1">{initials(userName)}</span>
               <span className="hide-c" style={{ minWidth: 0 }}>

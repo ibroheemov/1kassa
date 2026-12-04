@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Loader2, SlidersHorizontal } from "lucide-react";
 import { FEATURES, type FeatureKey, type Features } from "@/lib/features";
 import { LoginPhoneCard } from "./LoginPhoneCard";
+import { AccountCard } from "./sozlamalar/AccountCard";
 import { SubscriptionCard, type SubscriptionView } from "./SubscriptionCard";
 import {
   DataExportCard,
@@ -145,6 +146,8 @@ export function SozlamalarView({
       <NotificationsCard store={store} />
       <ReceiptCard store={store} />
       <TelegramBotCard store={store} />
+
+      <AccountCard />
 
       <LoginPhoneCard initialPhone={loginPhone} storeSlug={store.slug} />
       <PasswordCard />

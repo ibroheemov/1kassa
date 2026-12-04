@@ -23,7 +23,7 @@ export function refundRowsFor(incoming: { method: string; amount: number }[]): R
   return rows;
 }
 
-/** Writes one book row per method, in the same transaction as the sale (or its cancellation). */
+/** Writes one book row per method, in the same transaction as the sale (or its cancellation). `base.drawerId` is the drawer that took (or gave back) the money. */
 export async function writeSaleRows(
   tx: Prisma.TransactionClient,
   rows: Row[],
