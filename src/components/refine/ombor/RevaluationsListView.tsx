@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ExternalLink,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -12,12 +13,10 @@ import {
   Filter,
   Info,
   Plus,
-  Search,
   Settings2,
   Tags,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
@@ -31,6 +30,7 @@ import { RfDrawer, RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
 import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
+import { CardsToggle, EmptyState, HeroRow, RowMenu, ToolBtn, ToolSearch, useCardsHidden } from "./OmborChrome";
 
 type BranchOption = { id: string; name: string };
 type ColumnKey = "code" | "name" | "branch" | "type" | "count" | "status" | "createdBy" | "completedBy" | "date";
@@ -173,6 +173,8 @@ export function RevaluationsListView({
   const currentPage = Math.min(page, pageCount);
   const pageItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const anyFilter = Boolean(query || dateFilter || branchFilter || typeFilter || userFilter);
+  const filterCount = [dateFilter, branchFilter, typeFilter, userFilter].filter(Boolean).length;
+  const [cardsHidden, toggleCards] = useCardsHidden("qayta-baholash");
 
   function resetFilters() {
     setQuery("");
@@ -312,21 +314,8 @@ export function RevaluationsListView({
   }
 
   return (
-    <div className="sv-page inv-page">
-      <div className="page-h">
-        <div className="ttl">
-          <h1 className="t-h1">Qayta baholash</h1>
-          <p className="t-body-sm">Sotuv narxi, kelish narxi va valyuta kursi bo‘yicha ommaviy narx yangilash</p>
-        </div>
-        <div className="acts">
-          <button type="button" className="btn btn-primary btn-lg" onClick={openCreateDrawer}>
-            <Plus className="ic" size={18} />
-            Yangi qayta baholash
-          </button>
-        </div>
-      </div>
-
-      <div className="sv-kpis">
+    <div className="sv-page xd-page inv-page">
+      <HeroRow id="rv-kpis" hidden={cardsHidden}>
         <div className="card kpi sv-kpi sv-hero sv-hero-primary">
           <div className="sv-kpi-body">
             <span className="kpi-label">Jami hujjatlar</span>
@@ -359,46 +348,32 @@ export function RevaluationsListView({
             </span>
           </div>
         </div>
-      </div>
+      </HeroRow>
 
       <div className="card sv-card">
         <div className="tbl-bar sv-bar">
-          <div className="control control-soft control-lg sv-search">
-            <Search className="ic" size={16} />
-            <input
-              placeholder="ID, nom, filial"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-          <button
-            type="button"
-            className={`btn btn-secondary btn-lg${filtersOpen ? " om-active" : ""}`}
+          <ToolSearch
+            value={query}
+            onChange={(v) => {
+              setQuery(v);
+              setPage(1);
+            }}
+            placeholder="ID, nom, filial"
+            label="Qayta baholash qidirish"
+          />
+          <ToolBtn
+            label="Filtrlar"
             onClick={() => setFiltersOpen((v) => !v)}
+            active={filtersOpen}
+            dot={filterCount > 0}
+            expanded={filtersOpen}
           >
-            <Filter className="ic" size={16} />
-            Filtrlar
-            <ChevronDown className="ic" size={14} />
-          </button>
-          {anyFilter && (
-            <button type="button" className="btn btn-ghost" onClick={resetFilters}>
-              <X className="ic" size={14} />
-              Tozalash
-            </button>
-          )}
-          <span className="grow" />
+            <Filter size={22} strokeWidth={1.8} />
+          </ToolBtn>
           <div className="inv-cols-wrap">
-            <button
-              type="button"
-              className="btn btn-outline btn-icon"
-              aria-label="Jadval maydonlari"
-              onClick={() => setColsOpen((v) => !v)}
-            >
-              <Settings2 className="ic" size={16} />
-            </button>
+            <ToolBtn label="Jadval maydonlari" onClick={() => setColsOpen((v) => !v)} active={colsOpen} expanded={colsOpen}>
+              <Settings2 size={22} strokeWidth={1.8} />
+            </ToolBtn>
             {colsOpen && (
               <div className="inv-cols-pop" role="dialog" aria-label="Jadval maydonlari">
                 <div className="sv-section-h">
@@ -435,6 +410,11 @@ export function RevaluationsListView({
               </div>
             )}
           </div>
+          <CardsToggle hidden={cardsHidden} onToggle={toggleCards} controls="rv-kpis" />
+          <button type="button" className="btn btn-primary btn-lg" onClick={openCreateDrawer}>
+            <Plus className="ic" size={18} />
+            Yangi qayta baholash
+          </button>
         </div>
 
         {filtersOpen && (
@@ -474,34 +454,19 @@ export function RevaluationsListView({
               </RfSelect>
             </label>
             <div className="inv-filters-acts">
-              <button type="button" className="btn btn-outline btn-sm" onClick={resetFilters}>
-                Filtrlarni tozalash
-              </button>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => setFiltersOpen(false)}>
-                Yopish
+              <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilters} disabled={!anyFilter}>
+                Tozalash
               </button>
             </div>
           </div>
         )}
 
         {filtered.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <Tags className="ic" size={28} />
-            </span>
-            <h4>Qayta baholash topilmadi</h4>
-            <p>Mahsulotlar narxini yangilash uchun yangi qayta baholash yarating.</p>
-            {anyFilter ? (
-              <button type="button" className="btn btn-outline" onClick={resetFilters}>
-                Filtrlarni tozalash
-              </button>
-            ) : (
-              <button type="button" className="btn btn-primary" onClick={openCreateDrawer}>
-                <Plus className="ic" size={16} />
-                Yangi qayta baholash
-              </button>
-            )}
-          </div>
+          <EmptyState
+            icon={Tags}
+            title={anyFilter ? "Qayta baholash topilmadi" : "Hali qayta baholash yo‘q"}
+            text={anyFilter ? "Qidiruv yoki filtrlarni o‘zgartirib ko‘ring." : "Sotuv narxi, kelish narxi va valyuta kursini shu yerdan ommaviy yangilang."}
+          />
         ) : (
           <div className="tbl-wrap">
             <table className="tbl sv-tbl">
@@ -516,7 +481,7 @@ export function RevaluationsListView({
                   {visibleCols.has("createdBy") && <th>Yaratdi</th>}
                   {visibleCols.has("completedBy") && <th>Yakunladi</th>}
                   {visibleCols.has("date") && <th>Qayta baholash sanasi</th>}
-                  <th className="r">Harakat</th>
+                  <th className="om-col-act" aria-label="Amallar" />
                 </tr>
               </thead>
               <tbody>
@@ -541,16 +506,20 @@ export function RevaluationsListView({
                       {visibleCols.has("date") && (
                         <td className="mono">{formatDateTime(row.completedAt ?? row.createdAt)}</td>
                       )}
-                      <td className="r">
-                        <button
-                          type="button"
-                          className="btn btn-icon btn-danger-soft"
-                          disabled={!canDelete}
-                          onClick={() => setDeleteTarget(row)}
-                          title={canDelete ? "O‘chirish" : "Yakunlangan qayta baholashni o‘chirib bo‘lmaydi"}
-                        >
-                          <Trash2 className="ic" size={14} />
-                        </button>
+                      <td className="om-col-act r">
+                        <RowMenu
+                          label={`${row.name}: amallar`}
+                          items={[
+                            { label: "Ochish", icon: ExternalLink, href: `/admin/ombor/qayta-baholash/${row.id}` },
+                            canDelete && {
+                              label: "O‘chirish",
+                              icon: Trash2,
+                              danger: true,
+                              sep: true,
+                              onClick: () => setDeleteTarget(row),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );

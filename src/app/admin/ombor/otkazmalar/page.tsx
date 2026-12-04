@@ -17,14 +17,12 @@ export default async function NewDesignTransfersPage() {
       orderBy: [{ isMain: "desc" }, { name: "asc" }],
     }),
   ]);
-  const currentBranch = scope.branchId ? branches.find((b) => b.id === scope.branchId) : null;
 
   return (
     <TransfersView
       transfers={transfers}
       branches={branches}
       branchId={scope.branchId}
-      branchName={currentBranch?.name ?? null}
     />
   );
 }

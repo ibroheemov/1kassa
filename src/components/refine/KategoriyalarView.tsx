@@ -4,18 +4,18 @@ import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ChevronDown,
-  FolderOpen,
-  Layers,
-  Package,
+  ArrowDown10,
+  ArrowDownAZ,
+  ArrowUpDown,
   PackageX,
   Pencil,
   Plus,
-  Search,
   Tag,
   Trash2,
   X,
 } from "lucide-react";
+import { Hero } from "./xodimlar/shared";
+import { CardsToggle, EmptyState, HeroRow, RowMenu, ToolMenu, ToolSearch, useCardsHidden } from "./ombor/OmborChrome";
 import "./kategoriyalar.css";
 
 export type CategoryRow = { id: string; name: string; productCount: number };
@@ -46,6 +46,7 @@ export function KategoriyalarView({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("name-asc");
+  const [cardsHidden, toggleCards] = useCardsHidden("kategoriyalar");
 
   // Add / rename modal: `editing` null means "add".
   const [formOpen, setFormOpen] = useState(false);
@@ -135,118 +136,48 @@ export function KategoriyalarView({
   }
 
   return (
-    <>
-      <div className="page-h">
-        <div className="ttl">
-          <span className="t-overline" style={{ color: "var(--primary-text)" }}>
-            Katalog
-          </span>
-          <h1 className="t-h1">Kategoriyalar</h1>
-          <p className="t-body-sm">Mahsulot kategoriyalarini boshqarish. Jami {initialCategories.length} ta kategoriya.</p>
-        </div>
-        <div className="acts">
-          <button type="button" className="btn btn-primary" onClick={openAdd}>
+    <div className="sv-page xd-page">
+      <HeroRow id="kt-kpis" hidden={cardsHidden}>
+        <Hero tone="primary" label="Kategoriyalar" value={initialCategories.length} unit="ta" foot="Do‘kondagi barcha kategoriyalar" />
+        <Hero
+          tone="info"
+          label="Kategoriyalangan mahsulotlar"
+          value={totalProducts - uncategorized}
+          unit={`/ ${totalProducts}`}
+          foot={uncategorized > 0 ? `${uncategorized} ta mahsulot kategoriyasiz` : "Barcha mahsulotlarda kategoriya bor"}
+        />
+        <Hero tone="secondary" label="Bo‘sh kategoriyalar" value={emptyCount} unit="ta" foot="Hali mahsulot biriktirilmagan" />
+      </HeroRow>
+
+      <div className="card sv-card">
+        <div className="tbl-bar sv-bar">
+          <ToolSearch value={query} onChange={setQuery} placeholder="Kategoriya nomi" label="Kategoriya qidirish" />
+          <ToolMenu
+            label="Tartiblash"
+            icon={<ArrowUpDown size={22} strokeWidth={1.8} />}
+            items={SORT_OPTIONS.map(([value, label]) => ({
+              label: value === sortKey ? `${label} ✓` : label,
+              icon: value.startsWith("name") ? ArrowDownAZ : ArrowDown10,
+              onClick: () => setSortKey(value),
+            }))}
+          />
+          <CardsToggle hidden={cardsHidden} onToggle={toggleCards} controls="kt-kpis" />
+          <button type="button" className="btn btn-primary btn-lg" onClick={openAdd}>
             <Plus className="ic" size={18} />
             Kategoriya qo‘shish
           </button>
         </div>
-      </div>
-
-      <div className="kt-kpis">
-        <div className="card kpi kt-kpi">
-          <span className="ic-tile">
-            <Layers className="ic" size={20} />
-          </span>
-          <div className="kt-kpi-body">
-            <span className="kpi-label">Kategoriyalar</span>
-            <span className="kpi-val">{initialCategories.length}</span>
-            <span className="kpi-foot">Do‘kondagi barcha kategoriyalar</span>
-          </div>
-        </div>
-        <div className="card kpi kt-kpi">
-          <span className="ic-tile success">
-            <Package className="ic" size={20} />
-          </span>
-          <div className="kt-kpi-body">
-            <span className="kpi-label">Kategoriyalangan mahsulotlar</span>
-            <span className="kpi-val">
-              {totalProducts - uncategorized}
-              <small>/ {totalProducts}</small>
-            </span>
-            <span className="kpi-foot">
-              {uncategorized > 0 ? `${uncategorized} ta mahsulot kategoriyasiz` : "Barcha mahsulotlarda kategoriya bor"}
-            </span>
-          </div>
-        </div>
-        <div className="card kpi kt-kpi">
-          <span className="ic-tile warning">
-            <FolderOpen className="ic" size={20} />
-          </span>
-          <div className="kt-kpi-body">
-            <span className="kpi-label">Bo‘sh kategoriyalar</span>
-            <span className="kpi-val">{emptyCount}</span>
-            <span className="kpi-foot">Hali mahsulot biriktirilmagan</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="card">
-        <div className="tbl-bar">
-          <div className="control control-sm kt-search">
-            <Search className="ic" size={16} />
-            <input
-              placeholder="Kategoriya nomi bo‘yicha qidirish…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label="Kategoriya qidirish"
-            />
-          </div>
-          <div className="control control-sm kt-sort">
-            <select aria-label="Tartiblash" value={sortKey} onChange={(event) => setSortKey(event.target.value as SortKey)}>
-              {SORT_OPTIONS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="ic" size={14} />
-          </div>
-          {query && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setQuery("")}>
-              <X className="ic" size={14} />
-              Tozalash
-            </button>
-          )}
-        </div>
 
         {visible.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <Tag className="ic" size={28} />
-            </span>
-            {initialCategories.length === 0 ? (
-              <>
-                <h4>Hali kategoriya qo‘shilmagan</h4>
-                <p>Mahsulotlarni guruhlash uchun birinchi kategoriyani yarating.</p>
-                <div className="acts">
-                  <button type="button" className="btn btn-primary" onClick={openAdd}>
-                    <Plus className="ic" size={18} />
-                    Kategoriya qo‘shish
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <h4>Kategoriya topilmadi</h4>
-                <p>«{query}» bo‘yicha hech narsa topilmadi.</p>
-                <div className="acts">
-                  <button type="button" className="btn btn-outline" onClick={() => setQuery("")}>
-                    Qidiruvni tozalash
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+          <EmptyState
+            icon={Tag}
+            title={initialCategories.length === 0 ? "Hali kategoriya qo‘shilmagan" : "Kategoriya topilmadi"}
+            text={
+              initialCategories.length === 0
+                ? "Mahsulotlarni guruhlash uchun birinchi kategoriyani yarating."
+                : `«${query}» bo‘yicha hech narsa topilmadi.`
+            }
+          />
         ) : (
           <div className="tbl-wrap">
             <table className="tbl">
@@ -287,29 +218,22 @@ export function KategoriyalarView({
                       )}
                     </td>
                     <td className="r kt-col-act">
-                      <div className="kt-acts">
-                        <button
-                          type="button"
-                          className="row-act"
-                          onClick={() => openEdit(c)}
-                          aria-label={`${c.name} nomini o‘zgartirish`}
-                          title="Tahrirlash"
-                        >
-                          <Pencil className="ic" size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          className="row-act kt-danger"
-                          onClick={() => {
-                            setDeleteError("");
-                            setDeleteTarget(c);
-                          }}
-                          aria-label={`${c.name} kategoriyasini o‘chirish`}
-                          title="O‘chirish"
-                        >
-                          <Trash2 className="ic" size={16} />
-                        </button>
-                      </div>
+                      <RowMenu
+                        label={`${c.name}: amallar`}
+                        items={[
+                          { label: "Tahrirlash", icon: Pencil, onClick: () => openEdit(c) },
+                          {
+                            label: "O‘chirish",
+                            icon: Trash2,
+                            danger: true,
+                            sep: true,
+                            onClick: () => {
+                              setDeleteError("");
+                              setDeleteTarget(c);
+                            },
+                          },
+                        ]}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -436,6 +360,6 @@ export function KategoriyalarView({
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

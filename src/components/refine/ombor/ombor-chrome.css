@@ -1,0 +1,148 @@
+/* Ombor subpages in the Xodimlar look (OmborChrome.tsx). The page root also carries .xd-page, which brings the Kassa
+   toolbar measures, the full-width search and the full-height card from xodimlar.css. Refine tokens only. */
+
+.refine-ds .xd-tool-btn.is-active {
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+  background: var(--primary-soft);
+}
+
+/* A small dot on a toolbar button while its filters are set. */
+.refine-ds .om-tool-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.refine-ds .om-tool-menu {
+  position: relative;
+}
+
+.refine-ds .om-tool-pop {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + var(--sp-2));
+  right: 0;
+  min-width: 240px;
+}
+
+/* The tooltip would sit under an open menu. */
+.refine-ds .om-tool-menu:has(.om-tool-pop) .xd-tool-tip {
+  display: none;
+}
+
+/* Toolbar popovers line up under the 52px buttons. */
+.refine-ds .xd-page .inv-cols-pop {
+  top: calc(100% + 10px);
+}
+
+/* Whole rows open their document, like the Xodimlar table. */
+.refine-ds .xd-page .om-row-link {
+  cursor: pointer;
+}
+
+.refine-ds .tbl .om-col-act {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* ---------- Hisobdan chiqarish ---------- */
+
+.refine-ds .wo-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-2);
+}
+
+.refine-ds .wo-qty {
+  width: 110px;
+}
+
+.refine-ds .wo-qty input {
+  text-align: right;
+}
+
+.refine-ds .wo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.refine-ds .wo-meta b {
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+}
+
+.refine-ds .wo-title {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 0 var(--sp-4);
+}
+
+.refine-ds .wo-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.refine-ds .wo-title h1 {
+  color: var(--text-strong);
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-semibold);
+  letter-spacing: -0.01em;
+}
+
+.refine-ds .wo-add {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.refine-ds .wo-add .xd-search {
+  width: 100%;
+}
+
+.refine-ds .wo-suggest {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: 340px;
+  overflow: auto;
+}
+
+.refine-ds .wo-suggest .menu-item {
+  min-height: 52px;
+}
+
+.refine-ds .wo-suggest .sv-cell span {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.refine-ds .wo-comment {
+  padding: var(--sp-4) var(--sp-5);
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: var(--fs-md);
+}
+
+/* An icon with its own "set" dot, for toolbar menus. */
+.refine-ds .om-tool-dot-wrap {
+  position: static;
+  display: grid;
+  place-items: center;
+}
