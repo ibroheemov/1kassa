@@ -48,10 +48,19 @@ export async function getSession(): Promise<SessionPayload | null> {
   } catch {
     return null;
   }
-  // A store the platform admin suspended (or deleted) ends every session at once: pages go to /login, APIs get 401.
-  const active = await prisma.store.findUnique({ where: { id: session.storeId }, select: { suspendedAt: true } });
-  if (!active || active.suspendedAt) return null;
-  return session;
+  // The token lasts 30 days, so the account is looked up on every request: switching off or removing a person, or
+  // the platform admin suspending (or deleting) the store, ends the session at once (pages go to /login, APIs get 401).
+  return (await accountAllowed(session)) ? session : null;
+}
+
+async function accountAllowed({ role, userId, employeeId, storeId }: SessionPayload) {
+  const store = { suspendedAt: null };
+  if (role === "EMPLOYEE") {
+    if (!employeeId) return false;
+    return Boolean(await prisma.employee.findFirst({ where: { id: employeeId, storeId, active: true, store }, select: { id: true } }));
+  }
+  if (!userId) return false;
+  return Boolean(await prisma.user.findFirst({ where: { id: userId, storeId, store }, select: { id: true } }));
 }
 
 export async function requireSession(): Promise<SessionPayload> {
