@@ -26,6 +26,7 @@ export async function wipeStoreData(storeId: string) {
       await tx.debtPayment.deleteMany({ where: { entry: store } });
       await tx.debtEntry.deleteMany({ where: store });
       await tx.cashHandover.deleteMany({ where: store });
+      await tx.cashTransfer.deleteMany({ where: store });
       await tx.shift.deleteMany({ where: store });
       await tx.telegramSession.deleteMany({ where: store });
       const products = await tx.product.deleteMany({ where: store });

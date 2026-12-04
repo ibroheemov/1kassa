@@ -89,7 +89,7 @@ export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/branches
           select: {
             sales: true, ledger: true, saleDrafts: true, layawayOrders: true, handovers: true, receipts: true,
             supplierPayments: true, salaryPayments: true, settlements: true, orders: true, creditLedgers: true, debtEntries: true,
-            transfersOut: true, transfersIn: true, shifts: true,
+            transfersOut: true, transfersIn: true, shifts: true, cashTransfers: true,
           },
         },
       },

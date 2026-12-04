@@ -2,11 +2,12 @@
 
 import type { ReactNode } from "react";
 
-export type KassaTab = "kassalar" | "smenalar" | "smena-farqlari";
+export type KassaTab = "kassalar" | "smenalar" | "otkazmalar" | "smena-farqlari";
 
 export const KASSA_TABS: [KassaTab, string][] = [
   ["kassalar", "Kassalar"],
   ["smenalar", "Smenalar"],
+  ["otkazmalar", "O‘tkazmalar"],
   ["smena-farqlari", "Smena farqlari"],
 ];
 

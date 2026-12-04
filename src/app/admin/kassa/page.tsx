@@ -7,6 +7,6 @@ export default async function NewDesignKassaPage({ searchParams }: { searchParam
   const session = await getSession();
   if (!session) redirect("/login");
   const { tab } = await searchParams;
-  const initial: KassaTab = tab === "smenalar" || tab === "smena-farqlari" ? tab : "kassalar";
+  const initial: KassaTab = tab === "smenalar" || tab === "otkazmalar" || tab === "smena-farqlari" ? tab : "kassalar";
   return <KassaView initialTab={initial} />;
 }
