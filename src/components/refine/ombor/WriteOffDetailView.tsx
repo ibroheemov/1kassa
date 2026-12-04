@@ -252,6 +252,7 @@ export function WriteOffDetailView({
             <ToolSearch
               value={query}
               onChange={setQuery}
+              onEnter={() => suggestions[0] && addProduct(suggestions[0])}
               placeholder={isNew ? `«${writeOff.branchName}» filialidan mahsulot qo‘shish: nomi yoki artikuli` : "Mahsulot qidirish"}
               label={isNew ? "Mahsulot qo‘shish" : "Mahsulot qidirish"}
             />

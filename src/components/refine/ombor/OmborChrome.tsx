@@ -112,16 +112,29 @@ export function ToolSearch({
   onChange,
   placeholder,
   label,
+  onEnter,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   label: string;
+  onEnter?: () => void;
 }) {
   return (
     <label className="control control-soft control-lg sv-search xd-search">
       <Search size={24} strokeWidth={1.6} aria-hidden="true" />
-      <input placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} />
+      <input
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && onEnter) {
+            event.preventDefault();
+            onEnter();
+          } else if (event.key === "Escape") onChange("");
+        }}
+        aria-label={label}
+      />
     </label>
   );
 }
