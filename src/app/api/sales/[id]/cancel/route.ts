@@ -8,6 +8,8 @@ import { workDrawer } from "@/lib/shift";
 import { refundRowsFor, writeSaleRows } from "@/lib/saleLedger";
 import { refundShort } from "@/lib/cashHandover";
 
+class PaidMeanwhile extends Error {}
+
 export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]/cancel">) {
   const scope = await getScope();
   if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
@@ -48,7 +50,7 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
   );
   if (short) return NextResponse.json({ error: short }, { status: 409 });
 
-  await prisma.$transaction(async (tx) => {
+  const canceled = await prisma.$transaction(async (tx) => {
     await tx.sale.update({
       where: { id },
       data: { canceled: true, canceledAt: new Date() },
@@ -61,7 +63,9 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
     }
 
     if (sale.creditDebt) {
-      await tx.creditLedger.delete({ where: { id: sale.creditDebt.id } });
+      // Only while nothing has been paid: a payment arriving at this very moment must not be deleted with it.
+      const gone = await tx.creditLedger.deleteMany({ where: { id: sale.creditDebt.id, paidAmount: 0 } });
+      if (!gone.count) throw new PaidMeanwhile();
     }
 
     if (sale.settlements.length) {
@@ -78,7 +82,12 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
       category: SALE_CANCEL_CATEGORY,
       note: `Savdo bekor qilindi: ${sale.id}`,
     });
+    return true;
+  }).catch((error) => {
+    if (error instanceof PaidMeanwhile) return false;
+    throw error;
   });
+  if (!canceled) return NextResponse.json({ error: "Qisman to'langan nasiya savdosini bekor qilib bo'lmaydi" }, { status: 409 });
 
   return NextResponse.json({ ok: true });
 }

@@ -1,0 +1,15 @@
+/* Installment terms at the till and the contract view: the totals and the monthly schedule. */
+.refine-ds .ins-sum { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: var(--sp-4); border-radius: var(--r-lg); background: var(--surface-2); }
+.refine-ds .ins-sum > div { display: flex; justify-content: space-between; gap: var(--sp-3); }
+.refine-ds .ins-sum dt { color: var(--text-3); }
+.refine-ds .ins-sum dd { margin: 0; color: var(--text-strong); }
+.refine-ds .ins-sum .is-strong { padding-top: 6px; border-top: 1px solid var(--line); font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.refine-ds .ins-schedule { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.refine-ds .ins-schedule li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 8px 4px; border-bottom: 1px solid var(--line-soft); }
+.refine-ds .ins-schedule li > span:first-child { margin-right: auto; }
+.refine-ds .ins-pay { display: flex; flex-direction: column; gap: var(--sp-3); }
+.refine-ds .ins-tabs { flex-wrap: wrap; }
+.refine-ds .sv-page .ins-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) {
+  .refine-ds .sv-page .ins-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

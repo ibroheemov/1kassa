@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getInventorySummary } from "@/lib/stats";
 import { getUsdRate, syncUsdPrices } from "@/lib/usdRate";
 import { OmborView } from "@/components/refine/OmborView";
+import { resolveFeatures } from "@/lib/features";
 
 export default async function NewDesignOmborPage() {
   const scope = await getScope();
@@ -53,6 +54,7 @@ export default async function NewDesignOmborPage() {
       usdRateInfo={usdRateInfo}
       usdRate={usdRateInfo?.rate ?? store?.usdRate}
       transfer={transfer}
+      installments={resolveFeatures(store?.features).installments}
     />
   );
 }

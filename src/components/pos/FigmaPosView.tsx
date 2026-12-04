@@ -164,6 +164,10 @@ type FigmaPosViewProps = {
   resumeDraft: (draft: SaleDraftDto) => void | Promise<void>;
   deleteDraft: (id: string) => void | Promise<void>;
   onSearchSubmit: (value: string) => void;
+  /** Opens the installment terms for the cart (stores with "Bo‘lib to‘lash" on). */
+  onInstallment: () => void;
+  /** A dialog outside this view is open: scans and shortcuts wait. */
+  dialogOpen: boolean;
 };
 
 function FigmaIcon({ index, size = 20 }: { index: number; size?: number }) {
@@ -328,7 +332,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     else customerRef.current?.focus();
   };
   useBarcodeScanner({
-    enabled: !(draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen || paymentModalOpen),
+    enabled: !(props.dialogOpen || draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen || paymentModalOpen),
     ignore: () => searchRef.current,
     onScan: (code) => props.onSearchSubmit(code),
     shortcuts: {
@@ -356,7 +360,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
         searchRef.current?.focus();
       } else if (event.key === "F3" || ((event.key === "m" || event.key === "M") && !isEditing && !event.ctrlKey && !event.metaKey && !event.altKey)) {
         // "M" (and F3) jump to the client field; with a new client pending there is no field, so it reopens the drawer.
-        if (draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen || paymentModalOpen) return;
+        if (props.dialogOpen || draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen || paymentModalOpen) return;
         event.preventDefault();
         if (props.customerMode === "new") setNewCustomerOpen(true);
         else customerRef.current?.focus();
@@ -1430,6 +1434,16 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               >
                 <span>{props.submitting ? "Saqlanmoqda..." : "To‘lash"}</span>
               </button>
+              {props.features.installments && (
+                <button
+                  type="button"
+                  className="figma-postpone-button"
+                  onClick={props.onInstallment}
+                  disabled={props.submitting || props.cart.length === 0 || props.total <= 0}
+                >
+                  <span>Bo‘lib to‘lash</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="figma-postpone-button"

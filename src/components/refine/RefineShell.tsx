@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
+  CalendarClock,
   Clock,
   FileBarChart,
   PackagePlus,
@@ -65,6 +66,7 @@ const navEntries: NavEntry[] = [
   { href: "/admin", label: "Yangi sotuv", icon: ScanLine, group: "Savdo" },
   { href: "/admin/sotuvlar", label: "Sotuvlar", icon: Receipt, group: "Savdo" },
   { href: "/admin/kassa", label: "Kassa", icon: Landmark, group: "Savdo" },
+  { href: "/admin/bolib-tolash", label: "Bo‘lib to‘lash", icon: CalendarClock, group: "Savdo", feature: "installments" },
   {
     href: MIJOZLAR,
     label: "Mijozlar",

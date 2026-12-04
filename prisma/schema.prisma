@@ -422,9 +422,39 @@ model CreditLedger {
   dueDate     DateTime
   createdAt   DateTime        @default(now())
   payments    CreditPayment[]
+  // Set when the nasiya is paid in monthly parts ("Bo'lib to'lash").
+  plan        InstallmentPlan?
 
   @@index([storeId, dueDate])
   @@index([branchId])
+}
+
+// A store's own installment contract: a nasiya (CreditLedger) with a monthly schedule. What has been paid lives only
+// on the ledger and covers the oldest month first (lib/installmentPlan.ts), so the two can't drift apart. The
+// ledger's dueDate follows the first month not yet paid in full.
+model InstallmentPlan {
+  id            String           @id @default(cuid())
+  ledgerId      String           @unique
+  ledger        CreditLedger     @relation(fields: [ledgerId], references: [id], onDelete: Cascade)
+  months        Int
+  // The goods' price without the installment markup, after any discount.
+  baseTotal     Int
+  downPayment   Int
+  createdByName String
+  createdAt     DateTime         @default(now())
+  dues          InstallmentDue[]
+}
+
+model InstallmentDue {
+  id      String          @id @default(cuid())
+  planId  String
+  plan    InstallmentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  seq     Int
+  // UTC midnight of the calendar day, like every due date.
+  dueDate DateTime
+  amount  Int
+
+  @@unique([planId, seq])
 }
 
 model CreditPayment {

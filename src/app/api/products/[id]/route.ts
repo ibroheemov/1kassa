@@ -57,7 +57,10 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
         onSale: Boolean(body.onSale),
         salePrice: body.onSale && body.salePrice ? Number(body.salePrice) : null,
         usdRate,
-        installmentMarkups: installmentMarkupsForStorage(body.installmentMarkups) ?? Prisma.JsonNull,
+        // Left alone by a caller that doesn't send them.
+        ...(body.installmentMarkups === undefined
+          ? {}
+          : { installmentMarkups: installmentMarkupsForStorage(body.installmentMarkups) ?? Prisma.JsonNull }),
         // A hand-saved price is the new truth: drop the dollar bases so syncUsdPrices re-derives them.
         priceUsd: null,
         salePriceUsd: null,

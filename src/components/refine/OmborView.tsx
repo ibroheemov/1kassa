@@ -128,7 +128,9 @@ export function OmborView({
   usdRateInfo,
   usdRate,
   transfer,
+  installments,
 }: {
+  installments?: boolean;
   initialProducts: ProductWithCategory[];
   categories: Category[];
   totalCostValue: number;
@@ -822,6 +824,7 @@ export function OmborView({
         onSaved={() => router.refresh()}
         categories={categories}
         product={editing}
+        installments={installments}
       />
       <OmborDiscountModal product={discountTarget} onClose={() => setDiscountTarget(null)} onSaved={() => router.refresh()} />
       <OmborBarcodeModal open={barcodeOpen} onClose={() => setBarcodeOpen(false)} products={filtered} />
