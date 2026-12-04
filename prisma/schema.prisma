@@ -118,6 +118,7 @@ model Store {
   inventoryAudits  InventoryAudit[]
   supplierOrders   SupplierOrder[]
   revaluations     ProductRevaluation[]
+  writeOffs        StockWriteOff[]
   subscription     Subscription?
   invoices         Invoice[]
 }
@@ -255,6 +256,7 @@ model Product {
   inventoryAuditItems InventoryAuditItem[]
   supplierOrderItems  SupplierOrderItem[]
   revaluationItems    ProductRevaluationItem[]
+  writeOffItems       StockWriteOffItem[]
 
   @@unique([storeId, sku])
   @@index([storeId, name])
@@ -715,6 +717,7 @@ model Branch {
   inventoryAudits InventoryAudit[]
   supplierOrders  SupplierOrder[]
   revaluations    ProductRevaluation[]
+  writeOffs       StockWriteOff[]
 
   @@unique([storeId, name])
 }
@@ -1162,6 +1165,68 @@ model ProductRevaluationItem {
 
   @@unique([revaluationId, productId])
   @@index([revaluationId])
+}
+
+// ---------- Hisobdan chiqarish (stock write-off) ----------
+// Goods taken off a branch's stock without a sale (damaged, expired, lost, used in-house). A write-off starts as NEW
+// and is edited freely; completing it takes the quantities off the branch's stock.
+
+enum WriteOffStatus {
+  NEW
+  COMPLETED
+  CANCELED
+}
+
+enum WriteOffReason {
+  DAMAGED
+  EXPIRED
+  LOST
+  INTERNAL_USE
+  OTHER
+}
+
+model StockWriteOff {
+  id              String             @id @default(cuid())
+  number          Int                @default(autoincrement())
+  name            String
+  storeId         String
+  store           Store              @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  branchId        String
+  branch          Branch             @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  status          WriteOffStatus     @default(NEW)
+  reason          WriteOffReason     @default(DAMAGED)
+  comment         String?
+  createdById     String
+  createdByName   String
+  completedById   String?
+  completedByName String?
+  completedAt     DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  items StockWriteOffItem[]
+
+  @@index([storeId, createdAt])
+  @@index([branchId])
+}
+
+model StockWriteOffItem {
+  id         String        @id @default(cuid())
+  writeOffId String
+  writeOff   StockWriteOff @relation(fields: [writeOffId], references: [id], onDelete: Cascade)
+  // Kept with the product's name, so the history stays readable after a product is deleted.
+  productId  String?
+  product    Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name       String
+  sku        String?
+  unit       String        @default("dona")
+  qty        Int
+  costPrice  Int           @default(0)
+  salePrice  Int           @default(0)
+
+  @@unique([writeOffId, productId])
+  @@index([writeOffId])
+  @@index([productId])
 }
 
 // People who run the Savdo platform itself (not any store): they create, suspend and support stores at /platform.
