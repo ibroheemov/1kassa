@@ -27,6 +27,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/debt-book/[
     return NextResponse.json({ error: `To'lov summasi 1 dan ${remaining} gacha bo'lishi kerak` }, { status: 400 });
   }
 
+  // How the debtor paid: card money goes to the card balance, not the drawer.
+  const method = body.method === "CARD" ? "CARD" : "CASH";
   const note = typeof body.note === "string" && body.note.trim() ? body.note.trim() : null;
   const createdAt = isValidYmd(body.date) ? paymentDateFromYmd(body.date) : new Date();
 
@@ -43,7 +45,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/debt-book/[
         branchId: entry.branchId,
         direction: "IN",
         amount,
-        method: "CASH",
+        method,
         category: DEBT_BOOK_LEDGER_CATEGORY,
         note: ledgerNote,
         createdAt,

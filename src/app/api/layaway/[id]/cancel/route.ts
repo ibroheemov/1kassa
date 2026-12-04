@@ -5,6 +5,7 @@ import { LAYAWAY_PAYMENT_CATEGORY } from "@/lib/stats";
 import { changeStock } from "@/lib/stock";
 import { getMainBranchId } from "@/lib/branches";
 import { shiftBlock } from "@/lib/shift";
+import { saleIncomeRows, writeSaleRows } from "@/lib/saleLedger";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id]/cancel">) {
   const scope = await getScope();
@@ -35,18 +36,23 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id
       await changeStock(tx, { productId: order.productId, branchId, delta: order.qty });
     }
 
-    // Refund whatever the customer had already paid in.
+    // Refund whatever the customer had already paid in, the way they paid it: cash back out of the drawer, card
+    // money out of the card balance.
     if (order.paidAmount > 0) {
-      await tx.ledgerEntry.create({
-        data: {
-          storeId: session.storeId,
-          branchId: order.branchId,
-          direction: "OUT",
-          amount: order.paidAmount,
-          method: "CASH",
-          category: LAYAWAY_PAYMENT_CATEGORY,
-          note: `Xaqdorlik bekor qilindi, qaytarildi: ${order.customer.name} — ${order.productName}`,
-        },
+      const payments = await tx.layawayPayment.groupBy({
+        by: ["method"],
+        where: { orderId: order.id },
+        _sum: { amount: true },
+      });
+      const card = payments.find((p) => p.method === "CARD")?._sum.amount ?? 0;
+      // Anything not paid by card (or without a payment record) was cash.
+      const cash = order.paidAmount - card;
+      await writeSaleRows(tx, saleIncomeRows({ cash, card, custom: 0 }), {
+        storeId: session.storeId,
+        branchId: order.branchId,
+        direction: "OUT",
+        category: LAYAWAY_PAYMENT_CATEGORY,
+        note: `Xaqdorlik bekor qilindi, qaytarildi: ${order.customer.name} — ${order.productName}`,
       });
     }
   });

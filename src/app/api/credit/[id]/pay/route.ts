@@ -24,6 +24,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/credit/[id]
   }
 
   const employeeId: string | undefined = body.employeeId || undefined;
+  // How the customer paid: card money goes to the card balance, not the drawer.
+  const method = body.method === "CARD" ? "CARD" : "CASH";
   const note: string | undefined = typeof body.note === "string" && body.note.trim() ? body.note.trim() : undefined;
 
   if (employeeId) {
@@ -40,7 +42,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/credit/[id]
         branchId: scope.branchId,
         direction: "IN",
         amount,
-        method: "CASH",
+        method,
         note: note ? `Nasiya to'lovi: ${note}` : "Nasiya to'lovi",
       },
     }),

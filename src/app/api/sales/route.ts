@@ -5,6 +5,7 @@ import { getSalesList, parseSalesQuery } from "@/lib/salesList";
 import { branchStockQty, changeStock } from "@/lib/stock";
 import { getScope } from "@/lib/scope";
 import { shiftBlock } from "@/lib/shift";
+import { saleIncomeRows, writeSaleRows } from "@/lib/saleLedger";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -133,6 +134,19 @@ export async function POST(req: NextRequest) {
   total -= discountAmount;
   profit -= discountAmount;
 
+  // The books are written from what the till says was paid, so it has to add up to what the sale costs.
+  const customTotal = Object.values(customAmounts).reduce((sum, v) => sum + v, 0);
+  const parts = [cashAmount, cardAmount, creditAmount, ...Object.values(customAmounts)];
+  if (!parts.every((v) => Number.isSafeInteger(v) && v >= 0)) {
+    return NextResponse.json({ error: "To'lov summalari noto'g'ri" }, { status: 400 });
+  }
+  if (cashAmount + cardAmount + creditAmount + customTotal !== total) {
+    return NextResponse.json(
+      { error: `To'lov summalari jami summaga teng emas (jami ${total}, to'lov ${cashAmount + cardAmount + creditAmount + customTotal})` },
+      { status: 400 },
+    );
+  }
+
   const sale = await prisma.$transaction(async (tx) => {
     const created = await tx.sale.create({
       data: {
@@ -156,18 +170,12 @@ export async function POST(req: NextRequest) {
       await changeStock(tx, { productId: item.productId, branchId, delta: -item.qty });
     }
 
-    if (cashAmount > 0 || cardAmount > 0 || instantCustomTotal > 0) {
-      await tx.ledgerEntry.create({
-        data: {
-          storeId: session.storeId,
-          branchId,
-          saleId: created.id,
-          direction: "IN",
-          amount: cashAmount + cardAmount + instantCustomTotal,
-          method: paymentMethod,
-        },
-      });
-    }
+    // One book row per method: the cash part must land in the drawer even when the rest is paid by card.
+    await writeSaleRows(
+      tx,
+      saleIncomeRows({ cash: cashAmount, card: cardAmount, custom: instantCustomTotal }),
+      { storeId: session.storeId, branchId, saleId: created.id, direction: "IN" },
+    );
 
     for (const [methodName, amount] of deferredEntries) {
       await tx.thirdPartySettlement.create({

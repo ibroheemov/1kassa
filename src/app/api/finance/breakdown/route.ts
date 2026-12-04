@@ -54,7 +54,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     total,
     salesTotal,
-    salesCount: saleEntries.length,
+    // A split sale has a row per method but is still one sale.
+    salesCount: new Set(saleEntries.map((e) => e.saleId)).size,
     manualTotal,
     manualCount: manualEntries.length,
     byCategory,
