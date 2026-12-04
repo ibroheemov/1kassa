@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Category, Product } from "@prisma/client";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
   ArrowLeftRight,
   Barcode,
@@ -11,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileSpreadsheet,
+  Filter,
   History,
   Flame,
   LayoutGrid,
@@ -18,11 +18,11 @@ import {
   MoreHorizontal,
   MoreVertical,
   Package,
+  PackageX,
   Pencil,
   Percent,
   Plus,
   Rows3,
-  Search,
   SlidersHorizontal,
   Trash2,
   Truck,
@@ -50,6 +50,7 @@ import { OmborDiscountModal } from "./ombor/OmborDiscountModal";
 import { LegacyScope } from "./LegacyScope";
 import "./sotuvlar.css";
 import "./ombor.css";
+import { CardsToggle, EmptyState, HeroRow, ToolBtn, ToolMenu, ToolSearch, useCardsHidden } from "./ombor/OmborChrome";
 
 type ProductWithCategory = Product & { category: Category | null };
 type StatusFilter = "all" | "available" | "low" | "out" | "discount";
@@ -152,7 +153,7 @@ export function OmborView({
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState<InventoryFilters>(emptyInventoryFilters);
   const [onlyDiscount, setOnlyDiscount] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [cardsHidden, toggleCards] = useCardsHidden("mahsulotlar");
   const [restockTarget, setRestockTarget] = useState<Product | null>(null);
   /** Product id to transfer, "" for an empty transfer, null when closed. */
   const [transferTarget, setTransferTarget] = useState<string | null>(null);
@@ -180,13 +181,6 @@ export function OmborView({
     document.addEventListener("click", close);
     return () => document.removeEventListener("click", close);
   }, [openMenuId]);
-
-  useEffect(() => {
-    if (!moreOpen) return;
-    const close = () => setMoreOpen(false);
-    document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, [moreOpen]);
 
   useEffect(() => {
     fetch("/api/suppliers")
@@ -220,13 +214,12 @@ export function OmborView({
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
-      if (moreOpen) setMoreOpen(false);
-      else if (deleteTarget) setDeleteTarget(null);
+      if (deleteTarget) setDeleteTarget(null);
       else if (drawerId) setDrawerId(null);
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [deleteTarget, drawerId, moreOpen]);
+  }, [deleteTarget, drawerId]);
 
   const filtersActive =
     filters.categoryId !== "" ||
@@ -340,100 +333,8 @@ export function OmborView({
     : "";
 
   return (
-    <div className="sv-page om-page">
-      <div className="page-h">
-        <div className="ttl">
-          <h1 className="t-h1">Ombor</h1>
-          <p className="t-body-sm">Mahsulotlar, narxlar va qoldiq · Jami {initialProducts.length} ta mahsulot</p>
-        </div>
-        <div className="acts">
-          <div className="om-more">
-            <button
-              type="button"
-              className="btn btn-secondary btn-lg om-more-btn"
-              aria-label="Boshqa amallar"
-              aria-haspopup="menu"
-              aria-expanded={moreOpen}
-              onClick={(event) => {
-                event.stopPropagation();
-                setMoreOpen((open) => !open);
-              }}
-            >
-              <MoreHorizontal className="ic" size={20} />
-              {activeCount > 0 && <span className="om-more-dot">{activeCount}</span>}
-            </button>
-            {moreOpen && (
-              <div className="menu om-more-menu" role="menu" onClick={(event) => event.stopPropagation()}>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="menu-item"
-                  onClick={() => {
-                    setMoreOpen(false);
-                    setFilterOpen(true);
-                  }}
-                >
-                  <SlidersHorizontal className="ic" size={16} />
-                  Filter va saralash
-                  {activeCount > 0 && <span className="count om-grow-end">{activeCount}</span>}
-                </button>
-                <div className="menu-sep" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="menu-item"
-                  onClick={() => {
-                    setMoreOpen(false);
-                    setImportOpen(true);
-                  }}
-                >
-                  <Upload className="ic" size={16} />
-                  Import qilish
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="menu-item"
-                  onClick={() => {
-                    setMoreOpen(false);
-                    setBarcodeOpen(true);
-                  }}
-                >
-                  <Barcode className="ic" size={16} />
-                  Barcode chop etish
-                </button>
-                {transfer && (
-                  <>
-                    <div className="menu-sep" />
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="menu-item"
-                      onClick={() => {
-                        setMoreOpen(false);
-                        setTransferTarget("");
-                      }}
-                    >
-                      <ArrowLeftRight className="ic" size={16} />
-                      Filialga o‘tkazish
-                    </button>
-                    <Link role="menuitem" className="menu-item" href="/admin/ombor/otkazmalar">
-                      <History className="ic" size={16} />
-                      O‘tkazmalar tarixi
-                    </Link>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-          <button type="button" className="btn btn-primary btn-lg" onClick={openAdd}>
-            <Plus className="ic" size={18} />
-            Mahsulot qo‘shish
-          </button>
-        </div>
-      </div>
-
-      <div className="sv-kpis">
+    <div className="sv-page xd-page om-page">
+      <HeroRow id="om-kpis" hidden={cardsHidden}>
         <div className="card kpi sv-kpi sv-hero sv-hero-info">
           <div className="sv-kpi-body">
             <span className="kpi-label">Mahsulotlar</span>
@@ -445,7 +346,7 @@ export function OmborView({
           <div className="sv-kpi-body">
             <span className="kpi-label">Jami tan narx</span>
             <span className="kpi-val">{formatCompact(totalCostValue)}<small>UZS</small></span>
-            <span className="kpi-foot">
+            <span className="kpi-foot" title={usdSub ? usdSub.replace(/^ · /, "") : undefined}>
               {usdRateInfo ? `≈ ${formatUsd(totalCostValue, usdRateInfo.rate)}` : "Barcha mahsulotlar bo‘yicha"}
             </span>
           </div>
@@ -466,23 +367,20 @@ export function OmborView({
             </span>
           </div>
         </div>
-      </div>
-      {usdSub && <p className="om-rate">{usdSub.replace(/^ · /, "")}</p>}
+      </HeroRow>
+      {usdSub && !cardsHidden && <p className="om-rate">{usdSub.replace(/^ · /, "")}</p>}
 
       <div className="card sv-card om-card-wrap">
         <div className="tbl-bar sv-bar om-bar">
-          <div className="control control-soft control-lg sv-search">
-            <Search className="ic" size={16} />
-            <input
-              placeholder="Nom yoki artikul bo‘yicha qidirish"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setPage(1);
-              }}
-              aria-label="Mahsulot qidirish"
-            />
-          </div>
+          <ToolSearch
+            value={query}
+            onChange={(v) => {
+              setQuery(v);
+              setPage(1);
+            }}
+            placeholder="Nom yoki artikul bo‘yicha qidirish"
+            label="Mahsulot qidirish"
+          />
           {sortBySold && (
             <>
               <LegacyScope>
@@ -491,40 +389,50 @@ export function OmborView({
               {soldLoading && <Loader2 className="ic om-spin" size={16} />}
             </>
           )}
-          {(anyFilter || sortKey !== "default") && (
-            <button
-              type="button"
-              className="btn btn-ghost om-tool"
-              onClick={() => {
-                resetFilters();
-                setSortKey("default");
-              }}
-            >
-              <X className="ic" size={14} />
-              Tozalash
-            </button>
-          )}
-          <span className="grow" />
-          <div className="seg om-status" role="tablist" aria-label="Holat bo‘yicha">
-            {STATUS_TABS.map(([key, label]) => (
-              <button
-                type="button"
-                key={key}
-                role="tab"
-                aria-selected={status === key}
-                className={status === key ? "is-active" : ""}
-                onClick={() => {
-                  setStatus(key);
-                  setPage(1);
-                }}
-              >
-                {label}
-                <span className="count count-soft">{statusCounts[key]}</span>
-              </button>
-            ))}
-          </div>
+          <ToolBtn
+            label={activeCount > 0 ? `Filter va saralash (${activeCount})` : "Filter va saralash"}
+            onClick={() => setFilterOpen(true)}
+            dot={activeCount > 0}
+          >
+            <SlidersHorizontal size={22} strokeWidth={1.8} />
+          </ToolBtn>
+          <ToolMenu
+            label="Holat bo‘yicha"
+            icon={<span className="om-tool-dot-wrap"><Filter size={22} strokeWidth={1.8} />{status !== "all" && <span className="om-tool-dot" aria-hidden="true" />}</span>}
+            items={STATUS_TABS.map(([key, label]) => ({
+              label: `${label} · ${statusCounts[key]}${status === key ? " ✓" : ""}`,
+              icon: key === "out" ? PackageX : key === "low" ? Flame : Package,
+              onClick: () => {
+                setStatus(key);
+                setPage(1);
+              },
+            }))}
+          />
+          <CardsToggle hidden={cardsHidden} onToggle={toggleCards} controls="om-kpis" />
+          <ToolMenu
+            label="Boshqa amallar"
+            icon={<MoreHorizontal size={22} strokeWidth={1.8} />}
+            items={[
+              (anyFilter || sortKey !== "default") && {
+                label: "Filtrlarni tozalash",
+                icon: X,
+                onClick: () => {
+                  resetFilters();
+                  setSortKey("default");
+                },
+              },
+              { label: "Import qilish", icon: Upload, onClick: () => setImportOpen(true) },
+              { label: "Barcode chop etish", icon: Barcode, onClick: () => setBarcodeOpen(true) },
+              { label: "Excelga yuklash", icon: FileSpreadsheet, onClick: () => exportProductsToExcel(filtered) },
+              transfer && { label: "Filialga o‘tkazish", icon: ArrowLeftRight, sep: true, onClick: () => setTransferTarget("") },
+              transfer && { label: "O‘tkazmalar tarixi", icon: History, href: "/admin/ombor/otkazmalar" },
+            ]}
+          />
+          <button type="button" className="btn btn-primary btn-lg" onClick={openAdd}>
+            <Plus className="ic" size={18} />
+            Mahsulot qo‘shish
+          </button>
         </div>
-
 
         {deleteError && (
           <p className="om-error" role="alert">
@@ -533,20 +441,15 @@ export function OmborView({
         )}
 
         {sorted.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <Package className="ic" size={28} />
-            </span>
-            <h4>Mahsulot topilmadi</h4>
-            <p>Qidiruv yoki filtrlarni o‘zgartiring.</p>
-            {anyFilter && (
-              <div className="acts">
-                <button type="button" className="btn btn-outline" onClick={resetFilters}>
-                  Filtrlarni tozalash
-                </button>
-              </div>
-            )}
-          </div>
+          <EmptyState
+            icon={Package}
+            title={initialProducts.length === 0 ? "Hali mahsulot qo‘shilmagan" : "Mahsulot topilmadi"}
+            text={
+              initialProducts.length === 0
+                ? "Birinchi mahsulotni qo‘shing yoki Excel fayldan import qiling."
+                : "Qidiruv yoki filtrlarni o‘zgartiring."
+            }
+          />
         ) : (
           <div className={`om-grid${density === "compact" ? " is-compact" : ""}`}>
             {pageItems.map((p) => (
@@ -730,10 +633,6 @@ export function OmborView({
             )}
           </div>
           <div className="om-foot-end">
-            <button type="button" className="btn btn-outline" onClick={() => exportProductsToExcel(filtered)}>
-              <FileSpreadsheet className="ic" size={16} />
-              Excelga yuklash
-            </button>
             <div className="seg" role="group" aria-label="Kartochka o‘lchami">
               <button
                 type="button"

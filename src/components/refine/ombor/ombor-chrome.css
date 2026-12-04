@@ -139,3 +139,10 @@
   color: var(--text-2);
   font-size: var(--fs-md);
 }
+
+/* An icon with its own "set" dot, for toolbar menus. */
+.refine-ds .om-tool-dot-wrap {
+  position: static;
+  display: grid;
+  place-items: center;
+}
