@@ -9,6 +9,8 @@ import { BarcodeScannerModal } from "./BarcodeScannerModal";
 import { ReceiptModal } from "./ReceiptModal";
 import { MixedPaymentModal } from "./MixedPaymentModal";
 import { FigmaPosView } from "./FigmaPosView";
+import { defaultInstallmentTerms, type InstallmentState } from "./InstallmentSection";
+import { buildSchedule, installmentTotals, isYmd } from "@/lib/installmentPlan";
 import { useSaleDrafts } from "./useSaleDrafts";
 import type { SaleDraftDto } from "@/lib/saleDrafts";
 import { resolveFeatures, type Features } from "@/lib/features";
@@ -130,6 +132,8 @@ export function PosView({
   const [lightboxProduct, setLightboxProduct] = useState<ProductWithCategory | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [lastSale, setLastSale] = useState<LastSale | null>(null);
+  const [installmentOn, setInstallmentOn] = useState(false);
+  const [installmentTerms, setInstallmentTerms] = useState(defaultInstallmentTerms);
   const [receiptPreviewOpen, setReceiptPreviewOpen] = useState(false);
 
   useEffect(() => {
@@ -278,8 +282,28 @@ export function PosView({
   );
   // A client is optional, except where the sale needs one (Qarz/nasiya is tied to a client's debt, and a
   // delivery order is created from the client's details).
+  // "Bo‘lib to‘lash": its own terms replace the payment methods. The server prices it again from the same markups.
+  const installment: InstallmentState = (() => {
+    const terms = installmentTerms;
+    const { base, total } = installmentTotals(
+      cart.map((l) => ({ unitPrice: cartUnitPrice(l), qty: l.qty, markups: l.product.installmentMarkups })),
+      terms.months,
+      discountAmount,
+    );
+    const financed = total - terms.downPayment;
+    const valid = cart.length > 0 && financed >= terms.months && isYmd(terms.firstDueDate);
+    return {
+      on: Boolean(features?.installments) && installmentOn,
+      terms,
+      base,
+      total,
+      schedule: valid ? buildSchedule(financed, terms.months, terms.firstDueDate) : [],
+    };
+  })();
   const hasCreditPart = !standaloneCustomMethod && (method === "CREDIT" || (method === "MIXED" && mixedCredit > 0));
-  const customerRequiredReason: string | null = hasCreditPart
+  const customerRequiredReason: string | null = installment.on
+    ? "Bo‘lib to‘lash uchun mijozni tanlang"
+    : hasCreditPart
     ? "Nasiya (qarz) uchun mijozni tanlang"
     : needsDelivery
       ? "Yetkazib berish uchun mijozni tanlang"
@@ -317,6 +341,8 @@ export function PosView({
     setMixedCredit(0);
     setMixedCustomAmounts({});
     setStandaloneCustomMethod(null);
+    setInstallmentOn(false);
+    setInstallmentTerms(defaultInstallmentTerms());
     setSettlementDate("");
     setDueDate(defaultDueDate());
     setSettlementNote("");
@@ -356,8 +382,95 @@ export function PosView({
     return postponed;
   }
 
+  /** The picked customer's id, saving a newly typed one first. */
+  async function resolveCustomer(): Promise<{ id: string | undefined } | { error: string }> {
+    if (customerMode !== "new" || !newCustomerName.trim()) return { id: customerId || undefined };
+    const res = await fetch("/api/customers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: newCustomerName.trim(),
+        phone: newCustomerPhone.trim(),
+        address: newCustomerAddress.trim(),
+        note: newCustomerNote.trim(),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) return { error: data.error ?? "Mijozni saqlab bo'lmadi" };
+    // Picked from now on, so a refused sale doesn't save the same customer twice.
+    setCustomerMode("existing");
+    setCustomerId(data.customer.id);
+    return { id: data.customer.id };
+  }
+
+  /** Sells the cart as an installment contract; resolves to the refusal, or "" once saved. */
+  async function sellInstallment() {
+    const { terms, schedule } = installment;
+    if (!cart.length) return "Savatcha bo'sh";
+    if (!schedule.length) return "Boshlang‘ich to‘lov jami summadan kam bo‘lishi kerak";
+    if (customerMode === "new" ? !newCustomerName.trim() : !customerId) return "Bo‘lib to‘lash uchun mijozni tanlang";
+    if (needsDelivery && (!deliveryDate || !deliveryTime)) return "Yetkazib berish sanasi va vaqtini tanlang";
+    const name = customerMode === "new" ? newCustomerName.trim() : (selectedCustomer?.name ?? null);
+    const resolved = await resolveCustomer();
+    if ("error" in resolved) return resolved.error;
+    const res = await fetch("/api/sales", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: cart.map((l) => ({ productId: l.product.id, qty: l.qty, unitPrice: cartUnitPrice(l) })),
+        discountAmount,
+        paymentMethod: "CREDIT",
+        customerId: resolved.id,
+        employeeId: employeeId || undefined,
+        cashAmount: terms.downMethod === "CASH" ? terms.downPayment : 0,
+        cardAmount: terms.downMethod === "CARD" ? terms.downPayment : 0,
+        installment: { months: terms.months, firstDueDate: terms.firstDueDate },
+        needsDelivery,
+        deliveryAddress: deliveryAddress.trim(),
+        deliveryDate: needsDelivery ? new Date(`${deliveryDate}T${deliveryTime}`).toISOString() : undefined,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return (data.error as string) ?? "Xatolik yuz berdi";
+    await finishSale({
+      items: data.items,
+      total: data.total,
+      discountAmount,
+      method: `Bo‘lib to‘lash · ${terms.months} oy`,
+      customerName: name,
+      createdAt: new Date(),
+      number: receiptNumber(data.saleId),
+      soldByName: employees?.find((e) => e.id === employeeId)?.name ?? currentUserName ?? null,
+      cashierName: currentUserName ?? null,
+    });
+    return "";
+  }
+
+  /** Shows the receipt of a saved sale and clears the till. */
+  async function finishSale(completed: LastSale) {
+    setLastSale(completed);
+    // Printing (and auto-print) happens in the success dialog (see SaleSuccessDialog).
+    resetSale();
+    setSuccess(true);
+    setTimeout(() => setSuccess(false), 15000);
+    router.refresh();
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    params.set("status", "available");
+    const refreshed = await fetch(`/api/products?${params.toString()}`);
+    const refreshedData = await refreshed.json();
+    setProducts(refreshedData.products ?? []);
+  }
+
   async function checkout() {
     setError("");
+    if (installment.on) {
+      setSubmitting(true);
+      const refused = await sellInstallment();
+      setSubmitting(false);
+      setError(refused);
+      return;
+    }
     if (!cart.length) {
       setError("Savatcha bo'sh");
       return;
@@ -380,26 +493,13 @@ export function PosView({
     }
     setSubmitting(true);
 
-    let resolvedCustomerId = customerId || undefined;
-    if (customerMode === "new" && newCustomerName.trim()) {
-      const customerRes = await fetch("/api/customers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newCustomerName.trim(),
-          phone: newCustomerPhone.trim(),
-          address: newCustomerAddress.trim(),
-          note: newCustomerNote.trim(),
-        }),
-      });
-      const customerData = await customerRes.json();
-      if (!customerRes.ok) {
-        setSubmitting(false);
-        setError(customerData.error ?? "Mijozni saqlab bo'lmadi");
-        return;
-      }
-      resolvedCustomerId = customerData.customer.id;
+    const resolved = await resolveCustomer();
+    if ("error" in resolved) {
+      setSubmitting(false);
+      setError(resolved.error);
+      return;
     }
+    const resolvedCustomerId = resolved.id;
 
     if (paymentMismatch) {
       setError(overpaid > mixedCash ? "Qaytim faqat naqd to'lovdan beriladi" : "Aralash to'lov summalari jami summaga teng bo'lishi kerak");
@@ -463,19 +563,7 @@ export function PosView({
       soldByName: employees?.find((e) => e.id === employeeId)?.name ?? currentUserName ?? null,
       cashierName: currentUserName ?? null,
     };
-    setLastSale(completedSale);
-    // Printing (and auto-print) happens in the success dialog (see SaleSuccessDialog).
-
-    resetSale();
-    setSuccess(true);
-    setTimeout(() => setSuccess(false), 15000);
-    router.refresh();
-    const params = new URLSearchParams();
-    if (query) params.set("q", query);
-    params.set("status", "available");
-    const refreshed = await fetch(`/api/products?${params.toString()}`);
-    const refreshedData = await refreshed.json();
-    setProducts(refreshedData.products ?? []);
+    await finishSale(completedSale);
   }
 
   const posOverlays = (
@@ -614,6 +702,9 @@ export function PosView({
         setSettlementNote={setSettlementNote}
         setDueDate={setDueDate}
         checkout={checkout}
+        installment={installment}
+        setInstallmentOn={setInstallmentOn}
+        setInstallmentTerms={setInstallmentTerms}
         setScannerOpen={setScannerOpen}
         setReceiptPreviewOpen={setReceiptPreviewOpen}
         drafts={saleDrafts.drafts}

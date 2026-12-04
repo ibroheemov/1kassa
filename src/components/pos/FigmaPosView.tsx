@@ -20,6 +20,7 @@ import { orderPaymentMethods } from "@/lib/paymentMethods";
 import type { Features } from "@/lib/features";
 import { isValidUzPhone } from "@/lib/phone";
 import { ShiftStatus } from "../shift/ShiftGate";
+import { InstallmentSection, type InstallmentState, type InstallmentTerms } from "./InstallmentSection";
 import "./FigmaPosView.css";
 
 const iconFiles = [
@@ -164,6 +165,10 @@ type FigmaPosViewProps = {
   resumeDraft: (draft: SaleDraftDto) => void | Promise<void>;
   deleteDraft: (id: string) => void | Promise<void>;
   onSearchSubmit: (value: string) => void;
+  /** The "Bo‘lib to‘lash" row's state; while it is on, its terms replace the payment methods. */
+  installment: InstallmentState;
+  setInstallmentOn: (on: boolean) => void;
+  setInstallmentTerms: (terms: InstallmentTerms) => void;
 };
 
 function FigmaIcon({ index, size = 20 }: { index: number; size?: number }) {
@@ -1086,6 +1091,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 )}
               </section>
 
+              {!props.installment.on && (
               <section className="figma-checkout-section figma-payment-section">
                 <SectionHeading
                   action={
@@ -1179,6 +1185,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   </label>
                 )}
               </section>
+              )}
 
               <section className={`figma-checkout-section figma-discount-section${discountOpen ? " is-open" : ""}`}>
                 <div className="figma-discount-heading">
@@ -1272,6 +1279,10 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   </div>
                 </div>
               </section>
+
+              {props.features.installments && (
+                <InstallmentSection value={props.installment} onToggle={props.setInstallmentOn} onChange={props.setInstallmentTerms} />
+              )}
 
               {props.features.wholesale && (
               <section className="figma-checkout-section figma-toggle-section">
@@ -1399,17 +1410,23 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   {props.discountAmount ? `-${formatFigmaAmount(props.discountAmount)} UZS` : "0 UZS"}
                 </strong>
               </div>
+              {props.installment.on && props.installment.total > props.installment.base && (
+                <div className="figma-summary-row">
+                  <span>Ustama · {props.installment.terms.months} oy</span>
+                  <strong>+{formatFigmaAmount(props.installment.total - props.installment.base)} UZS</strong>
+                </div>
+              )}
               <div className="figma-summary-total">
                 <span>Jami</span>
-                <strong>{formatFigmaAmount(props.total)} <small>UZS</small></strong>
+                <strong>{formatFigmaAmount(props.installment.on ? props.installment.total : props.total)} <small>UZS</small></strong>
               </div>
-              {props.overpaid > 0 && (
+              {!props.installment.on && props.overpaid > 0 && (
                 <div className="figma-summary-row is-change">
                   <span>Qaytim</span>
                   <strong>{formatFigmaAmount(props.overpaid)} UZS</strong>
                 </div>
               )}
-              {props.overpaid > props.mixedCash && (
+              {!props.installment.on && props.overpaid > props.mixedCash && (
                 <p className="figma-checkout-error" role="alert">Qaytim faqat naqd to‘lovdan beriladi</p>
               )}
               {props.error && <p className="figma-checkout-error" role="alert">{props.error}</p>}
@@ -1420,15 +1437,15 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 onClick={props.checkout}
                 disabled={
                   props.submitting ||
-                  !props.paymentChosen ||
                   props.cart.length === 0 ||
                   props.total <= 0 ||
                   props.customerInfoMissing ||
-                  props.paymentMismatch ||
-                  (props.hasDeferredSelection && !props.settlementDate)
+                  (props.installment.on
+                    ? props.installment.schedule.length === 0
+                    : !props.paymentChosen || props.paymentMismatch || (props.hasDeferredSelection && !props.settlementDate))
                 }
               >
-                <span>{props.submitting ? "Saqlanmoqda..." : "To‘lash"}</span>
+                <span>{props.submitting ? "Saqlanmoqda..." : props.installment.on ? "Shartnoma tuzish" : "To‘lash"}</span>
               </button>
               <button
                 type="button"

@@ -15,7 +15,9 @@ export function GroupedInput({
   onChange,
   decimal = false,
   autoFocus = false,
+  id,
 }: {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   decimal?: boolean;
@@ -58,6 +60,7 @@ export function GroupedInput({
 
   return (
     <input
+      id={id}
       ref={ref}
       autoFocus={autoFocus}
       type="text"
