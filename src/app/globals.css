@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  --font-dm-sans: "DM Sans Variable";
+  --font-ibm-plex-mono: "IBM Plex Mono";
   --background: #f4f6f8;
   --surface: #ffffff;
   --surface-muted: #f8fafc;
