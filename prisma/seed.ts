@@ -24,7 +24,14 @@ async function main() {
   // The platform's own store: free, never invoiced.
   await prisma.subscription.create({ data: { storeId: store.id, free: true, paidUntil: new Date() } });
 
-  const mainBranch = await prisma.branch.create({ data: { storeId: store.id, name: "Asosiy filial", isMain: true } });
+  const mainBranch = await prisma.branch.create({
+    data: {
+      storeId: store.id,
+      name: "Asosiy filial",
+      isMain: true,
+      drawers: { create: { storeId: store.id, name: "Asosiy kassa", isMain: true } },
+    },
+  });
 
   const passwordHash = await bcrypt.hash("demo1234", 10);
   await prisma.user.create({

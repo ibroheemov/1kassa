@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { MAIN_DRAWER_NAME } from "@/lib/drawers";
 
 export const MAIN_BRANCH_NAME = "Asosiy filial";
 
@@ -9,7 +10,9 @@ export async function ensureMainBranch(storeId: string) {
   if (existing) return existing;
   const sameName = await prisma.branch.findFirst({ where: { storeId, name: MAIN_BRANCH_NAME } });
   if (sameName) return prisma.branch.update({ where: { id: sameName.id }, data: { isMain: true } });
-  return prisma.branch.create({ data: { storeId, name: MAIN_BRANCH_NAME, isMain: true } });
+  return prisma.branch.create({
+    data: { storeId, name: MAIN_BRANCH_NAME, isMain: true, drawers: { create: { storeId, name: MAIN_DRAWER_NAME, isMain: true } } },
+  });
 }
 
 /** Reads the optional location of a branch from a request body; `error` is set when a value is invalid. */

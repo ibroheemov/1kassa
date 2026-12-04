@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
-import { shiftBlock } from "@/lib/shift";
+import { actingDrawerId, workDrawer } from "@/lib/shift";
 import { SUPPLIER_PAYMENT_CATEGORY, SALE_CANCEL_CATEGORY } from "@/lib/stats";
 
 function periodStart(period: string) {
@@ -146,15 +146,20 @@ export async function POST(req: NextRequest) {
   }
 
   // Taking money out needs an open shift; an income (such as the starting change) may be recorded without one.
+  let drawerId: string;
   if (body.direction === "OUT") {
-    const noShift = await shiftBlock(session, scope.branchId);
-    if (noShift) return noShift;
+    const work = await workDrawer(session, scope.branchId);
+    if (!work.ok) return work.response;
+    drawerId = work.drawerId;
+  } else {
+    drawerId = await actingDrawerId(session, scope.branchId);
   }
 
   const entry = await prisma.ledgerEntry.create({
     data: {
       storeId: session.storeId,
       branchId: scope.branchId,
+      drawerId,
       direction: body.direction === "OUT" ? "OUT" : "IN",
       amount,
       method: body.method === "CARD" ? "CARD" : "CASH",

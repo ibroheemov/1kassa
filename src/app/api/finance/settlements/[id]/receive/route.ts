@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { actingDrawerId } from "@/lib/shift";
 import { branchWhere, getScope } from "@/lib/scope";
 import { THIRD_PARTY_SETTLEMENT_CATEGORY } from "@/lib/stats";
 
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/finance/set
         storeId: session.storeId,
         // The money joins the cash book of the branch that made the sale.
         branchId: settlement.branchId,
+        drawerId: await actingDrawerId(session, settlement.branchId),
         direction: "IN",
         amount: settlement.amount,
         method,

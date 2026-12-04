@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { formatCompact, formatDate, formatNumber, formatSom } from "@/lib/format";
 import { formatUzLocalInput, isValidUzPhone } from "@/lib/phone";
+import { HeroCardsIcon, useKpiToggle } from "./xodimlar/shared";
 import "./sotuvlar.css";
 import "./yetkazib.css";
 
@@ -135,6 +136,7 @@ export function YetkazibView() {
   }, [refreshKey]);
 
   const reload = useCallback(() => setRefreshKey((key) => key + 1), []);
+  const { hidden: kpisHidden, setHidden: setKpisHidden, ref: kpisRef } = useKpiToggle("savdo_yetkazib_kpis_hidden");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -184,24 +186,9 @@ export function YetkazibView() {
   }
 
   return (
-    <div className="sv-page yb-page">
-      <div className="page-h">
-        <div className="ttl">
-          <h1 className="t-h1">Yetkazib beruvchilar</h1>
-          <p className="t-body-sm">Ta’minotchilar, xaridlar va qarzlar bilan hisob-kitob</p>
-        </div>
-        <div className="acts">
-          <button type="button" className="btn btn-secondary btn-lg" onClick={() => setPay({ supplierId: null })}>
-            <Wallet className="ic" size={18} />
-            To‘lov qo‘shish
-          </button>
-          <button type="button" className="btn btn-primary btn-lg" onClick={() => setForm({ supplier: null })}>
-            <Plus className="ic" size={18} />
-            Yangi yetkazib beruvchi
-          </button>
-        </div>
-      </div>
-
+    <div className="sv-page xd-page yb-page">
+      <div ref={kpisRef} id="yb-kpis" className={`xd-kpis${kpisHidden ? " is-hidden" : ""}`} inert={kpisHidden}>
+      <div className="xd-kpis-inner">
       <div className="sv-kpis">
         <div className="card kpi sv-kpi sv-hero sv-hero-primary">
           <div className="sv-kpi-body">
@@ -236,11 +223,13 @@ export function YetkazibView() {
           </div>
         </div>
       </div>
+      </div>
+      </div>
 
       <div className="card sv-card">
         <div className="tbl-bar sv-bar">
-          <div className="control control-soft control-lg sv-search">
-            <Search className="ic" size={16} />
+          <label className="control control-soft control-lg sv-search xd-search">
+            <Search size={24} strokeWidth={1.6} aria-hidden="true" />
             <input
               placeholder="Nomi yoki telefon"
               value={query}
@@ -250,8 +239,7 @@ export function YetkazibView() {
               }}
               aria-label="Yetkazib beruvchilarni qidirish"
             />
-          </div>
-          <span className="grow" />
+          </label>
           <div className="seg" role="tablist" aria-label="Holat">
             <button
               type="button"
@@ -278,6 +266,27 @@ export function YetkazibView() {
               Qarzdorlar
             </button>
           </div>
+          <button
+            type="button"
+            className="xd-tool-btn"
+            onClick={() => setKpisHidden(!kpisHidden)}
+            aria-expanded={!kpisHidden}
+            aria-controls="yb-kpis"
+            aria-label={kpisHidden ? "Kartalarni ko‘rsatish" : "Kartalarni yashirish"}
+          >
+            <HeroCardsIcon open={!kpisHidden} size={42} />
+            <span className="xd-tool-tip" aria-hidden="true">
+              {kpisHidden ? "Kartalarni ko‘rsatish" : "Kartalarni yashirish"}
+            </span>
+          </button>
+          <button type="button" className="btn btn-secondary btn-lg" onClick={() => setPay({ supplierId: null })}>
+            <Wallet className="ic" size={18} />
+            To‘lov qo‘shish
+          </button>
+          <button type="button" className="btn btn-primary btn-lg" onClick={() => setForm({ supplier: null })}>
+            <Plus className="ic" size={18} />
+            Yangi yetkazib beruvchi
+          </button>
         </div>
 
         {error && <div className="alert alert-danger sv-error">{error}</div>}
@@ -287,18 +296,19 @@ export function YetkazibView() {
             <Loader2 className="ic sv-spin" size={24} />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <Truck className="ic" size={28} />
-            </span>
+          <div className="empty xd-empty">
+            <svg className="xd-empty-outline" aria-hidden="true">
+              <rect />
+            </svg>
+            <Truck className="xd-empty-ic" size={48} strokeWidth={1.75} aria-hidden="true" />
             <h4>{isFiltered ? "Yetkazib beruvchi topilmadi" : "Yetkazib beruvchilar yo‘q"}</h4>
             <p>
               {isFiltered
                 ? "Qidiruv yoki filtrni o‘zgartirib ko‘ring."
                 : "Ta’minotchi qo‘shing, so‘ng Ombor sahifasida tovar kirimini shu ta’minotchi nomiga yozing."}
             </p>
-            <div className="acts">
-              {isFiltered ? (
+            {isFiltered && (
+              <div className="acts">
                 <button
                   type="button"
                   className="btn btn-outline"
@@ -309,13 +319,8 @@ export function YetkazibView() {
                 >
                   Filtrlarni tozalash
                 </button>
-              ) : (
-                <button type="button" className="btn btn-primary" onClick={() => setForm({ supplier: null })}>
-                  <Plus className="ic" size={16} />
-                  Yangi yetkazib beruvchi
-                </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className={`tbl-wrap${loading ? " sv-loading" : ""}`}>

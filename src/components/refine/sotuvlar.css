@@ -292,9 +292,12 @@
   }
 
   .refine-ds .sv-search,
-  .refine-ds .sv-select {
+  .refine-ds .sv-select,
+  .refine-ds .sv-filter,
+  .refine-ds .sv-filter-btn {
     width: 100%;
   }
+  .refine-ds .sv-filter-panel { left: 0; right: auto; width: 100%; }
 }
 
 /* ---- Soft look: same language as Kassa (filled fields, flat panels, one accent, quiet type) ---- */
@@ -429,3 +432,39 @@
 .refine-ds .sv-page .sv-hero .kpi-val { font-size: 32px; font-weight: 600; line-height: 1.05; }
 .refine-ds .sv-page .sv-hero .kpi-val small { margin-left: 6px; font-size: 15px; font-weight: 600; }
 .refine-ds .sv-page .sv-hero .kpi-foot { font-size: 14.5px; }
+
+/* One filter button: status and payment type in a small panel. */
+.refine-ds .sv-filter { position: relative; }
+.refine-ds .sv-filter-btn { display: inline-flex; align-items: center; gap: var(--sp-3); border: 0; color: var(--text-strong); cursor: pointer; font: inherit; font-weight: var(--fw-medium); }
+.refine-ds .sv-filter-btn .ic { color: var(--text-3); }
+.refine-ds .sv-filter-panel {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: 360px; max-width: 90vw;
+  display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-4);
+  border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+.refine-ds .sv-filter-group { display: flex; flex-direction: column; gap: var(--sp-2); }
+.refine-ds .sv-filter-title { color: var(--text-3); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.refine-ds .sv-filter-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.refine-ds .sv-filter-opts button, .refine-ds .sv-filter-clear {
+  height: 36px; padding: 0 var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--field);
+  color: var(--text-3); cursor: pointer; font: inherit; font-size: var(--fs-md); font-weight: var(--fw-medium);
+}
+.refine-ds .sv-filter-opts button:hover { color: var(--text-strong); }
+.refine-ds .sv-filter-opts button.is-active { background: var(--text-strong); color: var(--surface); }
+.refine-ds .sv-filter-clear { align-self: flex-start; background: transparent; padding: 0; color: var(--primary-text); }
+
+
+/* The payment-type strip sits under the hero cards and goes with them when they are hidden. */
+.refine-ds .xd-kpis .sv-pay { padding: var(--sp-5) 0 0; transition: opacity 260ms var(--ease); }
+.refine-ds .xd-kpis.is-hidden .sv-pay { opacity: 0; }
+
+
+/* Period dates inside the filter panel. */
+.refine-ds .sv-filter-panel .sv-date { width: 100%; }
+.refine-ds .sv-filter-dates { display: flex; align-items: center; gap: var(--sp-2); }
+.refine-ds .sv-filter-dates .sv-date { flex: 1 1 0; min-width: 0; }
+
+/* The cards toggle is the last item in Sotuvlar's toolbar: anchor its tooltip to the right edge so it can't push the page sideways. */
+.refine-ds .sv-bar > .xd-tool-btn:last-child .xd-tool-tip { left: auto; right: 0; transform: translate(0, -4px); }
+.refine-ds .sv-bar > .xd-tool-btn:last-child:hover .xd-tool-tip,
+.refine-ds .sv-bar > .xd-tool-btn:last-child:focus-visible .xd-tool-tip { transform: translate(0, 0); }

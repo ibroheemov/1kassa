@@ -47,22 +47,22 @@ enum OrderStatus {
 }
 
 model Store {
-  id                      String   @id @default(cuid())
+  id                      String    @id @default(cuid())
   name                    String
   // Public address: the storefront is /<slug>. Rules and reserved names: src/lib/storeSlug.ts.
-  slug                    String   @unique
-  currency                String   @default("so'm")
+  slug                    String    @unique
+  currency                String    @default("so'm")
   phone                   String?
   address                 String?
   logoUrl                 String?
   usdRate                 Int?
-  showDebtInUsdOnly       Boolean  @default(false)
-  enableMixedPayment      Boolean  @default(true)
-  notifyNewOrders         Boolean  @default(true)
-  deliveryReminders       Boolean  @default(true)
-  deliveryReminderMinutes Int      @default(60)
-  soundAlert              Boolean  @default(true)
-  autoPrintReceipt        Boolean  @default(false)
+  showDebtInUsdOnly       Boolean   @default(false)
+  enableMixedPayment      Boolean   @default(true)
+  notifyNewOrders         Boolean   @default(true)
+  deliveryReminders       Boolean   @default(true)
+  deliveryReminderMinutes Int       @default(60)
+  soundAlert              Boolean   @default(true)
+  autoPrintReceipt        Boolean   @default(false)
   receiptFooter           String?
   telegramUsername        String?
   instagramUsername       String?
@@ -90,7 +90,7 @@ model Store {
   // Set by the platform admin: nobody can sign in, the storefront is closed and online orders are refused.
   suspendedAt             DateTime?
   suspendedReason         String?
-  createdAt               DateTime @default(now())
+  createdAt               DateTime  @default(now())
 
   users            User[]
   categories       Category[]
@@ -98,6 +98,7 @@ model Store {
   customers        Customer[]
   sales            Sale[]
   ledger           LedgerEntry[]
+  drawers          Drawer[]
   employees        Employee[]
   orders           OnlineOrder[]
   suppliers        Supplier[]
@@ -329,6 +330,9 @@ model Sale {
   // The branch this row belongs to (branch separation).
   branchId       String
   branch         Branch        @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  // The drawer that took the sale. Null (old sales) counts as the branch's main drawer.
+  drawerId       String?
+  drawer         Drawer?       @relation(fields: [drawerId], references: [id], onDelete: NoAction)
   store          Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   customerId     String?
   customer       Customer?     @relation(fields: [customerId], references: [id])
@@ -357,6 +361,7 @@ model Sale {
 
   @@index([storeId, createdAt])
   @@index([branchId, createdAt])
+  @@index([drawerId])
 }
 
 // Tracks money owed to the store by a third-party installment company for a
@@ -442,6 +447,10 @@ model LedgerEntry {
   direction LedgerDirection
   amount    Int
   method    PaymentMethod   @default(CASH)
+  // The drawer a CASH row went into or came out of. Null (and every non-cash row) counts toward the branch's
+  // main drawer: cash with no cashier behind it (supplier payments, old rows) lands there.
+  drawerId  String?
+  drawer    Drawer?         @relation(fields: [drawerId], references: [id], onDelete: NoAction)
   category  String?
   note      String?
   createdAt DateTime        @default(now())
@@ -449,6 +458,7 @@ model LedgerEntry {
   @@index([storeId, createdAt])
   @@index([branchId, createdAt])
   @@index([saleId])
+  @@index([drawerId])
 }
 
 enum HandoverStatus {
@@ -462,7 +472,7 @@ enum ShiftStatus {
   CLOSED
 }
 
-// A cashier's shift on a branch's drawer: counted when opened and when closed. One open shift per branch
+// A cashier's shift on one drawer of a branch: counted when opened and when closed. One open shift per drawer
 // (enforced in lib/shift.ts). Count differences become SHIFT rows in CashHandover for an admin to approve.
 model Shift {
   id              String         @id @default(cuid())
@@ -470,6 +480,8 @@ model Shift {
   branchId        String
   branch          Branch         @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store           Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  drawerId        String
+  drawer          Drawer         @relation(fields: [drawerId], references: [id], onDelete: NoAction)
   status          ShiftStatus    @default(OPEN)
   // userId of the session that opened it (the employee id for employee logins).
   openedById      String
@@ -488,6 +500,7 @@ model Shift {
 
   @@index([storeId, openedAt])
   @@index([branchId, status])
+  @@index([drawerId, status])
 }
 
 // REMOVAL: cash leaves the till. SHIFT: the till is counted and passes to the next cashier; the cash stays.
@@ -503,8 +516,13 @@ model CashHandover {
   branchId     String
   branch       Branch         @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store        Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  drawerId     String
+  drawer       Drawer         @relation(fields: [drawerId], references: [id], onDelete: NoAction)
   handedOverBy String
   receivedBy   String
+  // Set when the giver/receiver was picked from the staff list (a User or Employee id); empty for an outsider typed in.
+  handedOverById String?
+  receivedById   String?
   note         String?
   cashAmount   Int            @default(0)
   cardAmount   Int            @default(0)
@@ -524,6 +542,30 @@ model CashHandover {
 
   @@index([storeId, status])
   @@index([branchId])
+  @@index([drawerId])
+}
+
+// A cash drawer (till) of a branch. Every branch has a main one; a branch may have more, each with its own cash,
+// shifts and cash removals. Stock and the cash book stay per branch: only cash is split by drawer.
+model Drawer {
+  id        String   @id @default(cuid())
+  storeId   String
+  branchId  String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  name      String
+  // Each branch has exactly one main drawer; cash with no drawer of its own counts toward it.
+  isMain    Boolean  @default(false)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  shifts    Shift[]
+  handovers CashHandover[]
+  ledger    LedgerEntry[]
+  sales     Sale[]
+
+  @@unique([branchId, name])
+  @@index([storeId])
 }
 
 model Supplier {
@@ -555,28 +597,28 @@ model Supplier {
 }
 
 model GoodsReceipt {
-  id            String        @id @default(cuid())
-  storeId       String
+  id              String         @id @default(cuid())
+  storeId         String
   // The branch this row belongs to (branch separation).
-  branchId      String
-  branch        Branch        @relation(fields: [branchId], references: [id], onDelete: NoAction)
-  store         Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  supplierId    String
-  supplier      Supplier      @relation(fields: [supplierId], references: [id])
-  productId     String?
-  product       Product?      @relation(fields: [productId], references: [id])
-  productName   String
-  qty           Int
-  totalCost     Int
-  currency      String        @default("som")
-  costUsd       Float?
-  usdRate       Int?
+  branchId        String
+  branch          Branch         @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  store           Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  supplierId      String
+  supplier        Supplier       @relation(fields: [supplierId], references: [id])
+  productId       String?
+  product         Product?       @relation(fields: [productId], references: [id])
+  productName     String
+  qty             Int
+  totalCost       Int
+  currency        String         @default("som")
+  costUsd         Float?
+  usdRate         Int?
   paymentMethod   PaymentMethod
-  paidAmount      Int           @default(0)
-  paidUsd         Float         @default(0)
+  paidAmount      Int            @default(0)
+  paidUsd         Float          @default(0)
   supplierOrderId String?
   supplierOrder   SupplierOrder? @relation(fields: [supplierOrderId], references: [id], onDelete: SetNull)
-  createdAt       DateTime      @default(now())
+  createdAt       DateTime       @default(now())
 
   paymentAllocations SupplierPaymentReceipt[]
 
@@ -698,6 +740,7 @@ model Branch {
 
   sales            Sale[]
   ledger           LedgerEntry[]
+  drawers          Drawer[]
   saleDrafts       SaleDraft[]
   layawayOrders    LayawayOrder[]
   handovers        CashHandover[]
@@ -1115,17 +1158,17 @@ enum RevaluationStatus {
 }
 
 model ProductRevaluation {
-  id              String                   @id @default(cuid())
-  number          Int                      @default(autoincrement())
+  id              String            @id @default(cuid())
+  number          Int               @default(autoincrement())
   name            String
   storeId         String
-  store           Store                    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  store           Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
   // Null means store-wide ("Barcha filiallar").
   branchId        String?
-  branch          Branch?                  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  branch          Branch?           @relation(fields: [branchId], references: [id], onDelete: SetNull)
   type            RevaluationType
-  status          RevaluationStatus        @default(NEW)
-  fromFile        Boolean                  @default(false)
+  status          RevaluationStatus @default(NEW)
+  fromFile        Boolean           @default(false)
   newUsdRate      Float?
   comment         String?
   createdById     String
@@ -1133,8 +1176,8 @@ model ProductRevaluation {
   completedById   String?
   completedByName String?
   completedAt     DateTime?
-  createdAt       DateTime                 @default(now())
-  updatedAt       DateTime                 @updatedAt
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
   items ProductRevaluationItem[]
 
@@ -1166,13 +1209,13 @@ model ProductRevaluationItem {
 
 // People who run the Savdo platform itself (not any store): they create, suspend and support stores at /platform.
 model PlatformAdmin {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   name         String
-  login        String   @unique
+  login        String    @unique
   password     String
   // Base32 TOTP secret for the 2-step code (Google Authenticator and similar).
   totpSecret   String
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
   lastSignInAt DateTime?
 
   auditLog PlatformAuditLog[]
@@ -1195,20 +1238,20 @@ model PlatformAuditLog {
 
 // Platform-wide billing settings (one row, id 1), edited at /platform/billing. Prices in so'm.
 model BillingSettings {
-  id               Int      @id @default(1)
+  id                   Int      @id @default(1)
   // Monthly price, including the main branch.
-  monthlyPrice     Int      @default(299000)
+  monthlyPrice         Int      @default(299000)
   // Added per month for each branch beyond the first.
-  extraBranchPrice Int      @default(99000)
+  extraBranchPrice     Int      @default(99000)
   // Free days a new store gets before its first invoice.
-  trialDays        Int      @default(14)
+  trialDays            Int      @default(14)
   // Days after "paid until" during which everything still works (with a banner); then the store is read-only.
-  graceDays        Int      @default(7)
+  graceDays            Int      @default(7)
   // How many days before "paid until" the next invoice is issued.
-  invoiceLeadDays  Int      @default(5)
+  invoiceLeadDays      Int      @default(5)
   // How long a card stays reserved for one payer after they press "To'lash".
-  paymentWindowMinutes Int  @default(5)
-  updatedAt        DateTime @updatedAt
+  paymentWindowMinutes Int      @default(5)
+  updatedAt            DateTime @updatedAt
 }
 
 // One per store: how long it is paid for. Status (active, grace, read-only) follows from paidUntil; see src/lib/billing.ts.
@@ -1303,24 +1346,24 @@ enum CardPaymentStatus {
 
 // An incoming transfer read from a @CardXabarBot notification (or pasted by a platform admin).
 model CardPayment {
-  id          String            @id @default(cuid())
+  id           String            @id @default(cuid())
   // Telegram message id from the listener, so a message is recorded once; null when pasted by hand.
-  messageKey  String?           @unique
+  messageKey   String?           @unique
   cardLastFour String
   // In so'm (the notification's tiyin are dropped).
-  amount      Int
+  amount       Int
   // The time in the notification (minute precision, Tashkent time).
-  occurredAt  DateTime
-  receivedAt  DateTime          @default(now())
+  occurredAt   DateTime
+  receivedAt   DateTime          @default(now())
   balanceAfter Int?
-  place       String?
-  raw         String
-  source      String
-  status      CardPaymentStatus @default(UNMATCHED)
-  sessionId   String?
-  session     PaymentSession?   @relation(fields: [sessionId], references: [id])
-  invoiceId   String?
-  note        String?
+  place        String?
+  raw          String
+  source       String
+  status       CardPaymentStatus @default(UNMATCHED)
+  sessionId    String?
+  session      PaymentSession?   @relation(fields: [sessionId], references: [id])
+  invoiceId    String?
+  note         String?
 
   @@index([status, receivedAt])
   @@index([cardLastFour, occurredAt])

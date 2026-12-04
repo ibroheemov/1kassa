@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { DEBT_BOOK_LEDGER_CATEGORY, isValidYmd, paymentDateFromYmd } from "@/lib/debtBook";
-import { shiftBlock } from "@/lib/shift";
+import { workDrawer } from "@/lib/shift";
 
 // Qarz daftari: record a payment against a debt entry. The payment also lands in Moliya's cash ledger
 // as an incoming entry (category "Qarz daftari"), in the same transaction.
@@ -15,8 +15,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/debt-book/[
 
   const entry = await prisma.debtEntry.findFirst({ where: { id, storeId: session.storeId, ...branchWhere(scope) } });
   if (!entry) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
-  const noShift = await shiftBlock(session, entry.branchId);
-  if (noShift) return noShift;
+  const work = await workDrawer(session, entry.branchId);
+  if (!work.ok) return work.response;
   if (entry.canceledAt) return NextResponse.json({ error: "Bekor qilingan yozuvga to'lov qo'shib bo'lmaydi" }, { status: 400 });
 
   const body = await req.json().catch(() => ({}));
@@ -43,6 +43,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/debt-book/[
         storeId: session.storeId,
         // The repayment goes into the cash book of the entry's branch.
         branchId: entry.branchId,
+        drawerId: work.drawerId,
         direction: "IN",
         amount,
         method,

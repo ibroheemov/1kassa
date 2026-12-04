@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSalesList, parseSalesQuery } from "@/lib/salesList";
 import { branchStockQty, changeStock } from "@/lib/stock";
 import { getScope } from "@/lib/scope";
-import { shiftBlock } from "@/lib/shift";
+import { workDrawer } from "@/lib/shift";
 import { saleIncomeRows, writeSaleRows } from "@/lib/saleLedger";
 
 export async function GET(req: NextRequest) {
@@ -74,8 +74,9 @@ export async function POST(req: NextRequest) {
   if (!items.length) {
     return NextResponse.json({ error: "Savatcha bo'sh" }, { status: 400 });
   }
-  const noShift = await shiftBlock(session, scope.branchId);
-  if (noShift) return noShift;
+  const work = await workDrawer(session, branchId);
+  if (!work.ok) return work.response;
+  const drawerId = work.drawerId;
   if ((paymentMethod === "CREDIT" || creditAmount > 0) && !customerId) {
     return NextResponse.json({ error: "Nasiya uchun mijoz tanlang" }, { status: 400 });
   }
@@ -152,6 +153,7 @@ export async function POST(req: NextRequest) {
       data: {
         storeId: session.storeId,
         branchId,
+        drawerId,
         customerId,
         soldById: employeeId,
         total,
@@ -174,7 +176,7 @@ export async function POST(req: NextRequest) {
     await writeSaleRows(
       tx,
       saleIncomeRows({ cash: cashAmount, card: cardAmount, custom: instantCustomTotal }),
-      { storeId: session.storeId, branchId, saleId: created.id, direction: "IN" },
+      { storeId: session.storeId, branchId, drawerId, saleId: created.id, direction: "IN" },
     );
 
     for (const [methodName, amount] of deferredEntries) {

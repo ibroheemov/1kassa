@@ -1,13 +1,13 @@
 // Optional features of the New design. A store switches each one on in Sozlamalar; until then it stays hidden.
 // Turning a feature off only hides it: the data behind it (groups, tags, loyalty tiers, orders) is kept.
 
-export type FeatureKey = "requireShift" | "wholesale" | "delivery" | "customerGroups" | "loyalty";
+export type FeatureKey = "requireShift" | "wholesale" | "delivery" | "customerGroups" | "loyalty" | "debtBook" | "xaqdorlar" | "thirdParty";
 
 export type FeatureDefinition = {
   key: FeatureKey;
   label: string;
   description: string;
-  area: "Kassa" | "Mijozlar";
+  area: "Kassa" | "Mijozlar" | "Savdo" | "Moliya";
   default: boolean;
 };
 
@@ -45,6 +45,27 @@ export const FEATURES: FeatureDefinition[] = [
     label: "Sodiqlik dasturi",
     description: "Mijozlar bo‘limida “Sodiqlik dasturi” sahifasi ochiladi.",
     area: "Mijozlar",
+    default: false,
+  },
+  {
+    key: "debtBook",
+    label: "Qarz daftari",
+    description: "Yon menyuda “Qarz daftari” sahifasi ochiladi: sizdan qarzdor odamlar va to‘lovlar daftari.",
+    area: "Savdo",
+    default: false,
+  },
+  {
+    key: "xaqdorlar",
+    label: "Xaqdorlar",
+    description: "Moliya bo‘limida “Xaqdorlar” sahifasi ochiladi.",
+    area: "Moliya",
+    default: false,
+  },
+  {
+    key: "thirdParty",
+    label: "Uchinchi tomon to‘lovlari",
+    description: "Moliya bo‘limida “Uchinchi tomon to‘lovlari” sahifasi ochiladi: keyin tushadigan to‘lovlar hisobi.",
+    area: "Moliya",
     default: false,
   },
 ];

@@ -1,10 +1,6 @@
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
-import { SotuvchilarView } from "@/components/refine/moliya/SotuvchilarView";
 
-// New design -> Moliya -> Sotuvchilar. The data comes from /api/finance, which follows the active branch.
-export default async function NewDesignMoliyaSotuvchilarViewPage() {
-  const session = await getSession();
-  if (!session) redirect("/login");
-  return <SotuvchilarView />;
+// Sotuvchilar moved out of Moliya to the main menu; this keeps old links and bookmarks working.
+export default function SotuvchilarRedirect() {
+  redirect("/admin/sotuvchilar");
 }

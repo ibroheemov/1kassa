@@ -32,6 +32,7 @@ export const BRANCH_MODELS = [
   "LayawayOrder",
   "CashHandover",
   "Shift",
+  "Drawer",
   "GoodsReceipt",
   "SupplierPayment",
   "SalaryPayment",

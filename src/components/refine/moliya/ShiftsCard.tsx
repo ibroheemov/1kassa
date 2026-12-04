@@ -1,14 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState, type ReactNode } from "react";
+import { CalendarClock } from "lucide-react";
 import { formatDateTime, formatSom } from "@/lib/format";
 import { RfModal } from "../RfModal";
 import { readError } from "../xodimlar/shared";
+import { KassaBar, KassaEmpty, type KassaTabProps } from "../kassa/KassaBar";
 
-type Shift = {
+export type Shift = {
   id: string;
   status: "OPEN" | "CLOSED";
   openedByName: string;
+  drawer: { name: string };
   openedAt: string;
   openingCounted: number;
   openingExpected: number;
@@ -37,26 +40,19 @@ function Count({ counted, expected }: { counted: number; expected: number }) {
   );
 }
 
-/** The admin's view of cashier shifts. `version` changes whenever the page reloads its figures. */
-export function ShiftsCard({ version, onChanged }: { version: unknown; onChanged: () => void }) {
-  const [shifts, setShifts] = useState<Shift[]>([]);
-  const [canForceClose, setCanForceClose] = useState(false);
+/** The admin's view of cashier shifts. The page loads them, so switching tabs doesn't refetch or flash an empty list. */
+export function ShiftsCard({
+  shifts,
+  canForceClose,
+  loaded,
+  onChanged,
+  actions,
+  tab,
+  onTab,
+}: KassaTabProps & { shifts: Shift[]; canForceClose: boolean; loaded: boolean; onChanged: () => void; actions: ReactNode }) {
   const [target, setTarget] = useState<Shift | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    const res = await fetch("/api/shifts");
-    if (!res.ok) return;
-    const data = await res.json();
-    setShifts(data.shifts ?? []);
-    setCanForceClose(Boolean(data.canForceClose));
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reloads with the rest of the page
-    load();
-  }, [load, version]);
 
   async function forceClose() {
     if (!target) return;
@@ -70,22 +66,20 @@ export function ShiftsCard({ version, onChanged }: { version: unknown; onChanged
     setSaving(false);
     if (!res.ok) return setError(await readError(res));
     setTarget(null);
-    load();
     onChanged();
   }
 
   return (
-    <div className="card mo-card">
-      <div className="mo-card-h">
-        <div>
-          <h2 className="t-h3">Smenalar</h2>
-          <span className="t-caption">
-            Smenani kassir Kassa sahifasida ochadi va yopadi. Farqlar quyida tasdiqlanadi.
-          </span>
-        </div>
-      </div>
-      {shifts.length === 0 ? (
-        <p className="t-body-sm mo-empty">Hali smena yo‘q.</p>
+    <div className="card sv-card">
+      <KassaBar tab={tab} onTab={onTab}>
+        {actions}
+      </KassaBar>
+      {!loaded ? null : shifts.length === 0 ? (
+        <KassaEmpty
+          icon={<CalendarClock className="xd-empty-ic" size={48} strokeWidth={1.75} aria-hidden="true" />}
+          title="Hali smena yo‘q"
+          text="Kassir “Yangi sotuv” sahifasida smena ochganda shu yerda ko‘rinadi."
+        />
       ) : (
         <div className="tbl-wrap">
           <table className="tbl sv-tbl">
@@ -106,7 +100,7 @@ export function ShiftsCard({ version, onChanged }: { version: unknown; onChanged
                     <div className="sv-cell">
                       <b className="rf-ellipsis">{s.openedByName}</b>
                       <span>
-                        {formatDateTime(s.openedAt)} — {s.closedAt ? formatDateTime(s.closedAt) : "ochiq"}
+                        {s.drawer.name} · {formatDateTime(s.openedAt)} — {s.closedAt ? formatDateTime(s.closedAt) : "ochiq"}
                       </span>
                     </div>
                   </td>

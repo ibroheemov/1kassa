@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Loader2 } from "lucide-react";
 import { avClass, initials, readError } from "../mijozlar/shared";
 import "../sotuvlar.css";
@@ -432,4 +432,37 @@ export function TableFoot({ paged, noun, onExport }: { paged: Paged; noun: strin
       </div>
     </div>
   );
+}
+
+
+/**
+ * Show/hide state of a page's summary cards, remembered on this device under `key`. `ref` goes on the cards' wrapper:
+ * it is marked ready after the first paint, so a page that opens with the cards hidden doesn't play the collapse.
+ */
+export function useKpiToggle(key: string) {
+  const event = `${key}:change`;
+  const hidden = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener(event, onChange);
+      window.addEventListener("storage", onChange);
+      return () => {
+        window.removeEventListener(event, onChange);
+        window.removeEventListener("storage", onChange);
+      };
+    },
+    () => localStorage.getItem(key) === "1",
+    () => false,
+  );
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => ref.current?.setAttribute("data-ready", ""));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const setHidden = (next: boolean) => {
+    localStorage.setItem(key, next ? "1" : "0");
+    window.dispatchEvent(new Event(event));
+  };
+  return { hidden, setHidden, ref };
 }

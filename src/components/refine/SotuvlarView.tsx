@@ -18,6 +18,7 @@ import { formatCompact, formatDateTime, formatNumber, formatSom } from "@/lib/fo
 import { periodToParams, toDateInputValue, toMonthInputValue, type PeriodValue } from "@/lib/period";
 import { receiptNumber as shortReceiptNumber, resolveMethodLabel, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
 import type { SaleListRow, SalesListResult, SalesMethodFilter, SalesStatusFilter } from "@/lib/salesList";
+import { HeroCardsIcon, useKpiToggle } from "./xodimlar/shared";
 import "./sotuvlar.css";
 
 type PeriodKind = "today" | "yesterday" | "month" | "range";
@@ -123,6 +124,35 @@ export function SotuvlarView({
 
   const periodKey = period ? JSON.stringify(period) : "";
   const firstRun = useRef(true);
+  const { hidden: kpisHidden, setHidden: setKpisHidden, ref: kpisRef } = useKpiToggle("savdo_sotuvlar_kpis_hidden");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!filterOpen) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent) return event.key === "Escape" ? setFilterOpen(false) : undefined;
+      if (!filterRef.current?.contains(event.target as Node)) setFilterOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [filterOpen]);
+  const statusLabel = STATUSES.find(([key]) => key === status)?.[1] ?? "";
+  const methodLabel = METHODS.find(([key]) => key === method)?.[1] ?? "";
+  const periodText =
+    periodKind === "today"
+      ? "Bugun"
+      : periodKind === "yesterday"
+        ? "Kecha"
+        : periodKind === "month"
+          ? month
+          : `${from} — ${to}`;
+  const filterLabel = [periodText, status !== "all" ? statusLabel : "", method !== "all" ? methodLabel : ""]
+    .filter(Boolean)
+    .join(" · ");
 
   useEffect(() => {
     // The server already rendered "today, everything, page 1".
@@ -169,15 +199,6 @@ export function SotuvlarView({
   const averageReceipt = summary.receipts ? Math.round(summary.totalSales / summary.receipts) : 0;
   const filtered = !!debouncedQuery || status !== "all" || method !== "all";
 
-  const periodText =
-    periodKind === "today"
-      ? "Bugun"
-      : periodKind === "yesterday"
-        ? "Kecha"
-        : periodKind === "month"
-          ? month
-          : `${from} — ${to}`;
-
   function resetFilters() {
     setQuery("");
     setDebouncedQuery("");
@@ -198,80 +219,9 @@ export function SotuvlarView({
   }
 
   return (
-    <div className="sv-page">
-      <div className="page-h">
-        <div className="ttl">
-          <h1 className="t-h1">Sotuvlar</h1>
-          <p className="t-body-sm">Cheklar va savdo tarixi · {periodText}</p>
-        </div>
-        <div className="acts sv-period">
-          <div className="seg" role="tablist" aria-label="Davr">
-            {PERIODS.map(([key, label]) => (
-              <button
-                type="button"
-                key={key}
-                role="tab"
-                aria-selected={periodKind === key}
-                className={periodKind === key ? "is-active" : ""}
-                onClick={() => {
-                  setPeriodKind(key);
-                  setPage(1);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {periodKind === "month" && (
-            <label className="control control-soft control-lg sv-date">
-              <CalendarDays className="ic" size={16} />
-              <input
-                type="month"
-                value={month}
-                max={toMonthInputValue(new Date())}
-                onChange={(event) => {
-                  setMonth(event.target.value || toMonthInputValue(new Date()));
-                  setPage(1);
-                }}
-                aria-label="Oy"
-              />
-            </label>
-          )}
-          {periodKind === "range" && (
-            <>
-              <label className="control control-soft control-lg sv-date">
-                <CalendarDays className="ic" size={16} />
-                <input
-                  type="date"
-                  value={from}
-                  max={to || today}
-                  onChange={(event) => {
-                    setFrom(event.target.value);
-                    setPage(1);
-                  }}
-                  aria-label="Boshlanish sanasi"
-                />
-              </label>
-              <span className="sv-dash">—</span>
-              <label className="control control-soft control-lg sv-date">
-                <CalendarDays className="ic" size={16} />
-                <input
-                  type="date"
-                  value={to}
-                  min={from}
-                  max={today}
-                  onChange={(event) => {
-                    setTo(event.target.value);
-                    setPage(1);
-                  }}
-                  aria-label="Tugash sanasi"
-                />
-              </label>
-            </>
-          )}
-        </div>
-      </div>
-
+    <div className="sv-page xd-page">
+      <div ref={kpisRef} id="sv-kpis" className={`xd-kpis${kpisHidden ? " is-hidden" : ""}`} inert={kpisHidden}>
+      <div className="xd-kpis-inner">
       <div className="sv-kpis">
         <div className="card kpi sv-kpi sv-hero sv-hero-primary">
           <div className="sv-kpi-body">
@@ -316,9 +266,7 @@ export function SotuvlarView({
           </div>
         )}
       </div>
-
-      <div className="card sv-card">
-        <div className="sv-pay">
+      <div className="sv-pay">
           <span className="t-overline">To‘lov turlari bo‘yicha</span>
           <div className="sv-pay-items">
             <span><i className="dot dot-success" />Naqd <b className="mono">{formatSom(summary.payments.cash)}</b></span>
@@ -329,60 +277,173 @@ export function SotuvlarView({
           </div>
         </div>
 
+      </div>
+      </div>
+
+      <div className="card sv-card">
         <div className="tbl-bar sv-bar">
-          <div className="control control-soft control-lg sv-search">
-            <Search className="ic" size={16} />
+          <label className="control control-soft control-lg sv-search xd-search">
+            <Search size={24} strokeWidth={1.6} aria-hidden="true" />
             <input
               placeholder="Mijoz, mahsulot yoki chek raqami"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               aria-label="Savdolarni qidirish"
             />
-          </div>
-          <span className="grow" />
-          <div className="control control-soft control-lg sv-select">
-            <select
-              aria-label="To‘lov turi"
-              value={method}
-              onChange={(event) => {
-                setMethod(event.target.value as SalesMethodFilter);
-                setPage(1);
-              }}
+          </label>
+          <div className="sv-filter" ref={filterRef}>
+            <button
+              type="button"
+              className="control control-soft control-lg sv-filter-btn"
+              aria-haspopup="dialog"
+              aria-expanded={filterOpen}
+              onClick={() => setFilterOpen((open) => !open)}
             >
-              {METHODS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="ic" size={14} />
+              <span>{filterLabel}</span>
+              <ChevronDown className="ic" size={14} />
+            </button>
+            {filterOpen && (
+              <div className="sv-filter-panel" role="dialog" aria-label="Filtr">
+                <div className="sv-filter-group">
+                  <span className="sv-filter-title">Davr</span>
+                  <div className="sv-filter-opts">
+                    {PERIODS.map(([key, label]) => (
+                      <button
+                        type="button"
+                        key={key}
+                        className={periodKind === key ? "is-active" : ""}
+                        onClick={() => {
+                          setPeriodKind(key);
+                          setPage(1);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  {periodKind === "month" && (
+                    <label className="control control-soft control-lg sv-date">
+                      <CalendarDays className="ic" size={16} />
+                      <input
+                        type="month"
+                        value={month}
+                        max={toMonthInputValue(new Date())}
+                        onChange={(event) => {
+                          setMonth(event.target.value || toMonthInputValue(new Date()));
+                          setPage(1);
+                        }}
+                        aria-label="Oy"
+                      />
+                    </label>
+                  )}
+                  {periodKind === "range" && (
+                    <div className="sv-filter-dates">
+                      <label className="control control-soft control-lg sv-date">
+                        <CalendarDays className="ic" size={16} />
+                        <input
+                          type="date"
+                          value={from}
+                          max={to || today}
+                          onChange={(event) => {
+                            setFrom(event.target.value);
+                            setPage(1);
+                          }}
+                          aria-label="Boshlanish sanasi"
+                        />
+                      </label>
+                      <span className="sv-dash">—</span>
+                      <label className="control control-soft control-lg sv-date">
+                        <CalendarDays className="ic" size={16} />
+                        <input
+                          type="date"
+                          value={to}
+                          min={from}
+                          max={today}
+                          onChange={(event) => {
+                            setTo(event.target.value);
+                            setPage(1);
+                          }}
+                          aria-label="Tugash sanasi"
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
+                <div className="sv-filter-group">
+                  <span className="sv-filter-title">Holat</span>
+                  <div className="sv-filter-opts">
+                    {STATUSES.map(([key, label]) => (
+                      <button
+                        type="button"
+                        key={key}
+                        className={status === key ? "is-active" : ""}
+                        onClick={() => {
+                          setStatus(key);
+                          setPage(1);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="sv-filter-group">
+                  <span className="sv-filter-title">To‘lov turi</span>
+                  <div className="sv-filter-opts">
+                    {METHODS.map(([value, label]) => (
+                      <button
+                        type="button"
+                        key={value}
+                        className={method === value ? "is-active" : ""}
+                        onClick={() => {
+                          setMethod(value);
+                          setPage(1);
+                        }}
+                      >
+                        {value === "all" ? "Barchasi" : label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {(status !== "all" || method !== "all") && (
+                  <button
+                    type="button"
+                    className="sv-filter-clear"
+                    onClick={() => {
+                      setStatus("all");
+                      setMethod("all");
+                      setPage(1);
+                    }}
+                  >
+                    Tozalash
+                  </button>
+                )}
+              </div>
+            )}
           </div>
-          <div className="seg" role="tablist" aria-label="Holat">
-            {STATUSES.map(([key, label]) => (
-              <button
-                type="button"
-                key={key}
-                role="tab"
-                aria-selected={status === key}
-                className={status === key ? "is-active" : ""}
-                onClick={() => {
-                  setStatus(key);
-                  setPage(1);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <button
+            type="button"
+            className="xd-tool-btn"
+            onClick={() => setKpisHidden(!kpisHidden)}
+            aria-expanded={!kpisHidden}
+            aria-controls="sv-kpis"
+            aria-label={kpisHidden ? "Kartalarni ko‘rsatish" : "Kartalarni yashirish"}
+          >
+            <HeroCardsIcon open={!kpisHidden} size={42} />
+            <span className="xd-tool-tip" aria-hidden="true">
+              {kpisHidden ? "Kartalarni ko‘rsatish" : "Kartalarni yashirish"}
+            </span>
+          </button>
         </div>
 
         {error && <div className="alert alert-danger sv-error">{error}</div>}
 
         {data.rows.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <Receipt className="ic" size={28} />
-            </span>
+          <div className="empty xd-empty">
+            <svg className="xd-empty-outline" aria-hidden="true">
+              <rect />
+            </svg>
+            <Receipt className="xd-empty-ic" size={48} strokeWidth={1.75} aria-hidden="true" />
             <h4>{filtered ? "Savdo topilmadi" : "Bu davrda savdo yo‘q"}</h4>
             <p>{filtered ? "Qidiruv yoki filtrlarni o‘zgartirib ko‘ring." : "Tanlangan davrda hali chek chiqarilmagan."}</p>
             {filtered && (

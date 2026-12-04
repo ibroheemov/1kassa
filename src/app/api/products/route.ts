@@ -5,6 +5,7 @@ import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { installmentMarkupsForStorage } from "@/lib/installment";
 import { changeStock, withBranchStock } from "@/lib/stock";
+import { actingDrawerId } from "@/lib/shift";
 import { getScope } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
@@ -149,6 +150,7 @@ export async function POST(req: NextRequest) {
           data: {
             storeId: session.storeId,
             branchId,
+            drawerId: await actingDrawerId(session, branchId),
             direction: "OUT",
             amount: totalCost,
             method: paymentMethod,

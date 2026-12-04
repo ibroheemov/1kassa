@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { randomInt } from "crypto";
 import { prisma } from "./prisma";
 import { MAIN_BRANCH_NAME } from "./branches";
+import { MAIN_DRAWER_NAME } from "./drawers";
 import { normalizeUzPhone } from "./phone";
 import { slugProblem, SLUG_PROBLEM_TEXT, suggestSlug } from "./storeSlug";
 import { getBillingSettings } from "./billing";
@@ -68,7 +69,14 @@ export async function createStore(input: NewStore) {
 
   const { store, branch, owner, subscription } = await prisma.$transaction(async (tx) => {
     const store = await tx.store.create({ data: { name, slug } });
-    const branch = await tx.branch.create({ data: { storeId: store.id, name: MAIN_BRANCH_NAME, isMain: true } });
+    const branch = await tx.branch.create({
+      data: {
+        storeId: store.id,
+        name: MAIN_BRANCH_NAME,
+        isMain: true,
+        drawers: { create: { storeId: store.id, name: MAIN_DRAWER_NAME, isMain: true } },
+      },
+    });
     const owner = await tx.user.create({
       data: { storeId: store.id, name: ownerName, login: ownerLogin, phone, password: passwordHash, role: "ADMIN" },
     });
