@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -43,6 +43,7 @@ import { BranchSwitcher, type SwitcherBranch } from "./BranchSwitcher";
 import { MyAttendance, type MyAttendanceData } from "./MyAttendance";
 import { DeliveryToasts, ShellAlertItems, useShellAlerts } from "./ShellAlerts";
 import type { Features, FeatureKey } from "@/lib/features";
+import { setDarkTheme, useDarkTheme } from "@/lib/theme";
 import "./refine-tokens.css";
 import "./refine-ui.css";
 import "./refine-shell.css";
@@ -168,20 +169,7 @@ export function RefineShell({
     soundAlert: alerts?.soundAlert ?? true,
   });
 
-  // Same preference the Old design uses (`savdo_theme` + `data-theme` on <html>), so both designs stay in sync.
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    const saved = localStorage.getItem("savdo_theme");
-    const initial = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-    setDark(initial);
-    document.documentElement.setAttribute("data-theme", initial ? "dark" : "light");
-  }, []);
-  function toggleTheme() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.setAttribute("data-theme", next ? "dark" : "light");
-    localStorage.setItem("savdo_theme", next ? "dark" : "light");
-  }
+  const dark = useDarkTheme();
 
   // Kassa is a full-bleed work area: no page padding and no shell top bar, so it fills the whole content column.
   const bleed = pathname === "/admin";
@@ -306,20 +294,25 @@ export function RefineShell({
 
           <div className="sb-foot">
             {branchSwitcher && <BranchSwitcher branches={branchSwitcher.branches} activeId={branchSwitcher.activeId} />}
-            <button
-              type="button"
-              className="sb-item"
-              onClick={toggleTheme}
-              title={dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}
-              aria-label="Mavzuni almashtirish"
-            >
-              {dark ? <Sun className="ic" size={20} /> : <Moon className="ic" size={20} />}
-              <span className="hide-c">{dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}</span>
-            </button>
-            <button type="button" className="sb-item" onClick={logout} title="Chiqish" aria-label="Chiqish">
-              <LogOut className="ic" size={20} />
-              <span className="hide-c">Chiqish</span>
-            </button>
+            {/* Cashier logins can't open Sozlamalar, so their sign-out and theme stay here; everyone else finds them in Sozlamalar. */}
+            {kassaOnly && (
+              <>
+                <button
+                  type="button"
+                  className="sb-item"
+                  onClick={() => setDarkTheme(!dark)}
+                  title={dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}
+                  aria-label="Mavzuni almashtirish"
+                >
+                  {dark ? <Sun className="ic" size={20} /> : <Moon className="ic" size={20} />}
+                  <span className="hide-c">{dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}</span>
+                </button>
+                <button type="button" className="sb-item" onClick={logout} title="Chiqish" aria-label="Chiqish">
+                  <LogOut className="ic" size={20} />
+                  <span className="hide-c">Chiqish</span>
+                </button>
+              </>
+            )}
             <div className="sb-user" title={`${userName} · ${storeName}`}>
               <span className="av av-sm av-1">{initials(userName)}</span>
               <span className="hide-c" style={{ minWidth: 0 }}>
