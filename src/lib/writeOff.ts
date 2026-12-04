@@ -1,13 +1,14 @@
 import { prisma } from "./prisma";
 
 export type WriteOffStatusValue = "NEW" | "COMPLETED" | "CANCELED";
-export type WriteOffReasonValue = "DAMAGED" | "EXPIRED" | "LOST" | "INTERNAL_USE" | "OTHER";
+export type WriteOffReasonValue = "DAMAGED" | "LOST" | "CATALOG" | "REGRADE" | "OTHER";
 
+// The same reasons as Billz (Дефект, Потеря, Списание с каталога, Исправление пересорта, Другое).
 export const WRITE_OFF_REASONS: { value: WriteOffReasonValue; label: string }[] = [
-  { value: "DAMAGED", label: "Shikastlangan" },
-  { value: "EXPIRED", label: "Muddati o‘tgan" },
-  { value: "LOST", label: "Yo‘qolgan" },
-  { value: "INTERNAL_USE", label: "Ichki ehtiyoj" },
+  { value: "DAMAGED", label: "Nuqson (brak)" },
+  { value: "LOST", label: "Yo‘qotish" },
+  { value: "CATALOG", label: "Katalogdan chiqarish" },
+  { value: "REGRADE", label: "Navlar aralashuvini tuzatish" },
   { value: "OTHER", label: "Boshqa" },
 ];
 
@@ -19,7 +20,7 @@ export const WRITE_OFF_REASON_LABEL = Object.fromEntries(WRITE_OFF_REASONS.map((
 export const WRITE_OFF_STATUS_LABEL: Record<WriteOffStatusValue, string> = {
   NEW: "Yangi",
   COMPLETED: "Yakunlangan",
-  CANCELED: "Bekor qilingan",
+  CANCELED: "Rad etilgan",
 };
 
 export function isWriteOffReason(value: unknown): value is WriteOffReasonValue {

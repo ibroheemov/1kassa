@@ -32,7 +32,7 @@ export function writeOffStatusBadge(status: WriteOffStatusValue) {
     return (
       <span className="badge badge-danger">
         <span className="bd" />
-        Bekor qilingan
+        Rad etilgan
       </span>
     );
   return (
@@ -166,7 +166,7 @@ export function WriteOffsListView({
       toast.error(data.error ?? "Xatolik yuz berdi");
       return;
     }
-    toast.success("Hujjat bekor qilindi");
+    toast.success("Hujjat rad etildi");
     setCancelTarget(null);
     await refreshList();
   }
@@ -198,7 +198,7 @@ export function WriteOffsListView({
         w.totalQty,
         w.totalCost,
         w.totalSale,
-        w.status === "COMPLETED" ? "Yakunlangan" : w.status === "CANCELED" ? "Bekor qilingan" : "Yangi",
+        w.status === "COMPLETED" ? "Yakunlangan" : w.status === "CANCELED" ? "Rad etilgan" : "Yangi",
         formatDate(w.createdAt),
         w.createdByName,
         w.completedByName ?? "",
@@ -253,7 +253,7 @@ export function WriteOffsListView({
                 <option value="">Barchasi</option>
                 <option value="NEW">Yangi</option>
                 <option value="COMPLETED">Yakunlangan</option>
-                <option value="CANCELED">Bekor qilingan</option>
+                <option value="CANCELED">Rad etilgan</option>
               </RfSelect>
             </label>
             <label className="field">
@@ -302,7 +302,7 @@ export function WriteOffsListView({
             title={writeOffs.length === 0 ? "Hali hisobdan chiqarilmagan" : "Hujjat topilmadi"}
             text={
               writeOffs.length === 0
-                ? "Shikastlangan, muddati o‘tgan yoki yo‘qolgan mahsulotlarni shu yerdan ombordan chiqaring."
+                ? "Nuqsonli, yo‘qolgan yoki katalogdan chiqarilgan mahsulotlarni shu yerdan ombordan chiqaring."
                 : "Qidiruv yoki filtrlarni o‘zgartirib ko‘ring."
             }
           />
@@ -315,7 +315,7 @@ export function WriteOffsListView({
                   <th>Nomi</th>
                   <th>Filial</th>
                   <th className="r">Miqdor</th>
-                  <th className="r">Tan narxda</th>
+                  <th className="r">Summa</th>
                   <th>Holat</th>
                   <th>Sana</th>
                   <th>Yaratdi</th>
@@ -340,7 +340,12 @@ export function WriteOffsListView({
                     </td>
                     <td>{w.branchName}</td>
                     <td className="r mono">{formatNumber(w.totalQty)}</td>
-                    <td className="r mono">{formatSom(w.totalCost)}</td>
+                    <td className="r">
+                      <div className="sv-cell sv-amount">
+                        <b className="mono">{formatSom(w.totalCost)}</b>
+                        <span className="mono">{formatSom(w.totalSale)}</span>
+                      </div>
+                    </td>
                     <td>{writeOffStatusBadge(w.status)}</td>
                     <td className="mono">{formatDate(w.completedAt ?? w.createdAt)}</td>
                     <td>{w.createdByName}</td>
@@ -349,7 +354,7 @@ export function WriteOffsListView({
                         label={`${w.name}: amallar`}
                         items={[
                           { label: "Ochish", icon: ExternalLink, href: `/admin/ombor/hisobdan-chiqarish/${w.id}` },
-                          w.status === "NEW" && { label: "Bekor qilish", icon: XCircle, onClick: () => setCancelTarget(w) },
+                          w.status === "NEW" && { label: "Rad etish", icon: XCircle, onClick: () => setCancelTarget(w) },
                           w.status !== "COMPLETED" && {
                             label: "O‘chirish",
                             icon: Trash2,
@@ -428,7 +433,7 @@ export function WriteOffsListView({
         onClose={() => setCancelTarget(null)}
         busy={acting}
         width={440}
-        title="Hujjatni bekor qilasizmi?"
+        title="Hujjatni rad etasizmi?"
         icon={<XCircle className="ic" size={20} />}
         iconTone="warning"
         footer={
@@ -437,7 +442,7 @@ export function WriteOffsListView({
               Yo‘q
             </button>
             <button type="button" className={`btn btn-primary${acting ? " is-loading" : ""}`} onClick={confirmCancel} disabled={acting}>
-              Bekor qilish
+              Rad etish
             </button>
           </>
         }

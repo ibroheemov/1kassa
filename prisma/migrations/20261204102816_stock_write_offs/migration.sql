@@ -2,7 +2,7 @@
 CREATE TYPE "WriteOffStatus" AS ENUM ('NEW', 'COMPLETED', 'CANCELED');
 
 -- CreateEnum
-CREATE TYPE "WriteOffReason" AS ENUM ('DAMAGED', 'EXPIRED', 'LOST', 'INTERNAL_USE', 'OTHER');
+CREATE TYPE "WriteOffReason" AS ENUM ('DAMAGED', 'LOST', 'CATALOG', 'REGRADE', 'OTHER');
 
 -- CreateTable
 CREATE TABLE "StockWriteOff" (

@@ -1179,9 +1179,9 @@ enum WriteOffStatus {
 
 enum WriteOffReason {
   DAMAGED
-  EXPIRED
   LOST
-  INTERNAL_USE
+  CATALOG
+  REGRADE
   OTHER
 }
 

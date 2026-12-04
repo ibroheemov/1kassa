@@ -159,7 +159,7 @@ export function WriteOffDetailView({
     }
     setCompleteOpen(false);
     setCancelOpen(false);
-    toast.success(action === "complete" ? "Mahsulotlar hisobdan chiqarildi" : "Hujjat bekor qilindi");
+    toast.success(action === "complete" ? "Mahsulotlar hisobdan chiqarildi" : "Hujjat rad etildi");
     router.refresh();
   }
 
@@ -284,7 +284,7 @@ export function WriteOffDetailView({
             items={[
               isNew && { label: "Tahrirlash", icon: Pencil, onClick: openEdit },
               lines.length > 0 && { label: "Yuklab olish", icon: Download, onClick: exportRows },
-              isNew && { label: "Bekor qilish", icon: XCircle, onClick: () => setCancelOpen(true), sep: true },
+              isNew && { label: "Rad etish", icon: XCircle, onClick: () => setCancelOpen(true), sep: true },
               writeOff.status !== "COMPLETED" && {
                 label: "O‘chirish",
                 icon: Trash2,
@@ -302,7 +302,7 @@ export function WriteOffDetailView({
               onClick={() => setCompleteOpen(true)}
             >
               <CheckCircle2 className="ic" size={18} />
-              Yakunlash
+              Hisobdan chiqarish
             </button>
           )}
         </div>
@@ -404,7 +404,7 @@ export function WriteOffDetailView({
         onClose={() => setCompleteOpen(false)}
         busy={acting}
         width={460}
-        title="Hisobdan chiqarishni yakunlaysizmi?"
+        title="Mahsulotlarni hisobdan chiqarasizmi?"
         icon={<CheckCircle2 className="ic" size={20} />}
         iconTone="warning"
         footer={
@@ -418,7 +418,7 @@ export function WriteOffDetailView({
               onClick={() => runAction("complete")}
               disabled={acting || overStock.length > 0}
             >
-              Yakunlash
+              Hisobdan chiqarish
             </button>
           </>
         }
@@ -441,7 +441,7 @@ export function WriteOffDetailView({
         onClose={() => setCancelOpen(false)}
         busy={acting}
         width={440}
-        title="Hujjatni bekor qilasizmi?"
+        title="Hujjatni rad etasizmi?"
         icon={<XCircle className="ic" size={20} />}
         iconTone="warning"
         footer={
@@ -450,7 +450,7 @@ export function WriteOffDetailView({
               Yo‘q
             </button>
             <button type="button" className={`btn btn-primary${acting ? " is-loading" : ""}`} onClick={() => runAction("cancel")} disabled={acting}>
-              Bekor qilish
+              Rad etish
             </button>
           </>
         }
