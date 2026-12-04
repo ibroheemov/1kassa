@@ -8,14 +8,13 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  ExternalLink,
   Download,
   FileSpreadsheet,
   Filter,
   Plus,
-  Search,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { formatCompact, formatDate, formatNumber, formatSom } from "@/lib/format";
@@ -24,6 +23,7 @@ import { RfDrawer, RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
 import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
+import { CardsToggle, EmptyState, HeroRow, RowMenu, ToolBtn, ToolSearch, useCardsHidden } from "./OmborChrome";
 
 type SupplierOption = { id: string; name: string; markupPercent: number };
 type BranchOption = { id: string; name: string };
@@ -203,6 +203,8 @@ export function SupplierOrdersListView({
   const currentPage = Math.min(page, pageCount);
   const pageItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const anyFilter = Boolean(query || statusTab !== "all" || supplierFilter || branchFilter || paymentFilter);
+  const filterCount = [statusTab !== "all", supplierFilter, branchFilter, paymentFilter].filter(Boolean).length;
+  const [cardsHidden, toggleCards] = useCardsHidden("buyurtmalar");
 
   function resetFilters() {
     setQuery("");
@@ -377,162 +379,121 @@ export function SupplierOrdersListView({
   }
 
   return (
-    <div className="sv-page inv-page">
-      <div className="page-h">
-        <div className="ttl">
-          <h1 className="t-h1">Buyurtmalar</h1>
-          <p className="t-body-sm">Yetkazib beruvchilarga buyurtmalar, tovar qabuli va hisob-kitob</p>
+    <div className="sv-page xd-page inv-page">
+      <HeroRow id="ord-kpis" hidden={cardsHidden}>
+        <div className="card kpi sv-kpi sv-hero sv-hero-primary">
+          <div className="sv-kpi-body">
+            <span className="kpi-label">Jami buyurtmalar</span>
+            <span className="kpi-val">{formatNumber(totals.count)}<small>ta</small></span>
+            <span className="kpi-foot">{totals.awaiting} ta kutilmoqda</span>
+          </div>
         </div>
-        <div className="acts">
-          <button type="button" className="btn btn-primary btn-lg" onClick={openCreateDrawer}>
-            <Plus className="ic" size={18} />
-            Yangi buyurtma
-          </button>
+        <div className="card kpi sv-kpi sv-hero sv-hero-secondary">
+          <div className="sv-kpi-body">
+            <span className="kpi-label">Buyurtmalar summasi</span>
+            <span className="kpi-val">{formatCompact(totals.totalSum)}<small>UZS</small></span>
+            <span className="kpi-foot">Bekor qilinganlardan tashqari</span>
+          </div>
         </div>
-      </div>
+        <div className="card kpi sv-kpi sv-hero sv-hero-success">
+          <div className="sv-kpi-body">
+            <span className="kpi-label">Qabul qilingan</span>
+            <span className="kpi-val">{formatNumber(totals.received)}<small>ta</small></span>
+            <span className="kpi-foot">Omborga kirim qilingan</span>
+          </div>
+        </div>
+        <div className="card kpi sv-kpi sv-hero sv-hero-brand">
+          <div className="sv-kpi-body">
+            <span className="kpi-label">To‘lanmagan qoldiq</span>
+            <span className="kpi-val">{formatCompact(totals.unpaidSum)}<small>UZS</small></span>
+            <span className="kpi-foot">Qarz va kutilayotgan to‘lovlar</span>
+          </div>
+        </div>
+      </HeroRow>
 
-      {orders.length === 0 ? (
-        <div className="ord-empty-box">
-          <span className="ic-tile lg">
-            <ClipboardList className="ic" size={24} />
-          </span>
-          <h3 className="t-h3">Buyurtmalar qo‘shishni boshlang</h3>
-          <p className="t-body-sm">Yangi buyurtma yaratish uchun quyidagi tugmani bosing</p>
+      <div className="card sv-card">
+        <div className="tbl-bar sv-bar">
+          <ToolSearch
+            value={query}
+            onChange={(v) => {
+              setQuery(v);
+              setPage(1);
+            }}
+            placeholder="ID, nom, yetkazib beruvchi"
+            label="Buyurtma qidirish"
+          />
+          <ToolBtn
+            label="Filtrlar"
+            onClick={() => setFiltersOpen((v) => !v)}
+            active={filtersOpen}
+            dot={filterCount > 0}
+            expanded={filtersOpen}
+          >
+            <Filter size={22} strokeWidth={1.8} />
+          </ToolBtn>
+          <CardsToggle hidden={cardsHidden} onToggle={toggleCards} controls="ord-kpis" />
           <button type="button" className="btn btn-primary btn-lg" onClick={openCreateDrawer}>
             <Plus className="ic" size={18} />
             Yangi buyurtma
           </button>
         </div>
-      ) : (
-        <>
-          <div className="sv-kpis">
-            <div className="card kpi sv-kpi sv-hero sv-hero-primary">
-              <div className="sv-kpi-body">
-                <span className="kpi-label">Jami buyurtmalar</span>
-                <span className="kpi-val">{formatNumber(totals.count)}<small>ta</small></span>
-                <span className="kpi-foot">{totals.awaiting} ta kutilmoqda</span>
-              </div>
-            </div>
-            <div className="card kpi sv-kpi sv-hero sv-hero-secondary">
-              <div className="sv-kpi-body">
-                <span className="kpi-label">Buyurtmalar summasi</span>
-                <span className="kpi-val">{formatCompact(totals.totalSum)}<small>UZS</small></span>
-                <span className="kpi-foot">Bekor qilinganlardan tashqari</span>
-              </div>
-            </div>
-            <div className="card kpi sv-kpi sv-hero sv-hero-success">
-              <div className="sv-kpi-body">
-                <span className="kpi-label">Qabul qilingan</span>
-                <span className="kpi-val">{formatNumber(totals.received)}<small>ta</small></span>
-                <span className="kpi-foot">Omborga kirim qilingan</span>
-              </div>
-            </div>
-            <div className="card kpi sv-kpi sv-hero sv-hero-brand">
-              <div className="sv-kpi-body">
-                <span className="kpi-label">To‘lanmagan qoldiq</span>
-                <span className="kpi-val">{formatCompact(totals.unpaidSum)}<small>UZS</small></span>
-                <span className="kpi-foot">Qarz va kutilayotgan to‘lovlar</span>
-              </div>
+
+        {filtersOpen && (
+          <div className="inv-filters">
+            <label className="field">
+              <span className="label">Holat</span>
+              <RfSelect value={statusTab} onChange={(v) => { setStatusTab(v as StatusFilter); setPage(1); }}>
+                {STATUS_TABS.map(([key, label]) => (
+                  <option key={key} value={key}>{label}</option>
+                ))}
+              </RfSelect>
+            </label>
+            <label className="field">
+              <span className="label">Yetkazib beruvchi</span>
+              <RfSelect value={supplierFilter} onChange={(v) => { setSupplierFilter(v); setPage(1); }}>
+                <option value="">Barchasi</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </RfSelect>
+            </label>
+            <label className="field">
+              <span className="label">Filial</span>
+              <RfSelect value={branchFilter} onChange={(v) => { setBranchFilter(v); setPage(1); }}>
+                <option value="">Barchasi</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </RfSelect>
+            </label>
+            <label className="field">
+              <span className="label">To‘lov holati</span>
+              <RfSelect value={paymentFilter} onChange={(v) => { setPaymentFilter(v); setPage(1); }}>
+                <option value="">Barchasi</option>
+                <option value="UNPAID">To‘lanmagan</option>
+                <option value="PARTIAL">Qisman to‘langan</option>
+                <option value="PAID">To‘langan</option>
+              </RfSelect>
+            </label>
+            <div className="inv-filters-acts">
+              <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilters} disabled={!anyFilter}>
+                Tozalash
+              </button>
             </div>
           </div>
+        )}
 
-          <div className="card sv-card">
-            <div className="tbl-bar sv-bar">
-              <div className="control control-soft control-lg sv-search">
-                <Search className="ic" size={16} />
-                <input
-                  placeholder="ID, nom, yetkazib beruvchi"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setPage(1);
-                  }}
-                />
-              </div>
-              <button
-                type="button"
-                className={`btn btn-secondary btn-lg${filtersOpen ? " om-active" : ""}`}
-                onClick={() => setFiltersOpen((v) => !v)}
-              >
-                <Filter className="ic" size={16} />
-                Filtrlar
-                <ChevronDown className="ic" size={14} />
-              </button>
-              {anyFilter && (
-                <button type="button" className="btn btn-ghost" onClick={resetFilters}>
-                  <X className="ic" size={14} />
-                  Tozalash
-                </button>
-              )}
-              <span className="grow" />
-              <div className="seg om-status" role="tablist" aria-label="Buyurtma holati">
-                {STATUS_TABS.map(([key, label]) => (
-                  <button
-                    type="button"
-                    key={key}
-                    role="tab"
-                    aria-selected={statusTab === key}
-                    className={statusTab === key ? "is-active" : ""}
-                    onClick={() => {
-                      setStatusTab(key);
-                      setPage(1);
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {filtersOpen && (
-              <div className="inv-filters">
-                <label className="field">
-                  <span className="label">Yetkazib beruvchi</span>
-                  <RfSelect value={supplierFilter} onChange={(v) => { setSupplierFilter(v); setPage(1); }}>
-                    <option value="">Barchasi</option>
-                    {suppliers.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </RfSelect>
-                </label>
-                <label className="field">
-                  <span className="label">Filial</span>
-                  <RfSelect value={branchFilter} onChange={(v) => { setBranchFilter(v); setPage(1); }}>
-                    <option value="">Barchasi</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </RfSelect>
-                </label>
-                <label className="field">
-                  <span className="label">To‘lov holati</span>
-                  <RfSelect value={paymentFilter} onChange={(v) => { setPaymentFilter(v); setPage(1); }}>
-                    <option value="">Barchasi</option>
-                    <option value="UNPAID">To‘lanmagan</option>
-                    <option value="PARTIAL">Qisman to‘langan</option>
-                    <option value="PAID">To‘langan</option>
-                  </RfSelect>
-                </label>
-                <div className="inv-filters-acts">
-                  <button type="button" className="btn btn-outline btn-sm" onClick={resetFilters}>
-                    Filtrlarni tozalash
-                  </button>
-                  <button type="button" className="btn btn-primary btn-sm" onClick={() => setFiltersOpen(false)}>
-                    Yopish
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {filtered.length === 0 ? (
-              <div className="empty">
-                <h4>Buyurtma topilmadi</h4>
-                <p>Qidiruv yoki filtrlarni o‘zgartirib ko‘ring.</p>
-                <button type="button" className="btn btn-outline" onClick={resetFilters}>
-                  Filtrlarni tozalash
-                </button>
-              </div>
-            ) : (
+        {filtered.length === 0 ? (
+          <EmptyState
+            icon={ClipboardList}
+            title={orders.length === 0 ? "Hali buyurtma yo‘q" : "Buyurtma topilmadi"}
+            text={
+              orders.length === 0
+                ? "Yetkazib beruvchilarga buyurtmalar, tovar qabuli va hisob-kitob shu yerda yuritiladi."
+                : "Qidiruv yoki filtrlarni o‘zgartirib ko‘ring."
+            }
+          />
+        ) : (
               <div className="tbl-wrap">
                 <table className="tbl sv-tbl">
                   <thead>
@@ -546,7 +507,7 @@ export function SupplierOrdersListView({
                       <th>To‘lov</th>
                       <th>Holat</th>
                       <th>Qabul sanasi</th>
-                      <th className="r">Harakat</th>
+                      <th className="om-col-act" aria-label="Amallar" />
                     </tr>
                   </thead>
                   <tbody>
@@ -579,16 +540,20 @@ export function SupplierOrdersListView({
                           <td>{paymentBadge(row.paymentStatus)}</td>
                           <td>{statusBadge(row.status)}</td>
                           <td className="mono">{row.expectedDate ? formatDate(row.expectedDate) : "—"}</td>
-                          <td className="r">
-                            <button
-                              type="button"
-                              className="btn btn-icon btn-danger-soft"
-                              disabled={!canDelete}
-                              title={canDelete ? "O‘chirish" : "Qabul qilingan buyurtmani o‘chirib bo‘lmaydi"}
-                              onClick={() => setDeleteTarget(row)}
-                            >
-                              <Trash2 className="ic" size={15} />
-                            </button>
+                          <td className="om-col-act r">
+                            <RowMenu
+                              label={`${row.name}: amallar`}
+                              items={[
+                                { label: "Ochish", icon: ExternalLink, href: `/admin/ombor/buyurtmalar/${row.id}` },
+                                canDelete && {
+                                  label: "O‘chirish",
+                                  icon: Trash2,
+                                  danger: true,
+                                  sep: true,
+                                  onClick: () => setDeleteTarget(row),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       );
@@ -598,6 +563,7 @@ export function SupplierOrdersListView({
               </div>
             )}
 
+        {filtered.length > 0 && (
             <div className="sv-foot">
               <div className="om-foot-start">
                 <span className="t-caption">Jami {filtered.length} ta buyurtma</span>
@@ -637,9 +603,8 @@ export function SupplierOrdersListView({
                 </div>
               </div>
             </div>
-          </div>
-        </>
-      )}
+        )}
+      </div>
 
       {createOpen && (
         <RfDrawer

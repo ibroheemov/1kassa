@@ -9,15 +9,14 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  ExternalLink,
   Filter,
   Lock,
   LockOpen,
   Plus,
-  Search,
   Settings2,
   Square,
   Trash2,
-  X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { formatCompact, formatDate, formatNumber, formatSom } from "@/lib/format";
@@ -26,6 +25,7 @@ import { RfDrawer, RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
 import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
+import { CardsToggle, EmptyState, HeroRow, RowMenu, ToolBtn, ToolSearch, useCardsHidden } from "./OmborChrome";
 
 type BranchOption = { id: string; name: string };
 type CategoryOption = { id: string; name: string };
@@ -99,6 +99,7 @@ export function InventarizatsiyaListView({
   const [pageSize, setPageSize] = useState(10);
 
   const [colsOpen, setColsOpen] = useState(false);
+  const [cardsHidden, toggleCards] = useCardsHidden("inventarizatsiya");
   const [visibleCols, setVisibleCols] = useState<Set<ColumnKey>>(
     () => new Set(ALL_COLUMNS.map((c) => c.key))
   );
@@ -166,6 +167,7 @@ export function InventarizatsiyaListView({
   const pageItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const anyFilter = Boolean(query || branchFilter || typeFilter || statusFilter || fromDate || toDate);
+  const filterCount = [branchFilter, typeFilter, statusFilter, fromDate, toDate].filter(Boolean).length;
 
   function resetFilters() {
     setQuery("");
@@ -264,21 +266,8 @@ export function InventarizatsiyaListView({
   }
 
   return (
-    <div className="sv-page inv-page">
-      <div className="page-h">
-        <div className="ttl">
-          <h1 className="t-h1">Inventarizatsiya</h1>
-          <p className="t-body-sm">Ombor qoldiqlarini sanash, kamomad va ortiqchalarni tekshirish</p>
-        </div>
-        <div className="acts">
-          <button type="button" className="btn btn-primary btn-lg" onClick={openCreateDrawer}>
-            <Plus className="ic" size={18} />
-            Yangi inventarizatsiya
-          </button>
-        </div>
-      </div>
-
-      <div className="sv-kpis">
+    <div className="sv-page xd-page inv-page">
+      <HeroRow id="inv-kpis" hidden={cardsHidden}>
         <div className="card kpi sv-kpi sv-hero sv-hero-primary">
           <div className="sv-kpi-body">
             <span className="kpi-label">Jami tekshiruvlar</span>
@@ -307,48 +296,32 @@ export function InventarizatsiyaListView({
             <span className="kpi-foot">Tan narx bo‘yicha (yakunlangan)</span>
           </div>
         </div>
-      </div>
+      </HeroRow>
 
       <div className="card sv-card">
         <div className="tbl-bar sv-bar">
-          <div className="control control-soft control-lg sv-search">
-            <Search className="ic" size={16} />
-            <input
-              placeholder="ID, nom, filial"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(1);
-              }}
-              aria-label="Inventarizatsiya qidirish"
-            />
-          </div>
-          <button
-            type="button"
-            className={`btn btn-secondary btn-lg${filtersOpen ? " om-active" : ""}`}
+          <ToolSearch
+            value={query}
+            onChange={(v) => {
+              setQuery(v);
+              setPage(1);
+            }}
+            placeholder="ID, nom, filial"
+            label="Inventarizatsiya qidirish"
+          />
+          <ToolBtn
+            label="Filtrlar"
             onClick={() => setFiltersOpen((v) => !v)}
+            active={filtersOpen}
+            dot={filterCount > 0}
+            expanded={filtersOpen}
           >
-            <Filter className="ic" size={16} />
-            Filtrlar
-            <ChevronDown className="ic" size={14} />
-          </button>
-          {anyFilter && (
-            <button type="button" className="btn btn-ghost" onClick={resetFilters}>
-              <X className="ic" size={14} />
-              Tozalash
-            </button>
-          )}
-          <span className="grow" />
+            <Filter size={22} strokeWidth={1.8} />
+          </ToolBtn>
           <div className="inv-cols-wrap">
-            <button
-              type="button"
-              className="btn btn-outline btn-icon"
-              aria-label="Jadval maydonlari"
-              title="Jadval maydonlari"
-              onClick={() => setColsOpen((v) => !v)}
-            >
-              <Settings2 className="ic" size={16} />
-            </button>
+            <ToolBtn label="Jadval maydonlari" onClick={() => setColsOpen((v) => !v)} active={colsOpen} expanded={colsOpen}>
+              <Settings2 size={22} strokeWidth={1.8} />
+            </ToolBtn>
             {colsOpen && (
               <div className="inv-cols-pop" role="dialog" aria-label="Jadval maydonlari">
                 <div className="sv-section-h">
@@ -391,6 +364,11 @@ export function InventarizatsiyaListView({
               </div>
             )}
           </div>
+          <CardsToggle hidden={cardsHidden} onToggle={toggleCards} controls="inv-kpis" />
+          <button type="button" className="btn btn-primary btn-lg" onClick={openCreateDrawer}>
+            <Plus className="ic" size={18} />
+            Yangi inventarizatsiya
+          </button>
         </div>
 
         {filtersOpen && (
@@ -434,40 +412,23 @@ export function InventarizatsiyaListView({
               </span>
             </label>
             <div className="inv-filters-acts">
-              <button type="button" className="btn btn-outline btn-sm" onClick={resetFilters}>
-                Filtrlarni tozalash
-              </button>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => setFiltersOpen(false)}>
-                Yopish
+              <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilters} disabled={!anyFilter}>
+                Tozalash
               </button>
             </div>
           </div>
         )}
 
         {filtered.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <ClipboardCheck className="ic" size={28} />
-            </span>
-            <h4>{anyFilter ? "Inventarizatsiya topilmadi" : "Hali inventarizatsiya yo‘q"}</h4>
-            <p>
-              {anyFilter
+          <EmptyState
+            icon={ClipboardCheck}
+            title={anyFilter ? "Inventarizatsiya topilmadi" : "Hali inventarizatsiya yo‘q"}
+            text={
+              anyFilter
                 ? "Qidiruv yoki filtrlarni o‘zgartirib ko‘ring."
-                : "Ombor qoldiqlarini tekshirish uchun yangi inventarizatsiya boshlang."}
-            </p>
-            <div className="acts">
-              {anyFilter ? (
-                <button type="button" className="btn btn-outline" onClick={resetFilters}>
-                  Filtrlarni tozalash
-                </button>
-              ) : (
-                <button type="button" className="btn btn-primary" onClick={openCreateDrawer}>
-                  <Plus className="ic" size={16} />
-                  Yangi inventarizatsiya
-                </button>
-              )}
-            </div>
-          </div>
+                : "Ombor qoldiqlarini tekshirish uchun yangi inventarizatsiya boshlang."
+            }
+          />
         ) : (
           <div className="tbl-wrap">
             <table className="tbl sv-tbl">
@@ -485,7 +446,7 @@ export function InventarizatsiyaListView({
                   {visibleCols.has("finishedAt") && <th>Yakunlash</th>}
                   {visibleCols.has("createdBy") && <th>Yaratdi</th>}
                   {visibleCols.has("finishedBy") && <th>Yakunladi</th>}
-                  {visibleCols.has("actions") && <th className="r">Harakat</th>}
+                  {visibleCols.has("actions") && <th className="om-col-act" aria-label="Amallar" />}
                 </tr>
               </thead>
               <tbody>
@@ -573,39 +534,26 @@ export function InventarizatsiyaListView({
                       {visibleCols.has("createdBy") && <td>{row.createdByName}</td>}
                       {visibleCols.has("finishedBy") && <td>{row.finishedByName ?? <span className="muted">—</span>}</td>}
                       {visibleCols.has("actions") && (
-                        <td className="r">
-                          <div className="inv-row-acts">
-                            <button
-                              type="button"
-                              className={`btn btn-icon ${row.locked ? "btn-primary" : "btn-tertiary"}`}
-                              disabled={finished}
-                              title={row.locked ? "Blokdan chiqarish" : "Bloklash"}
-                              aria-label={row.locked ? "Blokdan chiqarish" : "Bloklash"}
-                              onClick={() => setLockTarget(row)}
-                            >
-                              {row.locked ? <Lock className="ic" size={15} /> : <LockOpen className="ic" size={15} />}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-icon btn-secondary"
-                              disabled={finished}
-                              title="Bekor qilish"
-                              aria-label="Bekor qilish"
-                              onClick={() => setCancelTarget(row)}
-                            >
-                              <Square className="ic" size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-icon btn-danger-soft"
-                              disabled={finished}
-                              title="O‘chirish"
-                              aria-label="O‘chirish"
-                              onClick={() => setDeleteTarget(row)}
-                            >
-                              <Trash2 className="ic" size={15} />
-                            </button>
-                          </div>
+                        <td className="om-col-act r">
+                          <RowMenu
+                            label={`${row.name}: amallar`}
+                            items={[
+                              { label: "Ochish", icon: ExternalLink, href },
+                              !finished && {
+                                label: row.locked ? "Blokdan chiqarish" : "Bloklash",
+                                icon: row.locked ? LockOpen : Lock,
+                                onClick: () => setLockTarget(row),
+                              },
+                              !finished && { label: "Bekor qilish", icon: Square, onClick: () => setCancelTarget(row) },
+                              !finished && {
+                                label: "O‘chirish",
+                                icon: Trash2,
+                                danger: true,
+                                sep: true,
+                                onClick: () => setDeleteTarget(row),
+                              },
+                            ]}
+                          />
                         </td>
                       )}
                     </tr>
