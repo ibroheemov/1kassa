@@ -49,3 +49,23 @@
 .refine-ds .sz-confirm p { margin: 0; font-weight: var(--fw-medium); }
 .refine-ds .sz-break { word-break: break-all; }
 .refine-ds .sz-group .rfm-grid-2 { margin-top: var(--sp-1); }
+
+/* Sozlamalar overview: a grid of compact tiles (icon, name, short description); a tile opens the full setting. */
+.refine-ds .sz-grid-group { display: flex; flex-direction: column; gap: var(--sp-3); }
+.refine-ds .sz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--sp-4); }
+.refine-ds .sz-tile {
+  display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4) var(--sp-5); width: 100%;
+  text-align: left; cursor: pointer; font: inherit; color: inherit;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.refine-ds .sz-tile:hover { border-color: var(--primary-border); box-shadow: var(--sh-md); transform: translateY(-1px); }
+.refine-ds .sz-tile:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.refine-ds .sz-tile .ic-tile { flex: none; }
+.refine-ds .sz-tile-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.refine-ds .sz-tile-text b { display: flex; align-items: center; gap: var(--sp-2); color: var(--text-strong); font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.refine-ds .sz-tile-text > span { color: var(--text-3); font-size: var(--fs-sm); line-height: 1.4; }
+.refine-ds .sz-tile-go { flex: none; color: var(--text-3); }
+.refine-ds .sz-tile:hover .sz-tile-go { color: var(--primary-text); }
+.refine-ds .sz-tile-danger { border-color: var(--danger-border); }
+.refine-ds .sz-tile-danger .ic-tile { color: var(--danger-text); background: var(--danger-soft); }
+.refine-ds .sz-back { display: flex; }

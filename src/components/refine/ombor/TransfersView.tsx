@@ -363,7 +363,7 @@ export function TransfersView({
             <span className="kpi-foot">Yangi, yo‘lda va tekshiruvda</span>
           </div>
         </div>
-        <div className="card kpi sv-kpi sv-hero sv-hero-success">
+        <div className="card kpi sv-kpi sv-hero sv-hero-brand">
           <div className="sv-kpi-body">
             <span className="kpi-label">Yakunlangan</span>
             <span className="kpi-val">{formatNumber(totals.completed)}<small>ta</small></span>

@@ -17,7 +17,7 @@ export type SubscriptionView = {
   canPay: boolean;
 };
 
-const STATE_TEXT = {
+export const STATE_TEXT = {
   free: "Bepul",
   active: "Faol",
   grace: "Muddati o‘tgan",

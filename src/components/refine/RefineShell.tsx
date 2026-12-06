@@ -9,7 +9,6 @@ import {
   Clock,
   FileBarChart,
   PackagePlus,
-  BarChart3,
   BookOpen,
   Landmark,
   ChevronLeft,
@@ -75,7 +74,7 @@ const navEntries: NavEntry[] = [
       { href: MIJOZLAR, label: "Barcha mijozlar", icon: Users },
       { href: `${MIJOZLAR}/guruhlar`, label: "Guruhlar va teglar", icon: Tags, feature: "customerGroups" },
       { href: `${MIJOZLAR}/sodiqlik`, label: "Sodiqlik dasturi", icon: Gift, feature: "loyalty" },
-      { href: `${MIJOZLAR}/buyurtmalar`, label: "Buyurtmalar", icon: UsersRound },
+      { href: `${MIJOZLAR}/buyurtmalar`, label: "Buyurtmalar", icon: UsersRound, feature: "customerOrders" },
     ],
   },
   { href: "/admin/qarz-daftari", label: "Qarz daftari", icon: BookOpen, group: "Savdo", feature: "debtBook" },
@@ -114,16 +113,7 @@ const navEntries: NavEntry[] = [
   },
   { href: "/admin/xodimlar", label: "Xodimlar", icon: UserCog, group: "Boshqaruv" },
   { href: "/admin/sotuvchilar", label: "Sotuvchilar", icon: Trophy, group: "Boshqaruv" },
-  {
-    href: FILIALLAR,
-    label: "Filiallar",
-    icon: Store,
-    group: "Boshqaruv",
-    sub: [
-      { href: FILIALLAR, label: "Filiallar ro‘yxati", icon: Store },
-      { href: `${FILIALLAR}/hisobot`, label: "Filiallar hisoboti", icon: BarChart3 },
-    ],
-  },
+  { href: FILIALLAR, label: "Filiallar", icon: Store, group: "Boshqaruv" },
   { href: "/admin/sozlamalar", label: "Sozlamalar", icon: Settings, group: "Boshqaruv" },
 ];
 

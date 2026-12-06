@@ -61,7 +61,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         features={resolveFeatures(store.features)}
         branchSwitcher={branchSwitcher}
         kassaOnly={isEmployee}
-        alerts={isEmployee ? undefined : { notifyNewOrders: store.notifyNewOrders, soundAlert: store.soundAlert }}
+        // New-order and delivery reminders link to the Buyurtmalar page, so they stay off while it is hidden.
+        alerts={isEmployee || !resolveFeatures(store.features).customerOrders ? undefined : { notifyNewOrders: store.notifyNewOrders, soundAlert: store.soundAlert }}
         attendance={
           me
             ? {

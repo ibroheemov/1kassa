@@ -7,7 +7,7 @@ import { googleMapsUrl } from "@/lib/mapLinks";
 import { RfModal } from "./RfModal";
 import { BranchFormDrawer } from "./filiallar/BranchFormDrawer";
 import type { BranchRow } from "./filiallar/types";
-import { Hero, TableFoot, exportCsv, readError, usePaged } from "./xodimlar/shared";
+import { TableFoot, exportCsv, readError, usePaged } from "./xodimlar/shared";
 import "./sotuvlar.css";
 import "./yetkazib.css";
 import "./xodimlar/xodimlar.css";
@@ -27,11 +27,6 @@ export function FiliallarView({ branches }: { branches: BranchRow[] }) {
   const [deleting, setDeleting] = useState(false);
   const [settingMainId, setSettingMainId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
-
-  const total = branches.length;
-  const main = branches.find((b) => b.isMain);
-  const employees = branches.reduce((sum, b) => sum + b.employeeCount, 0);
-  const withPlace = branches.filter((b) => b.lat != null && b.lng != null).length;
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -107,42 +102,10 @@ export function FiliallarView({ branches }: { branches: BranchRow[] }) {
 
   return (
     <div className="sv-page xd-page fl-page">
-      <div className="page-h">
-        <div className="ttl">
-          <h1 className="t-h1">Filiallar</h1>
-          <p className="t-body-sm">Filiallar, joylashuvi va xodimlari</p>
-        </div>
-        <div className="acts">
-          <button type="button" className="btn btn-primary btn-lg" onClick={() => setDrawer("new")}>
-            <Plus className="ic" size={18} />
-            Yangi filial
-          </button>
-        </div>
-      </div>
-
-      <div className="sv-kpis">
-        <Hero
-          tone="primary"
-          label="Filiallar"
-          value={total}
-          unit="ta"
-          foot={main ? `Asosiy: ${main.name}` : undefined}
-        />
-        <Hero tone="info" label="Xodimlar" value={employees} unit="ta" foot="Barcha filiallar bo‘yicha" />
-        <Hero tone="success" label="Joylashuvi bor" value={withPlace} unit={`/ ${total}`} foot="Kelishi tekshiriladi" />
-        <Hero
-          tone="brand"
-          label="Joylashuvsiz"
-          value={total - withPlace}
-          unit="ta"
-          foot={total - withPlace > 0 ? "Kelishi tekshirilmaydi" : "Hammasida joylashuv bor"}
-        />
-      </div>
-
       <div className="card sv-card">
         <div className="tbl-bar sv-bar">
-          <div className="control control-soft control-lg sv-search">
-            <Search className="ic" size={16} />
+          <label className="control control-soft control-lg sv-search xd-search">
+            <Search size={24} strokeWidth={1.6} aria-hidden="true" />
             <input
               placeholder="Filial nomi yoki manzili"
               value={query}
@@ -152,16 +115,21 @@ export function FiliallarView({ branches }: { branches: BranchRow[] }) {
               }}
               aria-label="Filial qidirish"
             />
-          </div>
+          </label>
+          <button type="button" className="btn btn-primary btn-lg" onClick={() => setDrawer("new")}>
+            <Plus className="ic" size={18} />
+            Yangi filial
+          </button>
         </div>
 
         {actionError && <div className="alert alert-danger sv-error">{actionError}</div>}
 
         {visible.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <Store className="ic" size={28} />
-            </span>
+          <div className="empty xd-empty">
+            <svg className="xd-empty-outline" aria-hidden="true">
+              <rect />
+            </svg>
+            <Store className="xd-empty-ic" size={48} strokeWidth={1.75} aria-hidden="true" />
             <h4>Filial topilmadi</h4>
             <p>Qidiruvni o‘zgartirib ko‘ring.</p>
           </div>

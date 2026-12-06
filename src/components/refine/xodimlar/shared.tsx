@@ -33,7 +33,7 @@ export function Avatar({
   return <span className={`av av-${size} ${avClass(id)}`}>{initials(name)}</span>;
 }
 
-export type HeroTone = "primary" | "secondary" | "info" | "success" | "brand";
+export type HeroTone = "primary" | "secondary" | "info" | "brand" | "danger";
 
 /** Gradient stat card, same as the hero cards on Sotuvlar and Yetkazib beruvchilar. */
 export function Hero({
