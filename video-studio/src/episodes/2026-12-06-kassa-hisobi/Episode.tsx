@@ -9,31 +9,32 @@ import { Headline } from "../../components/Headline";
 import { KassaPagesMock } from "../../components/KassaPagesMock";
 import { LogoEnd } from "../../components/LogoEnd";
 import { PhoneFrame, PHONE } from "../../components/PhoneFrame";
-import { evenCaptions } from "../../components/Subtitles";
 import { progress } from "../../lib/motion";
 import { ReelFrame } from "../../templates/ReelFrame";
+import { VOICE, VOICE_FILES_PRESENT } from "./voice";
 
 // Shohjahon's script "Kassada qancha pul bo'lishi kerak edi?" (33 s). ANIMATIC: footage slots until the
 // clips exist (set FOOTAGE below), voice lines timed with placeholder even captions until the real voice
 // and captions.json exist.
 
 export const kassaHisobiSchema = z.object({ guides: z.boolean() });
-export const KASSA_HISOBI_SECONDS = 33;
+export const KASSA_HISOBI_SECONDS = 34;
 const EP = "episodes/2026-12-06-kassa-hisobi";
 
 // Drop prepared clips in public/episodes/2026-12-06-kassa-hisobi/ and put their names here.
 const FOOTAGE: Record<"s1" | "s2" | "s3" | "s5", string | undefined> = { s1: undefined, s2: undefined, s3: undefined, s5: undefined };
 
-// Spoken lines with their planned start/end (seconds). Replaced by captions.json once the voice exists.
-const LINES: [string, number, number][] = [
-  ["Do'kon yopildi. Endi kassani sanash kerak...", 0.6, 3.8],
-  ["Bir daqiqa... bu pul qayerga ketdi?", 5.4, 7.6],
-  ["Hisob-kitob to'g'ri kelmayapti. Bir joyda xatolik bor. Lekin qayerda?", 7.9, 11.8],
-  ["Har kuni shu holatni boshdan kechirish shartmi?", 12.5, 15.4],
-  ["1kassa bilan bugungi savdoni va kassada aynan qancha pul bo'lishi kerakligini bir bosishda ko'ring.", 17.4, 24.8],
-  ["Kunning oxirida taxmin emas, aniq hisob kerak.", 26.4, 29.4],
-];
-const CAPTIONS: Caption[] = LINES.flatMap(([text, a, b]) => evenCaptions(text, a * 1000, b * 1000));
+// Subtitles from the ElevenLabs word timings, placed where each line starts.
+const CAPTIONS: Caption[] = VOICE.flatMap((line) =>
+  line.words.map(([text, a, b], i) => ({
+    text,
+    startMs: Math.round((line.at + a) * 1000),
+    endMs: Math.round((line.at + b) * 1000),
+    timestampMs: null,
+    confidence: null,
+    pageBreakAfter: i === line.words.length - 1,
+  })),
+);
 
 const TopText: React.FC<{ text: string; size?: number }> = ({ text, size = TYPE.headline }) => (
   <div
@@ -94,35 +95,43 @@ export const KassaHisobi: React.FC<z.infer<typeof kassaHisobiSchema>> = ({ guide
         <FootageSlot src={FOOTAGE.s1} shot="Kechki payt. Do‘kon egasi kassadagi pulni sanayapti, yana bir marta. Stolda cheklar, kalkulyator, pul." />
         <TopText text="Kassada qancha pul bo'lishi *kerak edi?*" />
       </Sequence>
-      <Sequence from={5 * fps} durationInFrames={7 * fps} name="2 Confusion">
+      <Sequence from={5 * fps} durationInFrames={9 * fps} name="2 Confusion">
         <FootageSlot src={FOOTAGE.s2} shot="Kalkulyatorga qaraydi, qoshlarini chimiradi, pulni yana sanaydi. Yuzida tushunmovchilik." />
         <Sequence from={Math.round(2.8 * fps)} layout="none" name="Text">
           <TopText text="Hisob *mos kelmayapti...*" />
         </Sequence>
       </Sequence>
-      <Sequence from={12 * fps} durationInFrames={5 * fps} name="3 Realization">
+      <Sequence from={14 * fps} durationInFrames={4 * fps} name="3 Realization">
         <FootageSlot src={FOOTAGE.s3} shot="Kamera puldan yuziga o‘tadi. Charchagan. Telefoniga qaraydi." push={1.1} />
       </Sequence>
-      <Sequence from={17 * fps} durationInFrames={9 * fps} name="4 Solution">
+      <Sequence from={18 * fps} durationInFrames={9 * fps} name="4 Solution">
         <PhoneScene />
       </Sequence>
-      <Sequence from={26 * fps} durationInFrames={5 * fps} name="5 Payoff">
+      <Sequence from={27 * fps} durationInFrames={5 * fps} name="5 Payoff">
         <FootageSlot src={FOOTAGE.s5} shot="Xotirjam. Daftarni yopadi, telefonni qo‘yadi, do‘kon chiroqlarini o‘chiradi." />
         <LightsOff />
       </Sequence>
-      <Sequence from={31 * fps} durationInFrames={2 * fps} name="6 Logo">
+      <Sequence from={32 * fps} durationInFrames={2 * fps} name="6 Logo">
         <LogoEnd line="Kassa hisobini osonlashtiring." cta="Sizda ham shunday bo'lganmi? Izohlarda yozing." />
       </Sequence>
 
+      {/* Voice */}
+      {VOICE_FILES_PRESENT
+        ? VOICE.map((line) => (
+            <Sequence key={line.file} from={Math.round(line.at * fps)} durationInFrames={Math.ceil((line.duration + 0.3) * fps)} name={`Voice ${line.file}`}>
+              <Audio src={staticFile(`${EP}/voice/${line.file}`)} />
+            </Sequence>
+          ))
+        : null}
       {/* Music: quiet tense bed, then confident from the turn in scene 3 */}
-      <Sequence durationInFrames={17 * fps} name="Music tense">
-        <Audio src={staticFile(`${EP}/bed-tense.wav`)} volume={(f) => interpolate(f, [0, 15 * fps, 17 * fps], [0.3, 0.3, 0], { extrapolateRight: "clamp" })} />
+      <Sequence durationInFrames={18 * fps} name="Music tense">
+        <Audio src={staticFile(`${EP}/bed-tense.wav`)} volume={(f) => interpolate(f, [0, 16 * fps, 18 * fps], [0.16, 0.16, 0], { extrapolateRight: "clamp" })} />
       </Sequence>
-      <Sequence from={16 * fps} durationInFrames={17 * fps} name="Music confident">
-        <Audio src={staticFile(`${EP}/bed-confident.wav`)} volume={(f) => interpolate(f, [0, fps], [0, 0.4], { extrapolateRight: "clamp" })} />
+      <Sequence from={17 * fps} durationInFrames={17 * fps} name="Music confident">
+        <Audio src={staticFile(`${EP}/bed-confident.wav`)} volume={(f) => interpolate(f, [0, fps], [0, 0.2], { extrapolateRight: "clamp" })} />
       </Sequence>
       {/* Clock ticks through the tense part, cash counting in scenes 1 and 2 */}
-      {Array.from({ length: 12 }, (_, i) => (
+      {Array.from({ length: 14 }, (_, i) => (
         <Sequence key={`clock${i}`} from={i * fps} durationInFrames={6} name="Clock">
           <Audio src={staticFile("shared/sfx/clock.wav")} volume={0.35} />
         </Sequence>
@@ -132,13 +141,13 @@ export const KassaHisobi: React.FC<z.infer<typeof kassaHisobiSchema>> = ({ guide
           <Audio src={staticFile("shared/sfx/cash-count.wav")} volume={0.45} />
         </Sequence>
       ))}
-      <Sequence from={17 * fps - 10} durationInFrames={20} name="Whoosh">
+      <Sequence from={18 * fps - 10} durationInFrames={20} name="Whoosh">
         <Audio src={staticFile("shared/sfx/whoosh.wav")} volume={0.3} />
       </Sequence>
-      <Sequence from={17 * fps + Math.round(3.6 * fps)} durationInFrames={10} name="Tap">
+      <Sequence from={18 * fps + Math.round(3.6 * fps)} durationInFrames={10} name="Tap">
         <Audio src={staticFile("shared/sfx/tick.wav")} volume={0.4} />
       </Sequence>
-      <Sequence from={31 * fps + 10} durationInFrames={15} name="Logo beep">
+      <Sequence from={32 * fps + 10} durationInFrames={15} name="Logo beep">
         <Audio src={staticFile("shared/sfx/scan-beep.mp3")} volume={0.55} />
       </Sequence>
     </ReelFrame>
