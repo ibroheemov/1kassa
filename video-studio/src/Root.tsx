@@ -3,6 +3,7 @@ import { Composition, Folder } from "remotion";
 import { VIDEO } from "./brand/tokens";
 import { loadBrandFonts } from "./brand/fonts";
 import { BrandTest, brandTestSchema } from "./episodes/brand-test/BrandTest";
+import { KASSA_HISOBI_SECONDS, KassaHisobi, kassaHisobiSchema } from "./episodes/2026-12-06-kassa-hisobi/Episode";
 import { KASSA_TEASER_FRAMES, KassaFarqiTeaser, kassaTeaserSchema } from "./episodes/2026-12-06-kassa-farqi/Teaser";
 import { QARZ_TEASER_FRAMES, QarzDaftariTeaser, qarzTeaserSchema } from "./episodes/2026-12-06-qarz-daftari/Teaser";
 
@@ -26,6 +27,16 @@ export const RemotionRoot: React.FC = () => {
         />
       </Folder>
       <Folder name="Episodes">
+        <Composition
+          id="2026-12-06-kassa-hisobi"
+          component={KassaHisobi}
+          schema={kassaHisobiSchema}
+          defaultProps={{ guides: false }}
+          durationInFrames={KASSA_HISOBI_SECONDS * VIDEO.fps}
+          fps={VIDEO.fps}
+          width={VIDEO.width}
+          height={VIDEO.height}
+        />
         <Composition
           id="2026-12-06-qarz-daftari-teaser"
           component={QarzDaftariTeaser}

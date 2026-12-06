@@ -81,6 +81,7 @@ export const COLOR = {
 
   // Overlays
   scrim: "rgba(10, 17, 34, 0.72)",
+  subtitleBox: "rgba(15, 24, 48, 0.88)",
   guide: "rgba(255, 60, 90, 0.9)",
   guideFill: "rgba(255, 60, 90, 0.18)",
 } as const;

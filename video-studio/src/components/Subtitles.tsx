@@ -83,11 +83,16 @@ export const Subtitles: React.FC<SubtitlesProps> = ({ captions, offsetMs = 0 }) 
             textAlign: "center",
             maxWidth: SUBTITLE.maxWidth,
             // Clip anything past 2 lines so a bad page can never show a third.
-            maxHeight: TYPE.subtitle * LINE_HEIGHT.body * SUBTITLE.maxLines + 4,
+            maxHeight: TYPE.subtitle * LINE_HEIGHT.body * SUBTITLE.maxLines + 20,
             overflow: "hidden",
             textWrap: "balance",
             color: COLOR.textOnDark,
-            textShadow: `0 4px 18px ${COLOR.navyDeep}, 0 2px 4px ${COLOR.navyDeep}`,
+            // A soft navy box keeps subtitles readable over footage and light product UI alike.
+            backgroundColor: COLOR.subtitleBox,
+            padding: "6px 22px 10px",
+            borderRadius: 20,
+            boxDecorationBreak: "clone",
+            WebkitBoxDecorationBreak: "clone",
           }}
         >
           {page.words.map((w, i) => {

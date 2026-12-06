@@ -140,6 +140,22 @@ def make_sfx(rng):
     k = kick(int(0.5 * SR))
     sub = np.sin(2 * np.pi * 50 * np.arange(len(k)) / SR) * env(len(k), 0.002, 0.3)
     out["hit"] = k + 0.5 * sub
+    # Banknote flicks: a run of short, bright paper snaps (cash being counted).
+    n = int(1.6 * SR)
+    flick = np.zeros(n)
+    t0 = 0.0
+    while t0 < 1.45:
+        m = int(0.035 * SR)
+        b = rng.standard_normal(m)
+        b = np.diff(b, prepend=0) * env(m, 0.0008, 0.01)
+        i = int(t0 * SR)
+        flick[i:i + m] += b * rng.uniform(0.6, 1.0)
+        t0 += rng.uniform(0.09, 0.14)
+    out["cash-count"] = flick
+    # Clock tick: a dry wooden click.
+    n = int(0.04 * SR)
+    t = np.arange(n) / SR
+    out["clock"] = (np.sin(2 * np.pi * 1600 * t) + 0.5 * rng.standard_normal(n)) * env(n, 0.0003, 0.004)
     return out
 
 

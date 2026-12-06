@@ -8,7 +8,7 @@ import { BrandMark } from "./BrandMark";
 // The closing logo: at most 2 s (60 frames). Put it in a <Sequence durationInFrames={2 * fps}>.
 // The lockup settles into place (no spin, no bounce), then the optional line underneath.
 
-export const LogoEnd: React.FC<{ line?: string; ground?: string }> = ({ line, ground = COLOR.navy }) => {
+export const LogoEnd: React.FC<{ line?: string; cta?: string; ground?: string }> = ({ line, cta, ground = COLOR.navy }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const p = progress(frame, 0, 0.6 * fps);
@@ -47,6 +47,20 @@ export const LogoEnd: React.FC<{ line?: string; ground?: string }> = ({ line, gr
             }}
           >
             {uz(line)}
+          </div>
+        ) : null}
+        {cta ? (
+          <div
+            style={{
+              fontFamily: FONT.ui,
+              fontWeight: WEIGHT.bold,
+              fontSize: TYPE.label,
+              color: COLOR.accent,
+              textAlign: "center",
+              opacity: progress(frame, 0.7 * fps, 0.4 * fps),
+            }}
+          >
+            {uz(cta)}
           </div>
         ) : null}
       </div>

@@ -20,7 +20,12 @@ Read CLAUDE.md first, then this. Updated 2026-12-06.
 - `2026-12-06-kassa-farqi-teaser` (till doesn't match -> shift close count shows kamomad)
 New components: NotebookPage, SpeechBubble, PhoneFrame, QarzDaftariMock, ReceiptTape, ShiftCloseMock, format (som).
 
-## Current video
+## Main Reel: `2026-12-06-kassa-hisobi` (Shohjahon's own script, Uzbek, 33 s)
+Animatic rendered (footage slots + placeholder caption timing). Waiting on: footage for scenes 1/2/3/5,
+voice (who records, who says the dialogue line), decision on "bir bosishda" (app needs two screens:
+Sotuvlar -> Bugun and Kassa -> Naqd). Script and gate: `src/episodes/2026-12-06-kassa-hisobi/script.md`.
+
+## Earlier drafts
 `src/episodes/2026-12-06-qarz-daftari/script.md`: "Qarz daftaringiz" draft v1 (UZ, RU option), ~28 s.
 Waiting for: script approval, language choice (UZ / RU / both), free-trial length and where the CTA sends
 people, and vertical footage of a shop owner with a paper qarz daftari for frame 0 + a phone screen recording
