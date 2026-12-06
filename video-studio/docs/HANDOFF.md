@@ -15,11 +15,17 @@ Read CLAUDE.md first, then this. Updated 2026-12-06.
   (ElevenLabs alignment or local Whisper), ElevenLabs TTS, synthesized music bed + SFX with beat grid, clean:temp.
 - Skills: media-intake, episode-build, render-qa, handoff-update + official Remotion skills.
 
+## Teasers built (15 s, music + text, no voice, DRAFT)
+- `2026-12-06-qarz-daftari-teaser` (paper debt notebook -> Qarz daftari page)
+- `2026-12-06-kassa-farqi-teaser` (till doesn't match -> shift close count shows kamomad)
+New components: NotebookPage, SpeechBubble, PhoneFrame, QarzDaftariMock, ReceiptTape, ShiftCloseMock, format (som).
+
 ## Current video
 `src/episodes/2026-12-06-qarz-daftari/script.md`: "Qarz daftaringiz" draft v1 (UZ, RU option), ~28 s.
 Waiting for: script approval, language choice (UZ / RU / both), free-trial length and where the CTA sends
 people, and vertical footage of a shop owner with a paper qarz daftari for frame 0 + a phone screen recording
-of the Qarz daftari page.
+of the Qarz daftari page. Same for `2026-12-06-kassa-farqi/script.md` (footage: hands counting cash at
+closing + a phone recording of "Smenani yopish").
 
 ## Decisions so far
 - On-screen apostrophes: o‘ g‘ = U+2018, tutuq belgisi = U+2019 (same as the app).

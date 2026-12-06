@@ -59,6 +59,26 @@ export const COLOR = {
   success: "#16A06A",
   danger: "#C93245",
 
+  // Props (real-world objects drawn in scenes, e.g. the paper qarz daftari)
+  paperCream: "#F3EBDA",
+  paperLine: "#B9C7E0",
+  paperMargin: "#D9534F",
+  ink: "#24305E",
+  inkStrike: "#B3261E",
+
+  // Product UI mock (from refine-tokens.css)
+  uiBg: "#F4F6FA",
+  uiSurface: "#FFFFFF",
+  uiLine: "#E3E7EE",
+  uiText: "#0F1729",
+  uiText2: "#546075",
+  uiDangerSoft: "#FDEDEF",
+  uiDangerText: "#C02B41",
+  uiSuccessSoft: "#E6F6EE",
+  uiSuccessText: "#0D7A50",
+  uiWarningSoft: "#FFF5DF",
+  uiWarningText: "#8F5508",
+
   // Overlays
   scrim: "rgba(10, 17, 34, 0.72)",
   guide: "rgba(255, 60, 90, 0.9)",
