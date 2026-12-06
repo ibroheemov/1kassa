@@ -22,9 +22,9 @@ export const FEATURES: FeatureDefinition[] = [
   {
     key: "installments",
     label: "Bo‘lib to‘lash",
-    description: "Kassada “Bo‘lib to‘lash” bilan sotish va yon menyuda shartnomalar sahifasi ochiladi.",
+    description: "Kassada va “Bo‘lib to‘lash” sahifasida yangi shartnoma tuzish mumkin. O‘chirilsa, mavjud shartnomalar sahifada qoladi.",
     area: "Savdo",
-    default: false,
+    default: true,
   },
   {
     key: "wholesale",

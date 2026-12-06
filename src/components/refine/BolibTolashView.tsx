@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Printer, Search } from "lucide-react";
+import { CalendarClock, Plus, Printer, Search } from "lucide-react";
 import { formatCompact, formatSom } from "@/lib/format";
 import type { Contract, ContractStatus, InstallmentSummary } from "@/lib/installmentPlans";
 import type { DueState } from "@/lib/installmentPlan";
 import { printContract } from "@/lib/printContract";
 import { GroupedInput } from "./GroupedInput";
 import { RfDrawer, RfField, RfSegment } from "./RfModal";
+import { NewContract, type ContractCustomer } from "./NewContract";
 import { readError } from "./xodimlar/shared";
 import "./sotuvlar.css";
 import "./xodimlar/xodimlar.css";
@@ -43,7 +44,21 @@ const shortDate = (date: string) => date.split("-").reverse().join(".");
 type Store = { name: string; phone: string | null };
 
 /** Savdo -> Bo‘lib to‘lash: the installment contracts, their schedules and payments. */
-export function BolibTolashView({ contracts, summary, store }: { contracts: Contract[]; summary: InstallmentSummary; store: Store }) {
+export function BolibTolashView({
+  contracts,
+  summary,
+  customers,
+  canCreate,
+  store,
+}: {
+  canCreate: boolean;
+  contracts: Contract[];
+  summary: InstallmentSummary;
+  customers: ContractCustomer[];
+  store: Store;
+}) {
+  const router = useRouter();
+  const [adding, setAdding] = useState(false);
   const [tab, setTab] = useState<Tab>("active");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -52,13 +67,14 @@ export function BolibTolashView({ contracts, summary, store }: { contracts: Cont
   const rows = contracts.filter(
     (c) => filter(c) && (!q || `${c.customerName} ${c.customerPhone ?? ""} ${c.number}`.toLowerCase().includes(q)),
   );
-  const open = contracts.find((c) => c.id === openId) ?? null;
+  // A contract just made is known by its sale until the refreshed list brings its id.
+  const open = contracts.find((c) => c.id === openId || c.saleId === openId) ?? null;
 
   const cards: [string, number, string][] = [
     ["Jami qoldiq", summary.outstanding, "sv-hero-primary"],
     ["7 kunda kutiladi", summary.dueThisWeek, "sv-hero-secondary"],
     ["Muddati o‘tgan", summary.overdue, "sv-hero-danger"],
-    ["Shu oy yig‘ildi", summary.collectedThisMonth, "sv-hero-success"],
+    ["Shu oy yig‘ildi", summary.collectedThisMonth, "sv-hero-info"],
   ];
 
   return (
@@ -90,6 +106,12 @@ export function BolibTolashView({ contracts, summary, store }: { contracts: Cont
             <Search size={24} strokeWidth={1.6} aria-hidden="true" />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Mijoz, telefon yoki raqam" aria-label="Qidirish" />
           </label>
+          {canCreate && (
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => setAdding(true)}>
+              <Plus className="ic" size={18} />
+              Shartnoma qo‘shish
+            </button>
+          )}
         </div>
 
         {rows.length === 0 ? (
@@ -99,7 +121,7 @@ export function BolibTolashView({ contracts, summary, store }: { contracts: Cont
             </svg>
             <CalendarClock className="xd-empty-ic" size={48} strokeWidth={1.75} aria-hidden="true" />
             <h4>Shartnoma yo‘q</h4>
-            <p>“Yangi sotuv” sahifasida “Bo‘lib to‘lash” bilan sotilganda shu yerda ko‘rinadi.</p>
+            <p>“Shartnoma qo‘shish” tugmasi yoki “Yangi sotuv” sahifasidagi “Bo‘lib to‘lash” orqali tuziladi.</p>
           </div>
         ) : (
           <div className="tbl-wrap">
@@ -152,6 +174,19 @@ export function BolibTolashView({ contracts, summary, store }: { contracts: Cont
           </div>
         )}
       </div>
+
+      {adding && (
+        <NewContract
+          customers={customers}
+          onClose={() => setAdding(false)}
+          onCreated={(saleId) => {
+            setAdding(false);
+            setTab("active");
+            setOpenId(saleId);
+            router.refresh();
+          }}
+        />
+      )}
 
       {open && <ContractDrawer key={open.id} contract={open} store={store} onClose={() => setOpenId(null)} />}
     </div>
@@ -307,7 +342,7 @@ function ContractDrawer({ contract: c, store, onClose }: { contract: Contract; s
       </p>
       {/* Only before the first monthly payment: the sale is undone and the down payment given back. */}
       {c.paid === 0 && c.saleId && (
-        <button type="button" className="btn btn-outline btn-sm" onClick={cancel} disabled={saving}>
+        <button type="button" className="btn btn-danger-soft btn-lg ins-cancel" onClick={cancel} disabled={saving}>
           {confirmCancel ? `Ha, bekor qilish (${formatSom(c.downPayment)} qaytariladi)` : "Shartnomani bekor qilish"}
         </button>
       )}

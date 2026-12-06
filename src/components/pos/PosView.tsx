@@ -7,10 +7,8 @@ import { productImages } from "@/lib/productImages";
 import { useRouter } from "next/navigation";
 import { BarcodeScannerModal } from "./BarcodeScannerModal";
 import { ReceiptModal } from "./ReceiptModal";
-import { MixedPaymentModal } from "./MixedPaymentModal";
 import { FigmaPosView } from "./FigmaPosView";
-import { defaultInstallmentTerms, type InstallmentState } from "./InstallmentSection";
-import { buildSchedule, installmentTotals, isYmd } from "@/lib/installmentPlan";
+import { InstallmentModal, type InstallmentTerms } from "./InstallmentModal";
 import { useSaleDrafts } from "./useSaleDrafts";
 import type { SaleDraftDto } from "@/lib/saleDrafts";
 import { resolveFeatures, type Features } from "@/lib/features";
@@ -32,7 +30,7 @@ export type PriceAdjustment = {
   value: number;
 };
 
-export type PaymentMethod = "CASH" | "CARD" | "CREDIT" | "MIXED";
+export type PaymentMethod = "CASH" | "CARD" | "MIXED";
 
 type LastSale = ReceiptSale;
 
@@ -117,13 +115,9 @@ export function PosView({
   const [discountUnit, setDiscountUnit] = useState<"percent" | "amount">("percent");
   const [mixedCash, setMixedCash] = useState(0);
   const [mixedCard, setMixedCard] = useState(0);
-  const [mixedCredit, setMixedCredit] = useState(0);
   const [mixedCustomAmounts, setMixedCustomAmounts] = useState<Record<string, number>>({});
-  const [mixedModalOpen, setMixedModalOpen] = useState(false);
   const [standaloneCustomMethod, setStandaloneCustomMethod] = useState<string | null>(null);
   const [settlementDate, setSettlementDate] = useState("");
-  const defaultDueDate = () => new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-  const [dueDate, setDueDate] = useState(defaultDueDate);
   const [settlementNote, setSettlementNote] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -132,8 +126,7 @@ export function PosView({
   const [lightboxProduct, setLightboxProduct] = useState<ProductWithCategory | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [lastSale, setLastSale] = useState<LastSale | null>(null);
-  const [installmentOn, setInstallmentOn] = useState(false);
-  const [installmentTerms, setInstallmentTerms] = useState(defaultInstallmentTerms);
+  const [installmentOpen, setInstallmentOpen] = useState(false);
   const [receiptPreviewOpen, setReceiptPreviewOpen] = useState(false);
 
   useEffect(() => {
@@ -259,7 +252,7 @@ export function PosView({
     () => Object.values(mixedCustomAmounts).reduce((s, v) => s + v, 0),
     [mixedCustomAmounts]
   );
-  const mixedEntered = mixedCash + mixedCard + mixedCredit + mixedCustomTotal;
+  const mixedEntered = mixedCash + mixedCard + mixedCustomTotal;
   // Paying more than the total is allowed when the extra is handed back as cash change ("Qaytim").
   const overpaid =
     method === "MIXED" && !standaloneCustomMethod && total > 0
@@ -280,34 +273,9 @@ export function PosView({
     () => customers.find((c) => c.id === customerId) ?? null,
     [customers, customerId]
   );
-  // A client is optional, except where the sale needs one (Qarz/nasiya is tied to a client's debt, and a
-  // delivery order is created from the client's details).
-  // "Bo‘lib to‘lash": its own terms replace the payment methods. The server prices it again from the same markups.
-  const installment: InstallmentState = (() => {
-    const terms = installmentTerms;
-    const { base, total } = installmentTotals(
-      cart.map((l) => ({ unitPrice: cartUnitPrice(l), qty: l.qty, markups: l.product.installmentMarkups })),
-      terms.months,
-      discountAmount,
-    );
-    const financed = total - terms.downPayment;
-    const valid = cart.length > 0 && financed >= terms.months && isYmd(terms.firstDueDate);
-    return {
-      on: Boolean(features?.installments) && installmentOn,
-      terms,
-      base,
-      total,
-      schedule: valid ? buildSchedule(financed, terms.months, terms.firstDueDate) : [],
-    };
-  })();
-  const hasCreditPart = !standaloneCustomMethod && (method === "CREDIT" || (method === "MIXED" && mixedCredit > 0));
-  const customerRequiredReason: string | null = installment.on
-    ? "Bo‘lib to‘lash uchun mijozni tanlang"
-    : hasCreditPart
-    ? "Nasiya (qarz) uchun mijozni tanlang"
-    : needsDelivery
-      ? "Yetkazib berish uchun mijozni tanlang"
-      : null;
+  // A client is optional, except where the sale needs one (a delivery order is created from the client's
+  // details).
+  const customerRequiredReason: string | null = needsDelivery ? "Yetkazib berish uchun mijozni tanlang" : null;
   const customerChosen = customerMode === "existing" ? !!customerId : !!newCustomerName.trim();
   const customerInfoMissing = customerRequiredReason !== null && !customerChosen;
   const filteredCustomers = useMemo(() => {
@@ -338,13 +306,9 @@ export function PosView({
     setPaymentChosen(false);
     setMixedCash(0);
     setMixedCard(0);
-    setMixedCredit(0);
     setMixedCustomAmounts({});
     setStandaloneCustomMethod(null);
-    setInstallmentOn(false);
-    setInstallmentTerms(defaultInstallmentTerms());
     setSettlementDate("");
-    setDueDate(defaultDueDate());
     setSettlementNote("");
   }
 
@@ -404,11 +368,7 @@ export function PosView({
   }
 
   /** Sells the cart as an installment contract; resolves to the refusal, or "" once saved. */
-  async function sellInstallment() {
-    const { terms, schedule } = installment;
-    if (!cart.length) return "Savatcha bo'sh";
-    if (!schedule.length) return "Boshlang‘ich to‘lov jami summadan kam bo‘lishi kerak";
-    if (customerMode === "new" ? !newCustomerName.trim() : !customerId) return "Bo‘lib to‘lash uchun mijozni tanlang";
+  async function checkoutInstallment(terms: InstallmentTerms) {
     if (needsDelivery && (!deliveryDate || !deliveryTime)) return "Yetkazib berish sanasi va vaqtini tanlang";
     const name = customerMode === "new" ? newCustomerName.trim() : (selectedCustomer?.name ?? null);
     const resolved = await resolveCustomer();
@@ -464,13 +424,6 @@ export function PosView({
 
   async function checkout() {
     setError("");
-    if (installment.on) {
-      setSubmitting(true);
-      const refused = await sellInstallment();
-      setSubmitting(false);
-      setError(refused);
-      return;
-    }
     if (!cart.length) {
       setError("Savatcha bo'sh");
       return;
@@ -512,8 +465,6 @@ export function PosView({
 
     const cashAmount = standaloneCustomMethod ? 0 : method === "CASH" ? total : method === "MIXED" ? mixedCash - (changeCovered ? overpaid : 0) : 0;
     const cardAmount = standaloneCustomMethod ? 0 : method === "CARD" ? total : method === "MIXED" ? mixedCard : 0;
-    const creditAmount =
-      standaloneCustomMethod ? 0 : method === "CREDIT" ? total : method === "MIXED" ? mixedCredit : 0;
     const customAmounts = standaloneCustomMethod
       ? { [standaloneCustomMethod]: total }
       : method === "MIXED"
@@ -535,14 +486,12 @@ export function PosView({
         employeeId: employeeId || undefined,
         cashAmount,
         cardAmount,
-        creditAmount,
         customAmounts,
         needsDelivery,
         deliveryAddress: deliveryAddress.trim(),
         // ISO with the browser's UTC offset: a bare local time would be read in the server's time zone.
         deliveryDate: needsDelivery ? new Date(`${deliveryDate}T${deliveryTime}`).toISOString() : undefined,
         settlementDate: hasDeferredSelection ? settlementDate : undefined,
-        dueDate: creditAmount > 0 ? dueDate : undefined,
         settlementNote: hasDeferredSelection ? settlementNote.trim() : undefined,
       }),
     });
@@ -584,21 +533,15 @@ export function PosView({
         />
       )}
 
-      <MixedPaymentModal
-        open={mixedModalOpen}
-        onClose={() => setMixedModalOpen(false)}
-        total={total}
-        cash={mixedCash}
-        card={mixedCard}
-        credit={mixedCredit}
-        customMethods={customPaymentMethods}
-        customAmounts={mixedCustomAmounts}
-        onChangeCash={setMixedCash}
-        onChangeCard={setMixedCard}
-        onChangeCredit={setMixedCredit}
-        onChangeCustom={(name, v) => setMixedCustomAmounts((prev) => ({ ...prev, [name]: v }))}
-        onConfirm={() => setMixedModalOpen(false)}
-      />
+      {installmentOpen && (
+        <InstallmentModal
+          lines={cart.map((l) => ({ unitPrice: cartUnitPrice(l), qty: l.qty, markups: l.product.installmentMarkups }))}
+          discount={discountAmount}
+          customerName={customerMode === "new" ? newCustomerName.trim() || null : (selectedCustomer?.name ?? null)}
+          onClose={() => setInstallmentOpen(false)}
+          onSubmit={checkoutInstallment}
+        />
+      )}
 
       {lightboxProduct && lightboxImages.length > 0 && (
         <ImageLightbox
@@ -660,18 +603,15 @@ export function PosView({
         enableMixedPayment={enableMixedPayment}
         mixedCash={mixedCash}
         mixedCard={mixedCard}
-        mixedCredit={mixedCredit}
         overpaid={overpaid}
         paymentMismatch={paymentMismatch}
         mixedCustomAmounts={mixedCustomAmounts}
         setMixedCash={setMixedCash}
         setMixedCard={setMixedCard}
-        setMixedCredit={setMixedCredit}
         setMixedCustomAmounts={setMixedCustomAmounts}
         hasDeferredSelection={hasDeferredSelection}
         settlementDate={settlementDate}
         settlementNote={settlementNote}
-        dueDate={dueDate}
         error={error}
         success={success}
         submitting={submitting}
@@ -700,11 +640,9 @@ export function PosView({
         setStandaloneCustomMethod={setStandaloneCustomMethod}
         setSettlementDate={setSettlementDate}
         setSettlementNote={setSettlementNote}
-        setDueDate={setDueDate}
         checkout={checkout}
-        installment={installment}
-        setInstallmentOn={setInstallmentOn}
-        setInstallmentTerms={setInstallmentTerms}
+        onInstallment={() => setInstallmentOpen(true)}
+        dialogOpen={installmentOpen}
         setScannerOpen={setScannerOpen}
         setReceiptPreviewOpen={setReceiptPreviewOpen}
         drafts={saleDrafts.drafts}

@@ -1,4 +1,4 @@
-/* The installment row at the till and the contract view: the totals and the monthly schedule. */
+/* Installment terms at the till and the contract view: the totals and the monthly schedule. */
 .refine-ds .ins-sum { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: var(--sp-4); border-radius: var(--r-lg); background: var(--surface-2); }
 .refine-ds .ins-sum > div { display: flex; justify-content: space-between; gap: var(--sp-3); }
 .refine-ds .ins-sum dt { color: var(--text-3); }
@@ -13,4 +13,14 @@
 @media (max-width: 1100px) {
   .refine-ds .sv-page .ins-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.figma-pos .figma-installment-section .ins-sum { margin: 0; }
+/* "Yangi shartnoma": the picked customer, search results and quantities. */
+.refine-ds .ins-picked { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.refine-ds .ins-picked > div, .refine-ds .ins-result { display: flex; flex-direction: column; gap: 2px; }
+.refine-ds .ins-picked span, .refine-ds .ins-result span { color: var(--text-3); font-size: var(--fs-sm); }
+.refine-ds .ins-result { width: 100%; padding: 8px 12px; border: 1px solid var(--line-soft); border-radius: var(--r-md); background: transparent; text-align: left; cursor: pointer; }
+.refine-ds .ins-result:hover { background: var(--hover); }
+.refine-ds .ins-link { align-self: flex-start; }
+.refine-ds .ins-qty { display: inline-flex; align-items: center; gap: 8px; }
+/* In the drawer's column a button would be squashed when the content is taller than the screen. */
+.refine-ds .ins-cancel { flex: none; }
+.refine-ds .ins-link { flex: none; }

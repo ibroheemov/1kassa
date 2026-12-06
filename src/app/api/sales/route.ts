@@ -55,6 +55,10 @@ export async function POST(req: NextRequest) {
     where: { id: session.storeId },
     select: { deferredPaymentMethods: true, features: true },
   });
+  // Credit is only given as an installment contract.
+  if (!installment && (paymentMethod === "CREDIT" || creditAmount > 0)) {
+    return NextResponse.json({ error: "Qarzga savdo faqat “Bo‘lib to‘lash” orqali qilinadi" }, { status: 400 });
+  }
   if (installment) {
     const today = todayYmd();
     const refuse = (error: string) => NextResponse.json({ error }, { status: 400 });
@@ -81,7 +85,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Pul kelish sanasini tanlang" }, { status: 400 });
   }
 
-  const dueDate: string | undefined = body.dueDate;
   const needsDelivery: boolean = Boolean(body.needsDelivery);
   const deliveryAddress: string = typeof body.deliveryAddress === "string" ? body.deliveryAddress.trim() : "";
   const deliveryDate: string | undefined = typeof body.deliveryDate === "string" && body.deliveryDate ? body.deliveryDate : undefined;
@@ -96,10 +99,6 @@ export async function POST(req: NextRequest) {
   const work = await workDrawer(session, branchId);
   if (!work.ok) return work.response;
   const drawerId = work.drawerId;
-  if ((paymentMethod === "CREDIT" || creditAmount > 0) && !customerId) {
-    return NextResponse.json({ error: "Nasiya uchun mijoz tanlang" }, { status: 400 });
-  }
-
   if (employeeId) {
     const employee = await prisma.employee.findFirst({
       where: { id: employeeId, storeId: session.storeId, OR: [{ branchId }, { branchId: null }] },
@@ -233,11 +232,7 @@ export async function POST(req: NextRequest) {
           customerId,
           totalAmount: creditAmount,
           paidAmount: 0,
-          dueDate: schedule
-            ? new Date(schedule[0].date)
-            : dueDate
-              ? new Date(dueDate)
-              : new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
+          dueDate: new Date(schedule![0].date),
           ...(installment && schedule
             ? {
                 plan: {
