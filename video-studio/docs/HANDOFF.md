@@ -67,3 +67,8 @@ npm run render -- BrandTest out/previews/BrandTest.mp4 && npm run qa -- out/prev
 - Mastering now runs a gentle compressor + limiter before two-pass loudnorm, so linear loudnorm reaches -14 LUFS.
 - QA all pass: 34.00 s, -14.4 LUFS, -1.4 dBTP. Voice sits ~10 dB over the music bed.
 - Still open: live-action footage for scenes 1/2/3/5 (animated placeholders for now).
+
+## 2026-12-06: kassa-hisobi voiced v2 (AI stills)
+- Scenes 1/2/3/5 use AI stills (ElevenLabs flow eRWFA6FELtpez2tKWhRg, Seedream 5 Pro, ~3.3k credits), one character via S1 as reference.
+- Stills in public/.../stills/ are the 576x1024 previews upscaled to 1152x2048. For a sharper final, drop the full-res PNGs there under the same names.
+- FootageSlot now takes stills (.jpg/.png/.webp) with push + drift. Scene 2 has a punch-in at 4.4 s.
