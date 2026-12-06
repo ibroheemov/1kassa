@@ -25,6 +25,11 @@ Animatic rendered (footage slots + placeholder caption timing). Waiting on: foot
 voice (who records, who says the dialogue line), decision on "bir bosishda" (app needs two screens:
 Sotuvlar -> Bugun and Kassa -> Naqd). Script and gate: `src/episodes/2026-12-06-kassa-hisobi/script.md`.
 
+Voice test (2026-12-06): ElevenLabs voice_id bDJQcOh7Vzvk2j8eRgfy ("Farrukh", Uzbek, middle-aged male),
+model eleven_v4, made via the ElevenLabs connector in the project chat. Waiting for the person's approval.
+The cloud sandbox can't download ElevenLabs audio (elevenlabsusercontent.com is blocked), so voice files reach
+the studio via the person's computer or an upload (put them in inbox/kassa-hisobi/).
+
 ## Earlier drafts
 `src/episodes/2026-12-06-qarz-daftari/script.md`: "Qarz daftaringiz" draft v1 (UZ, RU option), ~28 s.
 Waiting for: script approval, language choice (UZ / RU / both), free-trial length and where the CTA sends
