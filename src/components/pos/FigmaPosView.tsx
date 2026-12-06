@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Customer } from "@prisma/client";
-import { Banknote, CalendarDays, Check, ChevronDown, ChevronUp, Clock, CreditCard, MapPin, Minus, Plus, ScanLine, Search, Settings, Tag, Trash2, Wallet, X } from "lucide-react";
+import { Banknote, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Clock, CreditCard, MapPin, Minus, Plus, ScanLine, Search, Settings, Tag, Trash2, Wallet, X } from "lucide-react";
 import { printDraftSlip, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
 import { formatDraftNumber, type SaleDraftDto } from "@/lib/saleDrafts";
 import type { CartLine, PaymentMethod, PriceAdjustment, ProductWithCategory } from "./PosView";
@@ -106,7 +106,6 @@ type FigmaPosViewProps = {
   enableMixedPayment: boolean;
   mixedCash: number;
   mixedCard: number;
-  mixedCredit: number;
   /** Saved display order of all payment methods. */
   paymentMethodOrder: string[];
   /** Optional features the store has switched on; the rest stay hidden. */
@@ -118,12 +117,10 @@ type FigmaPosViewProps = {
   mixedCustomAmounts: Record<string, number>;
   setMixedCash: (value: number) => void;
   setMixedCard: (value: number) => void;
-  setMixedCredit: (value: number) => void;
   setMixedCustomAmounts: (value: Record<string, number>) => void;
   hasDeferredSelection: boolean;
   settlementDate: string;
   settlementNote: string;
-  dueDate: string;
   error: string;
   success: boolean;
   submitting: boolean;
@@ -152,7 +149,6 @@ type FigmaPosViewProps = {
   setStandaloneCustomMethod: (method: string | null) => void;
   setSettlementDate: (value: string) => void;
   setSettlementNote: (value: string) => void;
-  setDueDate: (value: string) => void;
   checkout: () => void;
   setScannerOpen: (open: boolean) => void;
   setReceiptPreviewOpen: (open: boolean) => void;
@@ -164,6 +160,10 @@ type FigmaPosViewProps = {
   resumeDraft: (draft: SaleDraftDto) => void | Promise<void>;
   deleteDraft: (id: string) => void | Promise<void>;
   onSearchSubmit: (value: string) => void;
+  /** Opens the installment terms for the cart (stores with "Bo‘lib to‘lash" on). */
+  onInstallment: () => void;
+  /** A dialog outside this view is open: scans and shortcuts wait. */
+  dialogOpen: boolean;
 };
 
 function FigmaIcon({ index, size = 20 }: { index: number; size?: number }) {
@@ -328,7 +328,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     else customerRef.current?.focus();
   };
   useBarcodeScanner({
-    enabled: !(draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen || paymentModalOpen),
+    enabled: !(props.dialogOpen || draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen || paymentModalOpen),
     ignore: () => searchRef.current,
     onScan: (code) => props.onSearchSubmit(code),
     shortcuts: {
@@ -356,7 +356,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
         searchRef.current?.focus();
       } else if (event.key === "F3" || ((event.key === "m" || event.key === "M") && !isEditing && !event.ctrlKey && !event.metaKey && !event.altKey)) {
         // "M" (and F3) jump to the client field; with a new client pending there is no field, so it reopens the drawer.
-        if (draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen || paymentModalOpen) return;
+        if (props.dialogOpen || draftsOpen || postponeOpen || newCustomerOpen || clearConfirmOpen || successOpen || paymentModalOpen) return;
         event.preventDefault();
         if (props.customerMode === "new") setNewCustomerOpen(true);
         else customerRef.current?.focus();
@@ -396,13 +396,11 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   function paymentAmount(method: string) {
     if (props.method !== "MIXED" || props.standaloneCustomMethod) {
       if (method === "Naqd" && props.method === "CASH" && !props.standaloneCustomMethod) return props.total;
-      if (method === "Qarz" && props.method === "CREDIT" && !props.standaloneCustomMethod) return props.total;
       if (method === "Karta" && props.method === "CARD" && !props.standaloneCustomMethod) return props.total;
       if (method === props.standaloneCustomMethod) return props.total;
       return 0;
     }
     if (method === "Naqd") return props.mixedCash;
-    if (method === "Qarz") return props.mixedCredit;
     if (method === "Karta") return props.mixedCard;
     return props.mixedCustomAmounts[method] ?? 0;
   }
@@ -411,13 +409,11 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     if (props.method !== "MIXED" || props.standaloneCustomMethod) {
       props.setMixedCash(0);
       props.setMixedCard(0);
-      props.setMixedCredit(0);
       props.setMixedCustomAmounts({});
       props.setStandaloneCustomMethod(null);
       props.setPaymentMethod("MIXED");
     }
     if (method === "Naqd") props.setMixedCash(value);
-    else if (method === "Qarz") props.setMixedCredit(value);
     else if (method === "Karta") props.setMixedCard(value);
     else {
       props.setMixedCustomAmounts({ ...props.mixedCustomAmounts, [method]: value });
@@ -432,10 +428,8 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     if (props.method !== "MIXED" || props.standaloneCustomMethod) {
       props.setMixedCash(0);
       props.setMixedCard(0);
-      props.setMixedCredit(0);
       props.setMixedCustomAmounts({});
       if (props.method === "CASH" && !props.standaloneCustomMethod) props.setMixedCash(props.total);
-      else if (props.method === "CREDIT" && !props.standaloneCustomMethod) props.setMixedCredit(props.total);
       else if (props.method === "CARD" && !props.standaloneCustomMethod) props.setMixedCard(props.total);
       else if (props.standaloneCustomMethod) {
         props.setMixedCustomAmounts({ [props.standaloneCustomMethod]: props.total });
@@ -445,7 +439,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     }
     const remaining = Math.max(0, props.total - currentAmounts);
     if (method === "Naqd") props.setMixedCash(remaining);
-    else if (method === "Qarz") props.setMixedCredit(remaining);
     else if (method === "Karta") props.setMixedCard(remaining);
     else {
       props.setMixedCustomAmounts({ ...props.mixedCustomAmounts, [method]: remaining });
@@ -461,13 +454,11 @@ export function FigmaPosView(props: FigmaPosViewProps) {
       props.setStandaloneCustomMethod(null);
       props.setMixedCash(0);
       props.setMixedCard(0);
-      props.setMixedCredit(0);
       props.setMixedCustomAmounts({});
       return;
     }
     setPaymentLineMethods(visiblePaymentMethods.filter((item) => item !== method));
     if (method === "Naqd") props.setMixedCash(0);
-    else if (method === "Qarz") props.setMixedCredit(0);
     else if (method === "Karta") props.setMixedCard(0);
     else {
       props.setMixedCustomAmounts(
@@ -514,25 +505,17 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     : props.method === "MIXED" && !props.standaloneCustomMethod
       ? paymentLineMethods
       : [props.standaloneCustomMethod ??
-        (props.method === "CARD"
-          ? "Karta"
-          : props.method === "CREDIT"
-            ? "Qarz"
-            : "Naqd")];
+        (props.method === "CARD" ? "Karta" : "Naqd")];
 
   // Replaces the whole selection with a single payment method (the full amount goes to it).
   function selectSingleMethod(method: string) {
     setPaymentLineMethods([method]);
     props.setMixedCash(0);
     props.setMixedCard(0);
-    props.setMixedCredit(0);
     props.setMixedCustomAmounts({});
     if (method === "Naqd") {
       props.setStandaloneCustomMethod(null);
       props.setPaymentMethod("CASH");
-    } else if (method === "Qarz") {
-      props.setStandaloneCustomMethod(null);
-      props.setPaymentMethod("CREDIT");
     } else if (method === "Karta") {
       props.setStandaloneCustomMethod(null);
       props.setPaymentMethod("CARD");
@@ -1168,16 +1151,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                     />
                   </div>
                 )}
-                {(props.method === "CREDIT" || (props.method === "MIXED" && props.mixedCredit > 0)) && !props.standaloneCustomMethod && (
-                  <label className="figma-credit-due">
-                    Nasiya muddati
-                    <input
-                      type="date"
-                      value={props.dueDate}
-                      onChange={(event) => props.setDueDate(event.target.value)}
-                    />
-                  </label>
-                )}
               </section>
 
               <section className={`figma-checkout-section figma-discount-section${discountOpen ? " is-open" : ""}`}>
@@ -1272,6 +1245,21 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   </div>
                 </div>
               </section>
+
+              {props.features.installments && (
+              <section className="figma-checkout-section figma-toggle-section">
+                <button
+                  type="button"
+                  className="figma-open-row"
+                  onClick={props.onInstallment}
+                  disabled={props.submitting || props.cart.length === 0 || props.total <= 0}
+                  aria-haspopup="dialog"
+                >
+                  <span className="figma-toggle-title">Bo‘lib to‘lash</span>
+                  <ChevronRight size={20} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" />
+                </button>
+              </section>
+              )}
 
               {props.features.wholesale && (
               <section className="figma-checkout-section figma-toggle-section">

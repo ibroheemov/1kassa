@@ -1068,8 +1068,7 @@
   font-weight: 500;
 }
 
-.figma-pos .figma-settlement,
-.figma-pos .figma-credit-due {
+.figma-pos .figma-settlement {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1082,8 +1081,7 @@
   margin: 0;
 }
 
-.figma-pos .figma-settlement input,
-.figma-pos .figma-credit-due input {
+.figma-pos .figma-settlement input {
   height: 34px;
   padding: 0 9px;
   border: 1px solid var(--line);
@@ -1508,6 +1506,11 @@
 .figma-pos .figma-toggle-row { width: 100%; flex-direction: row-reverse; align-items: center; justify-content: space-between; }
 
 .figma-pos .figma-toggle-row .box { margin-top: 0; }
+
+/* A row that opens a dialog (Bo‘lib to‘lash): looks like the toggle rows, with a chevron in place of the checkbox. */
+.figma-pos .figma-open-row { display: flex; width: 100%; min-height: 28px; align-items: center; justify-content: space-between; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.figma-pos .figma-open-row svg { color: var(--icon-idle); }
+.figma-pos .figma-open-row:disabled { cursor: not-allowed; opacity: 0.5; }
 
 .figma-pos .figma-delivery-fields { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-4); }
 

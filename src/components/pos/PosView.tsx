@@ -7,8 +7,8 @@ import { productImages } from "@/lib/productImages";
 import { useRouter } from "next/navigation";
 import { BarcodeScannerModal } from "./BarcodeScannerModal";
 import { ReceiptModal } from "./ReceiptModal";
-import { MixedPaymentModal } from "./MixedPaymentModal";
 import { FigmaPosView } from "./FigmaPosView";
+import { InstallmentModal, type InstallmentTerms } from "./InstallmentModal";
 import { useSaleDrafts } from "./useSaleDrafts";
 import type { SaleDraftDto } from "@/lib/saleDrafts";
 import { resolveFeatures, type Features } from "@/lib/features";
@@ -30,7 +30,7 @@ export type PriceAdjustment = {
   value: number;
 };
 
-export type PaymentMethod = "CASH" | "CARD" | "CREDIT" | "MIXED";
+export type PaymentMethod = "CASH" | "CARD" | "MIXED";
 
 type LastSale = ReceiptSale;
 
@@ -115,13 +115,9 @@ export function PosView({
   const [discountUnit, setDiscountUnit] = useState<"percent" | "amount">("percent");
   const [mixedCash, setMixedCash] = useState(0);
   const [mixedCard, setMixedCard] = useState(0);
-  const [mixedCredit, setMixedCredit] = useState(0);
   const [mixedCustomAmounts, setMixedCustomAmounts] = useState<Record<string, number>>({});
-  const [mixedModalOpen, setMixedModalOpen] = useState(false);
   const [standaloneCustomMethod, setStandaloneCustomMethod] = useState<string | null>(null);
   const [settlementDate, setSettlementDate] = useState("");
-  const defaultDueDate = () => new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-  const [dueDate, setDueDate] = useState(defaultDueDate);
   const [settlementNote, setSettlementNote] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -130,6 +126,7 @@ export function PosView({
   const [lightboxProduct, setLightboxProduct] = useState<ProductWithCategory | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [lastSale, setLastSale] = useState<LastSale | null>(null);
+  const [installmentOpen, setInstallmentOpen] = useState(false);
   const [receiptPreviewOpen, setReceiptPreviewOpen] = useState(false);
 
   useEffect(() => {
@@ -255,7 +252,7 @@ export function PosView({
     () => Object.values(mixedCustomAmounts).reduce((s, v) => s + v, 0),
     [mixedCustomAmounts]
   );
-  const mixedEntered = mixedCash + mixedCard + mixedCredit + mixedCustomTotal;
+  const mixedEntered = mixedCash + mixedCard + mixedCustomTotal;
   // Paying more than the total is allowed when the extra is handed back as cash change ("Qaytim").
   const overpaid =
     method === "MIXED" && !standaloneCustomMethod && total > 0
@@ -276,14 +273,9 @@ export function PosView({
     () => customers.find((c) => c.id === customerId) ?? null,
     [customers, customerId]
   );
-  // A client is optional, except where the sale needs one (Qarz/nasiya is tied to a client's debt, and a
-  // delivery order is created from the client's details).
-  const hasCreditPart = !standaloneCustomMethod && (method === "CREDIT" || (method === "MIXED" && mixedCredit > 0));
-  const customerRequiredReason: string | null = hasCreditPart
-    ? "Nasiya (qarz) uchun mijozni tanlang"
-    : needsDelivery
-      ? "Yetkazib berish uchun mijozni tanlang"
-      : null;
+  // A client is optional, except where the sale needs one (a delivery order is created from the client's
+  // details).
+  const customerRequiredReason: string | null = needsDelivery ? "Yetkazib berish uchun mijozni tanlang" : null;
   const customerChosen = customerMode === "existing" ? !!customerId : !!newCustomerName.trim();
   const customerInfoMissing = customerRequiredReason !== null && !customerChosen;
   const filteredCustomers = useMemo(() => {
@@ -314,11 +306,9 @@ export function PosView({
     setPaymentChosen(false);
     setMixedCash(0);
     setMixedCard(0);
-    setMixedCredit(0);
     setMixedCustomAmounts({});
     setStandaloneCustomMethod(null);
     setSettlementDate("");
-    setDueDate(defaultDueDate());
     setSettlementNote("");
   }
 
@@ -356,6 +346,82 @@ export function PosView({
     return postponed;
   }
 
+  /** The picked customer's id, saving a newly typed one first. */
+  async function resolveCustomer(): Promise<{ id: string | undefined } | { error: string }> {
+    if (customerMode !== "new" || !newCustomerName.trim()) return { id: customerId || undefined };
+    const res = await fetch("/api/customers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: newCustomerName.trim(),
+        phone: newCustomerPhone.trim(),
+        address: newCustomerAddress.trim(),
+        note: newCustomerNote.trim(),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) return { error: data.error ?? "Mijozni saqlab bo'lmadi" };
+    // Picked from now on, so a refused sale doesn't save the same customer twice.
+    setCustomerMode("existing");
+    setCustomerId(data.customer.id);
+    return { id: data.customer.id };
+  }
+
+  /** Sells the cart as an installment contract; resolves to the refusal, or "" once saved. */
+  async function checkoutInstallment(terms: InstallmentTerms) {
+    if (needsDelivery && (!deliveryDate || !deliveryTime)) return "Yetkazib berish sanasi va vaqtini tanlang";
+    const name = customerMode === "new" ? newCustomerName.trim() : (selectedCustomer?.name ?? null);
+    const resolved = await resolveCustomer();
+    if ("error" in resolved) return resolved.error;
+    const res = await fetch("/api/sales", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: cart.map((l) => ({ productId: l.product.id, qty: l.qty, unitPrice: cartUnitPrice(l) })),
+        discountAmount,
+        paymentMethod: "CREDIT",
+        customerId: resolved.id,
+        employeeId: employeeId || undefined,
+        cashAmount: terms.downMethod === "CASH" ? terms.downPayment : 0,
+        cardAmount: terms.downMethod === "CARD" ? terms.downPayment : 0,
+        installment: { months: terms.months, firstDueDate: terms.firstDueDate },
+        needsDelivery,
+        deliveryAddress: deliveryAddress.trim(),
+        deliveryDate: needsDelivery ? new Date(`${deliveryDate}T${deliveryTime}`).toISOString() : undefined,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return (data.error as string) ?? "Xatolik yuz berdi";
+    await finishSale({
+      items: data.items,
+      total: data.total,
+      discountAmount,
+      method: `Bo‘lib to‘lash · ${terms.months} oy`,
+      customerName: name,
+      createdAt: new Date(),
+      number: receiptNumber(data.saleId),
+      soldByName: employees?.find((e) => e.id === employeeId)?.name ?? currentUserName ?? null,
+      cashierName: currentUserName ?? null,
+    });
+    return "";
+  }
+
+  /** Shows the receipt of a saved sale and clears the till. */
+  async function finishSale(completed: LastSale) {
+    setLastSale(completed);
+    // Printing (and auto-print) happens in the success dialog (see SaleSuccessDialog).
+    resetSale();
+    setSuccess(true);
+    setTimeout(() => setSuccess(false), 15000);
+    router.refresh();
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    params.set("status", "available");
+    const refreshed = await fetch(`/api/products?${params.toString()}`);
+    const refreshedData = await refreshed.json();
+    setProducts(refreshedData.products ?? []);
+  }
+
   async function checkout() {
     setError("");
     if (!cart.length) {
@@ -380,26 +446,13 @@ export function PosView({
     }
     setSubmitting(true);
 
-    let resolvedCustomerId = customerId || undefined;
-    if (customerMode === "new" && newCustomerName.trim()) {
-      const customerRes = await fetch("/api/customers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newCustomerName.trim(),
-          phone: newCustomerPhone.trim(),
-          address: newCustomerAddress.trim(),
-          note: newCustomerNote.trim(),
-        }),
-      });
-      const customerData = await customerRes.json();
-      if (!customerRes.ok) {
-        setSubmitting(false);
-        setError(customerData.error ?? "Mijozni saqlab bo'lmadi");
-        return;
-      }
-      resolvedCustomerId = customerData.customer.id;
+    const resolved = await resolveCustomer();
+    if ("error" in resolved) {
+      setSubmitting(false);
+      setError(resolved.error);
+      return;
     }
+    const resolvedCustomerId = resolved.id;
 
     if (paymentMismatch) {
       setError(overpaid > mixedCash ? "Qaytim faqat naqd to'lovdan beriladi" : "Aralash to'lov summalari jami summaga teng bo'lishi kerak");
@@ -412,8 +465,6 @@ export function PosView({
 
     const cashAmount = standaloneCustomMethod ? 0 : method === "CASH" ? total : method === "MIXED" ? mixedCash - (changeCovered ? overpaid : 0) : 0;
     const cardAmount = standaloneCustomMethod ? 0 : method === "CARD" ? total : method === "MIXED" ? mixedCard : 0;
-    const creditAmount =
-      standaloneCustomMethod ? 0 : method === "CREDIT" ? total : method === "MIXED" ? mixedCredit : 0;
     const customAmounts = standaloneCustomMethod
       ? { [standaloneCustomMethod]: total }
       : method === "MIXED"
@@ -435,14 +486,12 @@ export function PosView({
         employeeId: employeeId || undefined,
         cashAmount,
         cardAmount,
-        creditAmount,
         customAmounts,
         needsDelivery,
         deliveryAddress: deliveryAddress.trim(),
         // ISO with the browser's UTC offset: a bare local time would be read in the server's time zone.
         deliveryDate: needsDelivery ? new Date(`${deliveryDate}T${deliveryTime}`).toISOString() : undefined,
         settlementDate: hasDeferredSelection ? settlementDate : undefined,
-        dueDate: creditAmount > 0 ? dueDate : undefined,
         settlementNote: hasDeferredSelection ? settlementNote.trim() : undefined,
       }),
     });
@@ -463,19 +512,7 @@ export function PosView({
       soldByName: employees?.find((e) => e.id === employeeId)?.name ?? currentUserName ?? null,
       cashierName: currentUserName ?? null,
     };
-    setLastSale(completedSale);
-    // Printing (and auto-print) happens in the success dialog (see SaleSuccessDialog).
-
-    resetSale();
-    setSuccess(true);
-    setTimeout(() => setSuccess(false), 15000);
-    router.refresh();
-    const params = new URLSearchParams();
-    if (query) params.set("q", query);
-    params.set("status", "available");
-    const refreshed = await fetch(`/api/products?${params.toString()}`);
-    const refreshedData = await refreshed.json();
-    setProducts(refreshedData.products ?? []);
+    await finishSale(completedSale);
   }
 
   const posOverlays = (
@@ -496,21 +533,15 @@ export function PosView({
         />
       )}
 
-      <MixedPaymentModal
-        open={mixedModalOpen}
-        onClose={() => setMixedModalOpen(false)}
-        total={total}
-        cash={mixedCash}
-        card={mixedCard}
-        credit={mixedCredit}
-        customMethods={customPaymentMethods}
-        customAmounts={mixedCustomAmounts}
-        onChangeCash={setMixedCash}
-        onChangeCard={setMixedCard}
-        onChangeCredit={setMixedCredit}
-        onChangeCustom={(name, v) => setMixedCustomAmounts((prev) => ({ ...prev, [name]: v }))}
-        onConfirm={() => setMixedModalOpen(false)}
-      />
+      {installmentOpen && (
+        <InstallmentModal
+          lines={cart.map((l) => ({ unitPrice: cartUnitPrice(l), qty: l.qty, markups: l.product.installmentMarkups }))}
+          discount={discountAmount}
+          customerName={customerMode === "new" ? newCustomerName.trim() || null : (selectedCustomer?.name ?? null)}
+          onClose={() => setInstallmentOpen(false)}
+          onSubmit={checkoutInstallment}
+        />
+      )}
 
       {lightboxProduct && lightboxImages.length > 0 && (
         <ImageLightbox
@@ -572,18 +603,15 @@ export function PosView({
         enableMixedPayment={enableMixedPayment}
         mixedCash={mixedCash}
         mixedCard={mixedCard}
-        mixedCredit={mixedCredit}
         overpaid={overpaid}
         paymentMismatch={paymentMismatch}
         mixedCustomAmounts={mixedCustomAmounts}
         setMixedCash={setMixedCash}
         setMixedCard={setMixedCard}
-        setMixedCredit={setMixedCredit}
         setMixedCustomAmounts={setMixedCustomAmounts}
         hasDeferredSelection={hasDeferredSelection}
         settlementDate={settlementDate}
         settlementNote={settlementNote}
-        dueDate={dueDate}
         error={error}
         success={success}
         submitting={submitting}
@@ -612,8 +640,9 @@ export function PosView({
         setStandaloneCustomMethod={setStandaloneCustomMethod}
         setSettlementDate={setSettlementDate}
         setSettlementNote={setSettlementNote}
-        setDueDate={setDueDate}
         checkout={checkout}
+        onInstallment={() => setInstallmentOpen(true)}
+        dialogOpen={installmentOpen}
         setScannerOpen={setScannerOpen}
         setReceiptPreviewOpen={setReceiptPreviewOpen}
         drafts={saleDrafts.drafts}

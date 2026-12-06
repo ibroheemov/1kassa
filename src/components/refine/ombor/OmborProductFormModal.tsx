@@ -10,6 +10,7 @@ import { LegacyScope } from "../LegacyScope";
 import { GroupedInput } from "../GroupedInput";
 import { RfDrawer, RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
 import "./ombor-modals.css";
+import { INSTALLMENT_MONTHS, parseInstallmentMarkups } from "@/lib/installment";
 import { imageFileToDataUrl } from "@/lib/resizeImage";
 
 // In-store EAN-13: the "20" prefix is reserved for store-internal codes, so it can't clash with a real
@@ -34,7 +35,10 @@ export function OmborProductFormModal({
   onSaved,
   categories,
   product,
+  installments = false,
 }: {
+  /** "Bo‘lib to‘lash" is on: the product's markups can be set. */
+  installments?: boolean;
   open: boolean;
   onClose: () => void;
   onSaved: () => void;
@@ -50,6 +54,7 @@ export function OmborProductFormModal({
       onSaved={onSaved}
       categories={categories}
       product={product}
+      installments={installments}
     />
   );
 }
@@ -59,7 +64,9 @@ function ProductForm({
   onSaved,
   categories,
   product,
+  installments,
 }: {
+  installments: boolean;
   onClose: () => void;
   onSaved: () => void;
   categories: Category[];
@@ -113,6 +120,9 @@ function ProductForm({
   const [barcodePrice] = useState(product?.barcodePrice != null ? String(product.barcodePrice) : "");
   const [onSale] = useState(product?.onSale ?? false);
   const [salePrice] = useState(product?.salePrice != null ? String(product.salePrice) : "");
+  const [markups, setMarkups] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(parseInstallmentMarkups(product?.installmentMarkups)).map(([m, pct]) => [m, String(pct)])),
+  );
   const [error, setError] = useState("");
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -245,6 +255,8 @@ function ProductForm({
       barcodePrice: barcodePrice || null,
       onSale,
       salePrice: onSale ? salePrice : null,
+      // Sent only when the fields were on screen, so saving never wipes markups set earlier.
+      ...(installments ? { installmentMarkups: markups } : {}),
       // Sent on create and edit, so switching a product into or out of Dollar mode takes effect.
       currency: currency === "USD" ? "usd" : "som",
       usdRate: currency === "USD" ? parsedUsdRate : null,
@@ -441,6 +453,25 @@ function ProductForm({
           </RfSelect>
         </RfField>
       </div>
+
+      {installments && (
+        <RfField label="Bo‘lib to‘lash ustamasi (%)" help="Bo‘lib sotilganda narx shu foizga oshadi. Bo‘sh qolsa, ustama yo‘q." group>
+          <div className="rfm-grid-3">
+            {INSTALLMENT_MONTHS.map((months) => (
+              <span className="control" key={months}>
+                <input
+                  inputMode="decimal"
+                  value={markups[months] ?? ""}
+                  onChange={(event) => setMarkups((prev) => ({ ...prev, [months]: event.target.value.replace(/[^\d.]/g, "") }))}
+                  placeholder="0"
+                  aria-label={`${months} oyga ustama`}
+                />
+                <span className="addon">{months} oy</span>
+              </span>
+            ))}
+          </div>
+        </RfField>
+      )}
 
       <RfField label="Kategoriya" group>
         <div className="rfm-inline">

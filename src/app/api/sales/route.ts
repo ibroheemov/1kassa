@@ -6,6 +6,11 @@ import { branchStockQty, changeStock } from "@/lib/stock";
 import { getScope } from "@/lib/scope";
 import { workDrawer } from "@/lib/shift";
 import { saleIncomeRows, writeSaleRows } from "@/lib/saleLedger";
+import { sessionName } from "@/lib/shift";
+import { resolveFeatures } from "@/lib/features";
+import { INSTALLMENT_MONTHS, installmentUnitPrice, type InstallmentMonths } from "@/lib/installment";
+import { addMonths, buildSchedule, isYmd } from "@/lib/installmentPlan";
+import { todayYmd } from "@/lib/debtBook";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -29,14 +34,17 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   const items: CartItem[] = body.items ?? [];
-  const paymentMethod: "CASH" | "CARD" | "CREDIT" | "MIXED" | "CUSTOM" = body.paymentMethod;
+  let paymentMethod: "CASH" | "CARD" | "CREDIT" | "MIXED" | "CUSTOM" = body.paymentMethod;
+  // "Bo'lib to'lash": the cash and card parts are the down payment, the rest becomes a nasiya with a monthly
+  // schedule. The server prices it from the products' markups, so the client sends no total.
+  const installment: { months: InstallmentMonths; firstDueDate: string } | null = body.installment ?? null;
   const customerId: string | undefined = body.customerId || undefined;
   // Employee accounts always sell as themselves.
   const employeeId: string | undefined =
     session.role === "EMPLOYEE" ? session.employeeId : body.employeeId || undefined;
   const cashAmount: number = body.cashAmount ?? 0;
   const cardAmount: number = body.cardAmount ?? 0;
-  const creditAmount: number = body.creditAmount ?? 0;
+  let creditAmount: number = body.creditAmount ?? 0;
   const discountAmount: number = body.discountAmount ?? 0;
   const customAmountsInput: Record<string, number> =
     body.customAmounts && typeof body.customAmounts === "object" ? body.customAmounts : {};
@@ -45,8 +53,23 @@ export async function POST(req: NextRequest) {
   );
   const store = await prisma.store.findUnique({
     where: { id: session.storeId },
-    select: { deferredPaymentMethods: true },
+    select: { deferredPaymentMethods: true, features: true },
   });
+  // Credit is only given as an installment contract.
+  if (!installment && (paymentMethod === "CREDIT" || creditAmount > 0)) {
+    return NextResponse.json({ error: "Qarzga savdo faqat “Bo‘lib to‘lash” orqali qilinadi" }, { status: 400 });
+  }
+  if (installment) {
+    const today = todayYmd();
+    const refuse = (error: string) => NextResponse.json({ error }, { status: 400 });
+    if (!resolveFeatures(store?.features).installments) return refuse("Bo‘lib to‘lash yoqilmagan");
+    if (!INSTALLMENT_MONTHS.includes(installment.months)) return refuse("Muddatni tanlang");
+    if (!isYmd(installment.firstDueDate) || installment.firstDueDate < today || installment.firstDueDate > addMonths(today, 2)) {
+      return refuse("Birinchi to‘lov sanasi bugundan ikki oygacha bo‘lishi kerak");
+    }
+    if (!customerId) return refuse("Bo‘lib to‘lash uchun mijoz tanlang");
+    if (Object.keys(customAmounts).length) return refuse("Boshlang‘ich to‘lov faqat naqd yoki karta bo‘ladi");
+  }
   const deferredConfig: Record<string, boolean> =
     store?.deferredPaymentMethods && typeof store.deferredPaymentMethods === "object"
       ? (store.deferredPaymentMethods as Record<string, boolean>)
@@ -62,7 +85,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Pul kelish sanasini tanlang" }, { status: 400 });
   }
 
-  const dueDate: string | undefined = body.dueDate;
   const needsDelivery: boolean = Boolean(body.needsDelivery);
   const deliveryAddress: string = typeof body.deliveryAddress === "string" ? body.deliveryAddress.trim() : "";
   const deliveryDate: string | undefined = typeof body.deliveryDate === "string" && body.deliveryDate ? body.deliveryDate : undefined;
@@ -77,10 +99,6 @@ export async function POST(req: NextRequest) {
   const work = await workDrawer(session, branchId);
   if (!work.ok) return work.response;
   const drawerId = work.drawerId;
-  if ((paymentMethod === "CREDIT" || creditAmount > 0) && !customerId) {
-    return NextResponse.json({ error: "Nasiya uchun mijoz tanlang" }, { status: 400 });
-  }
-
   if (employeeId) {
     const employee = await prisma.employee.findFirst({
       where: { id: employeeId, storeId: session.storeId, OR: [{ branchId }, { branchId: null }] },
@@ -115,10 +133,12 @@ export async function POST(req: NextRequest) {
 
   let total = 0;
   let profit = 0;
+  let markupTotal = 0;
   const saleItemsData = items.map((item) => {
     const product = productMap.get(item.productId)!;
-    const unitPrice =
-      item.unitPrice ?? (product.onSale && product.salePrice ? product.salePrice : product.price);
+    const basePrice = item.unitPrice ?? (product.onSale && product.salePrice ? product.salePrice : product.price);
+    const unitPrice = installment ? installmentUnitPrice(basePrice, product.installmentMarkups, installment.months) : basePrice;
+    markupTotal += (unitPrice - basePrice) * item.qty;
     total += unitPrice * item.qty;
     profit += (unitPrice - product.costPrice) * item.qty;
     return {
@@ -134,6 +154,13 @@ export async function POST(req: NextRequest) {
   }
   total -= discountAmount;
   profit -= discountAmount;
+  if (installment) {
+    creditAmount = total - cashAmount - cardAmount;
+    if (!(creditAmount >= installment.months)) {
+      return NextResponse.json({ error: "Boshlang‘ich to‘lov jami summadan kam bo‘lishi kerak" }, { status: 400 });
+    }
+    paymentMethod = cashAmount + cardAmount > 0 ? "MIXED" : "CREDIT";
+  }
 
   // The books are written from what the till says was paid, so it has to add up to what the sale costs.
   const customTotal = Object.values(customAmounts).reduce((sum, v) => sum + v, 0);
@@ -147,6 +174,9 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
+
+  const schedule = installment ? buildSchedule(creditAmount, installment.months, installment.firstDueDate) : null;
+  const sellerName = installment ? await sessionName(session) : "";
 
   const sale = await prisma.$transaction(async (tx) => {
     const created = await tx.sale.create({
@@ -202,7 +232,20 @@ export async function POST(req: NextRequest) {
           customerId,
           totalAmount: creditAmount,
           paidAmount: 0,
-          dueDate: dueDate ? new Date(dueDate) : new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
+          dueDate: new Date(schedule![0].date),
+          ...(installment && schedule
+            ? {
+                plan: {
+                  create: {
+                    months: installment.months,
+                    baseTotal: total - markupTotal,
+                    downPayment: cashAmount + cardAmount,
+                    createdByName: sellerName,
+                    dues: { create: schedule.map((due) => ({ seq: due.seq, dueDate: new Date(due.date), amount: due.amount })) },
+                  },
+                },
+              }
+            : {}),
         },
       });
     }
@@ -237,5 +280,10 @@ export async function POST(req: NextRequest) {
     return created;
   });
 
-  return NextResponse.json({ ok: true, saleId: sale.id });
+  return NextResponse.json({
+    ok: true,
+    saleId: sale.id,
+    // The installment's own prices, for the receipt: the till only knows the ones without the markup.
+    ...(installment ? { total, items: saleItemsData.map((i) => ({ name: i.name, qty: i.qty, price: i.price })) } : {}),
+  });
 }

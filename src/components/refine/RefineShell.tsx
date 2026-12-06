@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
+  CalendarClock,
   Clock,
   FileBarChart,
   PackagePlus,
@@ -18,7 +19,6 @@ import {
   DollarSign,
   PackageMinus,
   Gift,
-  HandCoins,
   LogOut,
   Moon,
   Sun,
@@ -65,6 +65,7 @@ const navEntries: NavEntry[] = [
   { href: "/admin", label: "Yangi sotuv", icon: ScanLine, group: "Savdo" },
   { href: "/admin/sotuvlar", label: "Sotuvlar", icon: Receipt, group: "Savdo" },
   { href: "/admin/kassa", label: "Kassa", icon: Landmark, group: "Savdo" },
+  { href: "/admin/bolib-tolash", label: "Bo‘lib to‘lash", icon: CalendarClock, group: "Savdo" },
   {
     href: MIJOZLAR,
     label: "Mijozlar",
@@ -74,7 +75,6 @@ const navEntries: NavEntry[] = [
       { href: MIJOZLAR, label: "Barcha mijozlar", icon: Users },
       { href: `${MIJOZLAR}/guruhlar`, label: "Guruhlar va teglar", icon: Tags, feature: "customerGroups" },
       { href: `${MIJOZLAR}/sodiqlik`, label: "Sodiqlik dasturi", icon: Gift, feature: "loyalty" },
-      { href: `${MIJOZLAR}/qarzlar`, label: "Mijozlar qarzlari", icon: HandCoins },
       { href: `${MIJOZLAR}/buyurtmalar`, label: "Buyurtmalar", icon: UsersRound },
     ],
   },
