@@ -395,7 +395,7 @@ export function SupplierOrdersListView({
             <span className="kpi-foot">Bekor qilinganlardan tashqari</span>
           </div>
         </div>
-        <div className="card kpi sv-kpi sv-hero sv-hero-success">
+        <div className="card kpi sv-kpi sv-hero sv-hero-info">
           <div className="sv-kpi-body">
             <span className="kpi-label">Qabul qilingan</span>
             <span className="kpi-val">{formatNumber(totals.received)}<small>ta</small></span>

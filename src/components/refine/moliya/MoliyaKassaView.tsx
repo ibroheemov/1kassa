@@ -165,16 +165,9 @@ export function MoliyaKassaView() {
       <div ref={kpisRef} id="mo-kpis" className={`xd-kpis${kpisHidden ? " is-hidden" : ""}`} inert={kpisHidden}>
         <div className="xd-kpis-inner">
           <div className="sv-kpis">
-            <Hero tone="primary" label="Jami pul" value={formatCompact(balances?.kassa ?? 0)} unit="UZS" foot="Naqd + karta, hisob bo‘yicha" />
-            <Hero tone="success" label="Naqd" value={formatCompact(balances?.cash ?? 0)} unit="UZS" foot="Kassadagi pul" />
+            <Hero tone="primary" label="Jami pul" value={formatCompact(balances?.kassa ?? 0)} unit="UZS" foot="Naqd + karta" />
+            <Hero tone="secondary" label="Naqd" value={formatCompact(balances?.cash ?? 0)} unit="UZS" foot="Kassadagi pul" />
             <Hero tone="info" label="Karta" value={formatCompact(balances?.card ?? 0)} unit="UZS" foot="Kartaga tushgan pul" />
-            <Hero
-              tone="brand"
-              label="Davr bo‘yicha"
-              value={formatCompact((balances?.totalIn ?? 0) - (balances?.totalOut ?? 0))}
-              unit="UZS"
-              foot={`Kirim ${formatCompact(balances?.totalIn ?? 0)} · Chiqim ${formatCompact(balances?.totalOut ?? 0)}`}
-            />
           </div>
         </div>
       </div>

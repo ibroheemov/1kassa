@@ -441,7 +441,7 @@ export function RevaluationDetailView({
               </span>
             </div>
           </div>
-          <div className="card kpi sv-kpi sv-hero sv-hero-success">
+          <div className="card kpi sv-kpi sv-hero sv-hero-brand">
             <div className="sv-kpi-body">
               <span className="kpi-label">Nomlar</span>
               <span className="kpi-val">{formatNumber(rev.selectedCount)}<small>dona</small></span>

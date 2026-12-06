@@ -81,7 +81,7 @@ export function HisobotView() {
         <Hero tone="info" label="Tannarx" value={formatCompact(r?.cogs ?? 0)} unit="UZS" foot="Sotilgan tovarlar tannarxi" />
         <Hero tone="secondary" label="Xarajat" value={formatCompact(r?.expense ?? 0)} unit="UZS" foot="Tovar xaridi va qaytarishlarsiz" />
         <Hero
-          tone={(r?.netProfit ?? 0) >= 0 ? "success" : "brand"}
+          tone={(r?.netProfit ?? 0) >= 0 ? "brand" : "danger"}
           label="Sof foyda"
           value={formatCompact(r?.netProfit ?? 0)}
           unit="UZS"

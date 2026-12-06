@@ -172,7 +172,7 @@ export function XaqdorlarView({ customers, products }: { customers: LayawayCusto
         <Hero tone="primary" label="Yig‘ilgan summa" value={formatCompact(collected)} unit="UZS" foot="Bekor qilinganlarsiz" />
         <Hero tone="secondary" label="Kutilayotgan summa" value={formatCompact(expected)} unit="UZS" foot="Faol buyurtmalar qoldig‘i" />
         <Hero tone="info" label="Faol buyurtmalar" value={formatNumber(active.length)} unit="ta" foot="To‘lov yig‘ilmoqda" />
-        <Hero tone="success" label="Berishga tayyor" value={formatNumber(ready.length)} unit="ta" foot="To‘liq to‘langan" />
+        <Hero tone="brand" label="Berishga tayyor" value={formatNumber(ready.length)} unit="ta" foot="To‘liq to‘langan" />
       </div>
 
       <div className="card sv-card">

@@ -553,7 +553,7 @@ export function SupplierOrderDetailView({
             <span className="kpi-foot">{order.receivedQty} / {order.orderedQty} dona omborda</span>
           </div>
         </div>
-        <div className={`card kpi sv-kpi sv-hero ${order.receiptDebtSom > 0 ? "sv-hero-danger" : "sv-hero-success"}`}>
+        <div className={`card kpi sv-kpi sv-hero ${order.receiptDebtSom > 0 ? "sv-hero-danger" : "sv-hero-info"}`}>
           <div className="sv-kpi-body">
             <span className="kpi-label">To‘langan</span>
             <span className="kpi-val">{formatNumber(order.paidAmount)}<small>UZS</small></span>

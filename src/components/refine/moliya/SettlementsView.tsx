@@ -108,7 +108,7 @@ export function SettlementsView() {
           unit="ta"
           foot={totals.overdueCount > 0 ? "Kompaniya bilan bog‘laning" : "Hammasi o‘z vaqtida"}
         />
-        <Hero tone="success" label="Qabul qilingan" value={formatCompact(totals.receivedTotal)} unit="UZS" foot={PERIOD_TEXT[period]} />
+        <Hero tone="brand" label="Qabul qilingan" value={formatCompact(totals.receivedTotal)} unit="UZS" foot={PERIOD_TEXT[period]} />
       </div>
 
       <div className="card sv-card">
