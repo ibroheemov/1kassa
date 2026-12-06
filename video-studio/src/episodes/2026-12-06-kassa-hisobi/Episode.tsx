@@ -11,7 +11,7 @@ import { LogoEnd } from "../../components/LogoEnd";
 import { PhoneFrame, PHONE } from "../../components/PhoneFrame";
 import { progress } from "../../lib/motion";
 import { ReelFrame } from "../../templates/ReelFrame";
-import { VOICE, VOICE_FILES_PRESENT } from "./voice";
+import { VOICE, VOICE_MISSING } from "./voice";
 
 // Shohjahon's script "Kassada qancha pul bo'lishi kerak edi?" (33 s). ANIMATIC: footage slots until the
 // clips exist (set FOOTAGE below), voice lines timed with placeholder even captions until the real voice
@@ -116,13 +116,11 @@ export const KassaHisobi: React.FC<z.infer<typeof kassaHisobiSchema>> = ({ guide
       </Sequence>
 
       {/* Voice */}
-      {VOICE_FILES_PRESENT
-        ? VOICE.map((line) => (
-            <Sequence key={line.file} from={Math.round(line.at * fps)} durationInFrames={Math.ceil((line.duration + 0.3) * fps)} name={`Voice ${line.file}`}>
-              <Audio src={staticFile(`${EP}/voice/${line.file}`)} />
-            </Sequence>
-          ))
-        : null}
+      {VOICE.filter((line) => !VOICE_MISSING.has(line.file)).map((line) => (
+        <Sequence key={line.file} from={Math.round(line.at * fps)} durationInFrames={Math.ceil((line.duration + 0.3) * fps)} name={`Voice ${line.file}`}>
+          <Audio src={staticFile(`${EP}/voice/${line.file}`)} />
+        </Sequence>
+      ))}
       {/* Music: quiet tense bed, then confident from the turn in scene 3 */}
       <Sequence durationInFrames={18 * fps} name="Music tense">
         <Audio src={staticFile(`${EP}/bed-tense.wav`)} volume={(f) => interpolate(f, [0, 16 * fps, 18 * fps], [0.16, 0.16, 0], { extrapolateRight: "clamp" })} />

@@ -38,13 +38,16 @@ remotion([
 // picture stream untouched. Skip with --no-master.
 const hasAudio = capture("ffprobe", ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", out]).out.trim();
 if (hasAudio && !flag(argv, "no-master")) {
-  const m1 = capture("ffmpeg", ["-hide_banner", "-nostats", "-i", out, "-af", "loudnorm=I=-14:TP=-1:LRA=11:print_format=json", "-f", "null", "-"]).out;
+  // Tame short peaks (voice plosives, SFX hits) first, so linear loudnorm can reach -14 LUFS without being
+  // capped by the true-peak ceiling. Both passes use the same chain so the measurement matches.
+  const pre = "acompressor=threshold=-16dB:ratio=3:attack=3:release=120:makeup=1,alimiter=limit=0.6:attack=2:release=50:level=false";
+  const m1 = capture("ffmpeg", ["-hide_banner", "-nostats", "-i", out, "-af", `${pre},loudnorm=I=-14:TP=-1:LRA=11:print_format=json`, "-f", "null", "-"]).out;
   const m = JSON.parse(m1.slice(m1.lastIndexOf("{"), m1.lastIndexOf("}") + 1));
   if (parseFloat(m.input_i) > -70) {
     const tmp = out.replace(/\.mp4$/, ".mastering.mp4");
     run("ffmpeg", [
       "-y", "-v", "error", "-i", out, "-map", "0", "-c:v", "copy",
-      "-af", `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`,
+      "-af", `${pre},loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`,
       "-ar", "48000", "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", tmp,
     ]);
     fs.renameSync(tmp, out);

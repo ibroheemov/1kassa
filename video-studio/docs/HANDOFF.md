@@ -60,3 +60,10 @@ npm run render -- BrandTest out/previews/BrandTest.mp4 && npm run qa -- out/prev
   HuggingFace (Whisper models) and elevenlabs.io are blocked there too.
 - `npx remotion compositions --log=error` prints nothing; parse the default output.
 - JPEG frames gave yuvj420p; `--color-space=bt709` fixes it (render.mjs sets it).
+
+## 2026-12-06: kassa-hisobi voiced v1
+- All 6 ElevenLabs takes are in public/episodes/2026-12-06-kassa-hisobi/voice/ (uploaded by the owner; the cloud box can't reach ElevenLabs).
+- VOICE_MISSING in voice.ts lists any line whose mp3 isn't there yet (empty now).
+- Mastering now runs a gentle compressor + limiter before two-pass loudnorm, so linear loudnorm reaches -14 LUFS.
+- QA all pass: 34.00 s, -14.4 LUFS, -1.4 dBTP. Voice sits ~10 dB over the music bed.
+- Still open: live-action footage for scenes 1/2/3/5 (animated placeholders for now).

@@ -14,5 +14,5 @@ export const VOICE: VoiceLine[] = [
   { file: "l6-kunning-oxirida.mp3", at: 27.4, duration: 3.44, words: [["Kunning", 0, 0.4], ["oxirida", 0.48, 0.96], ["taxmin", 1.04, 1.44], ["emas,", 1.68, 2.16], ["aniq", 2.24, 2.52], ["hisob", 2.56, 2.88], ["kerak.", 2.96, 3.52]] },
 ];
 
-// Flip to true once the six mp3 files are in public/episodes/2026-12-06-kassa-hisobi/voice/.
-export const VOICE_FILES_PRESENT = false;
+// Lines whose mp3 is not in public/episodes/2026-12-06-kassa-hisobi/voice/ yet. Their subtitles still show.
+export const VOICE_MISSING: ReadonlySet<string> = new Set([]);
