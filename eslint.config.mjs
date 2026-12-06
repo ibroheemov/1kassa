@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Reels studio: its own package with its own lint (video-studio/).
+    "video-studio/**",
   ]),
 ]);
 

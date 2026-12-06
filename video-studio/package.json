@@ -1,0 +1,50 @@
+{
+  "name": "1kassa-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vertical Reels / Shorts for 1kassa, built with Remotion",
+  "type": "module",
+  "scripts": {
+    "dev": "remotion studio src/index.ts",
+    "stills": "node scripts/stills.mjs",
+    "render": "node scripts/render.mjs",
+    "contact": "node scripts/contact-sheet.mjs",
+    "audio:clean": "node scripts/audio.mjs clean",
+    "audio:master": "node scripts/audio.mjs master",
+    "audio:check": "node scripts/audio.mjs check",
+    "subs": "python3 scripts/subtitles.py",
+    "qa": "node scripts/qa.mjs",
+    "clean:temp": "node scripts/clean-temp.mjs",
+    "lint": "eslint src && tsc --noEmit",
+    "tts": "node scripts/tts.mjs",
+    "synth": "python3 scripts/synth.py"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.548",
+    "@remotion/captions": "4.0.548",
+    "@remotion/cli": "4.0.548",
+    "@remotion/fonts": "4.0.548",
+    "@remotion/media": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource/dm-sans": "5.3.1",
+    "@fontsource/manrope": "5.3.2",
+    "@fontsource/onest": "5.3.2",
+    "@fontsource/sora": "5.3.1",
+    "@fontsource/unbounded": "5.3.1",
+    "@remotion/eslint-config-flat": "4.0.548",
+    "@types/react": "19.3.0",
+    "@types/web": "0.0.166",
+    "eslint": "10.15.0",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
