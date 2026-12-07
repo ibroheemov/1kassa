@@ -1,6 +1,4 @@
 import { prisma } from "./prisma";
-import { formatDate } from "./format";
-import { ymd } from "./debtBook";
 import type { DateRange } from "./dateRange";
 import { FIRST_COUNT_FROM } from "./cashHandover";
 
@@ -193,7 +191,7 @@ export function moliyaPeriodStart(period: string): Date | null {
 }
 
 /** The instants a range of the store's calendar days (Uzbekistan, UTC+5) covers. */
-function rangeInstants({ from, to }: DateRange) {
+export function rangeInstants({ from, to }: DateRange) {
   return { gte: new Date(`${from}T00:00:00+05:00`), lte: new Date(`${to}T23:59:59.999+05:00`) };
 }
 
@@ -243,7 +241,7 @@ export async function getFinanceReport(storeId: string, period: string | DateRan
   // two products, so nothing is lost), and the approved differences of shift counts: shortages less any surpluses.
   const writeOffs = await prisma.stockWriteOff.findMany({
     where: { storeId, ...branch, status: "COMPLETED", reason: { not: "REGRADE" }, ...(createdAt ? { completedAt: createdAt } : {}) },
-    select: { completedAt: true, createdAt: true, items: { select: { qty: true, costPrice: true } } },
+    select: { items: { select: { qty: true, costPrice: true } } },
   });
   const differences = await prisma.cashHandover.findMany({
     where: {
@@ -254,15 +252,14 @@ export async function getFinanceReport(storeId: string, period: string | DateRan
       handedOverBy: { not: FIRST_COUNT_FROM },
       ...(createdAt ? { createdAt } : {}),
     },
-    select: { createdAt: true, difference: true },
+    select: { difference: true },
   });
   const losses = [
     ...writeOffs.map((w) => ({
-      at: w.completedAt ?? w.createdAt,
       goods: w.items.reduce((sum, i) => sum + i.qty * i.costPrice, 0),
       cash: 0,
     })),
-    ...differences.map((d) => ({ at: d.createdAt, goods: 0, cash: -d.difference })),
+    ...differences.map((d) => ({ goods: 0, cash: -d.difference })),
   ];
   const writtenOff = losses.reduce((sum, l) => sum + l.goods, 0);
   const cashShortage = losses.reduce((sum, l) => sum + l.cash, 0);
@@ -298,37 +295,6 @@ export async function getFinanceReport(storeId: string, period: string | DateRan
     pct: paymentTotal > 0 ? Math.round((amount / paymentTotal) * 100) : 0,
   }));
 
-  const expenseByCategory = new Map<string, number>();
-  for (const e of expenseEntries) {
-    const key = e.category || "Boshqa";
-    expenseByCategory.set(key, (expenseByCategory.get(key) ?? 0) + e.amount);
-  }
-
-  // The same figures as the totals above, day by day, so the days add up to them.
-  const dayMap = new Map<string, { revenue: number; cogs: number; expense: number; loss: number }>();
-  const day = (at: Date) => {
-    const key = ymd(at);
-    const found = dayMap.get(key) ?? { revenue: 0, cogs: 0, expense: 0, loss: 0 };
-    dayMap.set(key, found);
-    return found;
-  };
-  for (const s of sales) day(s.createdAt).revenue += s.total;
-  for (const e of layawayEntries) day(e.createdAt).revenue += e.direction === "IN" ? e.amount : -e.amount;
-  // Like the total cost, this counts a delivered Xaqdorlar order's goods too, on the day it was delivered.
-  for (const s of allSales) day(s.createdAt).cogs += s.items.reduce((sum, i) => sum + i.costPrice * i.qty, 0);
-  for (const e of expenseEntries) day(e.createdAt).expense += e.amount;
-  for (const l of losses) if (l.goods || l.cash) day(l.at).loss += l.goods + l.cash;
-  const dailyBreakdown = Array.from(dayMap.entries())
-    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
-    .map(([key, v]) => ({
-      date: formatDate(key),
-      revenue: v.revenue,
-      cogs: v.cogs,
-      expense: v.expense,
-      loss: v.loss,
-      netProfit: v.revenue - v.cogs - v.expense - v.loss,
-    }));
-
   return {
     revenue,
     cogs,
@@ -338,8 +304,6 @@ export async function getFinanceReport(storeId: string, period: string | DateRan
     netProfit,
     uncosted: Array.from(uncosted.values()).sort((a, b) => b.amount - a.amount),
     paymentBreakdown,
-    expenseByCategory: Array.from(expenseByCategory.entries()).map(([category, amount]) => ({ category, amount })),
-    dailyBreakdown,
   };
 }
 
