@@ -1,5 +1,8 @@
 import { prisma } from "./prisma";
 import { formatDate } from "./format";
+import { ymd } from "./debtBook";
+import type { DateRange } from "./dateRange";
+import { FIRST_COUNT_FROM } from "./cashHandover";
 
 // Ledger entries tagged with this category are cash movements for buying
 // inventory from suppliers. They reduce the cash balance like any other
@@ -37,11 +40,6 @@ export function endOfDay(d: Date) {
   const x = new Date(d);
   x.setHours(23, 59, 59, 999);
   return x;
-}
-
-function isoDate(d: Date) {
-  const x = new Date(d);
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 }
 
 export async function getDaySummary(storeId: string, day: Date, branchId: string | null = null) {
@@ -194,13 +192,19 @@ export function moliyaPeriodStart(period: string): Date | null {
   return null;
 }
 
-/** Moliya report for one branch, or the whole store when `branchId` is null. */
-export async function getFinanceReport(storeId: string, period: string, branchId: string | null = null) {
-  const start = moliyaPeriodStart(period);
+/** The instants a range of the store's calendar days (Uzbekistan, UTC+5) covers. */
+function rangeInstants({ from, to }: DateRange) {
+  return { gte: new Date(`${from}T00:00:00+05:00`), lte: new Date(`${to}T23:59:59.999+05:00`) };
+}
+
+/** Moliya report for one branch, or the whole store when `branchId` is null. `period` is a range or a named one. */
+export async function getFinanceReport(storeId: string, period: string | DateRange, branchId: string | null = null) {
+  const since = typeof period === "string" ? moliyaPeriodStart(period) : null;
+  const createdAt = typeof period === "string" ? (since ? { gte: since } : undefined) : rangeInstants(period);
   const branch = branchId ? { branchId } : {};
 
   const entries = await prisma.ledgerEntry.findMany({
-    where: { storeId, ...branch, ...(start ? { createdAt: { gte: start } } : {}) },
+    where: { storeId, ...branch, ...(createdAt ? { createdAt } : {}) },
     orderBy: { createdAt: "asc" },
   });
 
@@ -209,7 +213,7 @@ export async function getFinanceReport(storeId: string, period: string, branchId
       storeId,
       ...branch,
       canceled: false,
-      ...(start ? { createdAt: { gte: start } } : {}),
+      ...(createdAt ? { createdAt } : {}),
     },
     include: { items: true },
   });
@@ -234,7 +238,45 @@ export async function getFinanceReport(storeId: string, period: string, branchId
       e.category !== LAYAWAY_PAYMENT_CATEGORY
   );
   const expense = expenseEntries.reduce((sum, e) => sum + e.amount, 0);
-  const netProfit = revenue - cogs - expense;
+
+  // Losses that never pass through the cash book. Goods written off, at cost (a mix-up correction moves stock between
+  // two products, so nothing is lost), and the approved differences of shift counts: shortages less any surpluses.
+  const writeOffs = await prisma.stockWriteOff.findMany({
+    where: { storeId, ...branch, status: "COMPLETED", reason: { not: "REGRADE" }, ...(createdAt ? { completedAt: createdAt } : {}) },
+    select: { completedAt: true, createdAt: true, items: { select: { qty: true, costPrice: true } } },
+  });
+  const differences = await prisma.cashHandover.findMany({
+    where: {
+      storeId,
+      ...branch,
+      kind: "SHIFT",
+      status: "APPROVED",
+      handedOverBy: { not: FIRST_COUNT_FROM },
+      ...(createdAt ? { createdAt } : {}),
+    },
+    select: { createdAt: true, difference: true },
+  });
+  const losses = [
+    ...writeOffs.map((w) => ({
+      at: w.completedAt ?? w.createdAt,
+      goods: w.items.reduce((sum, i) => sum + i.qty * i.costPrice, 0),
+      cash: 0,
+    })),
+    ...differences.map((d) => ({ at: d.createdAt, goods: 0, cash: -d.difference })),
+  ];
+  const writtenOff = losses.reduce((sum, l) => sum + l.goods, 0);
+  const cashShortage = losses.reduce((sum, l) => sum + l.cash, 0);
+  const netProfit = revenue - cogs - expense - writtenOff - cashShortage;
+
+  // Sold with no cost price entered: their whole price counts as profit, which only the owner can put right.
+  const uncosted = new Map<string, { name: string; qty: number; amount: number }>();
+  for (const item of allSales.flatMap((s) => s.items)) {
+    if (item.costPrice > 0 || item.price <= 0) continue;
+    const row = uncosted.get(item.productId) ?? { name: item.name, qty: 0, amount: 0 };
+    row.qty += item.qty;
+    row.amount += item.price * item.qty;
+    uncosted.set(item.productId, row);
+  }
 
   const paymentTotals = new Map<string, number>();
   for (const s of sales) {
@@ -262,39 +304,39 @@ export async function getFinanceReport(storeId: string, period: string, branchId
     expenseByCategory.set(key, (expenseByCategory.get(key) ?? 0) + e.amount);
   }
 
-  const dayMap = new Map<string, { revenue: number; expense: number }>();
-  for (const s of sales) {
-    const key = isoDate(s.createdAt);
-    const d = dayMap.get(key) ?? { revenue: 0, expense: 0 };
-    d.revenue += s.total;
-    dayMap.set(key, d);
-  }
-  for (const e of layawayEntries) {
-    const key = isoDate(e.createdAt);
-    const d = dayMap.get(key) ?? { revenue: 0, expense: 0 };
-    d.revenue += e.direction === "IN" ? e.amount : -e.amount;
-    dayMap.set(key, d);
-  }
-  for (const e of expenseEntries) {
-    const key = isoDate(e.createdAt);
-    const d = dayMap.get(key) ?? { revenue: 0, expense: 0 };
-    d.expense += e.amount;
-    dayMap.set(key, d);
-  }
+  // The same figures as the totals above, day by day, so the days add up to them.
+  const dayMap = new Map<string, { revenue: number; cogs: number; expense: number; loss: number }>();
+  const day = (at: Date) => {
+    const key = ymd(at);
+    const found = dayMap.get(key) ?? { revenue: 0, cogs: 0, expense: 0, loss: 0 };
+    dayMap.set(key, found);
+    return found;
+  };
+  for (const s of sales) day(s.createdAt).revenue += s.total;
+  for (const e of layawayEntries) day(e.createdAt).revenue += e.direction === "IN" ? e.amount : -e.amount;
+  // Like the total cost, this counts a delivered Xaqdorlar order's goods too, on the day it was delivered.
+  for (const s of allSales) day(s.createdAt).cogs += s.items.reduce((sum, i) => sum + i.costPrice * i.qty, 0);
+  for (const e of expenseEntries) day(e.createdAt).expense += e.amount;
+  for (const l of losses) if (l.goods || l.cash) day(l.at).loss += l.goods + l.cash;
   const dailyBreakdown = Array.from(dayMap.entries())
     .sort((a, b) => (a[0] < b[0] ? -1 : 1))
     .map(([key, v]) => ({
       date: formatDate(key),
       revenue: v.revenue,
+      cogs: v.cogs,
       expense: v.expense,
-      netProfit: v.revenue - v.expense,
+      loss: v.loss,
+      netProfit: v.revenue - v.cogs - v.expense - v.loss,
     }));
 
   return {
     revenue,
     cogs,
     expense,
+    writtenOff,
+    cashShortage,
     netProfit,
+    uncosted: Array.from(uncosted.values()).sort((a, b) => b.amount - a.amount),
     paymentBreakdown,
     expenseByCategory: Array.from(expenseByCategory.entries()).map(([category, amount]) => ({ category, amount })),
     dailyBreakdown,
