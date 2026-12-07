@@ -7,6 +7,9 @@ import { drawerRows } from "./drawers";
 // - SHIFT: a shortage or surplus found when a shift was opened or closed (lib/shift.ts). The cash stays; the
 //   `difference` changes the balance once an admin approves it.
 
+/** Who a drawer's very first opening count is "taken over" from: its difference is the starting float, not a loss. */
+export const FIRST_COUNT_FROM = "Boshlang‘ich qoldiq";
+
 export type HandoverResult<T> = { ok: true; handover: T } | { ok: false; status: number; error: string };
 
 const PENDING_EXISTS = "Bu kassada tasdiqlanmagan topshirish bor. Avval uni tasdiqlang yoki rad eting.";

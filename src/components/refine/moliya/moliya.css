@@ -52,13 +52,6 @@
 .refine-ds .mo-loading {display: flex; justify-content: center; padding: 24px 0; color: var(--text-3);}
 
 /* Net profit statement */
-.refine-ds .mo-statement {margin: 0; display: flex; flex-direction: column;}
-.refine-ds .mo-statement > div {display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft);}
-.refine-ds .mo-statement dt {color: var(--text-2);}
-.refine-ds .mo-statement dd {margin: 0; font-weight: var(--fw-semibold);}
-.refine-ds .mo-statement .is-total {border-bottom: 0; border-top: 1.5px solid var(--line-strong); margin-top: 2px; padding-top: 12px;}
-.refine-ds .mo-statement .is-total dt {color: var(--text-strong); font-weight: var(--fw-semibold);}
-.refine-ds .mo-statement .is-total dd {font-size: var(--fs-lg);}
 
 /* Share of sales in the sellers table */
 .refine-ds .mo-share {display: inline-grid; grid-template-columns: 96px auto; align-items: center; gap: 8px;}
@@ -96,3 +89,82 @@
 
 /* Kassa toolbar: tabs on the left, the action button pushed to the right. */
 .refine-ds .kassa-bar-acts { display: flex; gap: var(--sp-3); margin-left: auto; }
+
+/* "Sof foyda hisobi": a soft tinted card with no borders or rules; the result large in a solid panel, then one tile
+   per line. */
+.refine-ds .mo-soft {display: flex; flex-direction: column; gap: var(--sp-5); padding: 28px; border-radius: 28px; background: var(--field);}
+.refine-ds .mo-soft-h {display: flex; flex-direction: column; gap: 4px;}
+.refine-ds .mo-soft-h h2 {margin: 0; color: var(--text-strong); font-size: var(--fs-3xl); font-weight: var(--fw-bold); letter-spacing: -0.02em;}
+.refine-ds .mo-soft-h span {color: var(--text-3); font-size: var(--fs-lg);}
+.refine-ds .mo-soft-result {display: flex; flex-direction: column; gap: var(--sp-3); padding: 24px; border-radius: 22px; background: linear-gradient(135deg, #13865A, #0A6343); color: #fff; box-shadow: 0 14px 28px -14px rgba(12, 110, 73, .6);}
+.refine-ds .mo-soft-result.is-loss {background: linear-gradient(135deg, #C93752, #9E1F39); box-shadow: 0 14px 28px -14px rgba(172, 34, 62, .6);}
+.refine-ds .mo-soft-result-h {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-xl); font-weight: var(--fw-semibold);}
+.refine-ds .mo-soft-margin {padding: 6px 14px; border-radius: var(--r-full); background: rgba(255, 255, 255, .18); font-size: var(--fs-lg);}
+.refine-ds .mo-soft-result > b {font-size: clamp(32px, 4vw, var(--fs-6xl)); font-weight: var(--fw-bold); line-height: 1.1; letter-spacing: -0.03em; overflow-wrap: anywhere;}
+.refine-ds .mo-soft-bar {display: flex; height: 14px; gap: 4px;}
+.refine-ds .mo-soft-bar span {flex-basis: 0; min-width: 8px; border-radius: var(--r-full);}
+.refine-ds .mo-soft-legend {display: flex; flex-wrap: wrap; gap: 6px var(--sp-4); margin: 0; padding: 0; list-style: none; font-size: var(--fs-md);}
+.refine-ds .mo-soft-legend li {display: inline-flex; align-items: center; gap: 7px;}
+.refine-ds .mo-soft-legend i {width: 10px; height: 10px; border-radius: 50%;}
+.refine-ds .mo-soft-result .is-cogs {background: rgba(255, 255, 255, .4);}
+.refine-ds .mo-soft-result .is-expense {background: #FFD27A;}
+.refine-ds .mo-soft-result .is-net {background: #fff;}
+.refine-ds .mo-soft-lines {display: flex; flex-direction: column; gap: var(--sp-3); margin: 0; padding: 0; list-style: none;}
+.refine-ds .mo-soft-lines li {display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); padding: 16px 20px; border-radius: 20px; background: var(--surface);}
+.refine-ds .mo-soft-ic {display: grid; flex: none; width: 52px; height: 52px; place-items: center; border-radius: 16px;}
+.refine-ds .mo-soft-lines .is-revenue .mo-soft-ic {color: var(--success-text); background: var(--success-soft);}
+.refine-ds .mo-soft-lines .is-cogs .mo-soft-ic {color: var(--primary-text); background: var(--primary-soft);}
+.refine-ds .mo-soft-lines .is-expense .mo-soft-ic {color: var(--warning-text); background: var(--warning-soft);}
+.refine-ds .mo-soft-text {display: flex; flex: 1; min-width: 150px; flex-direction: column; gap: 2px;}
+.refine-ds .mo-soft-text b {color: var(--text-strong); font-size: var(--fs-xl); font-weight: var(--fw-semibold);}
+.refine-ds .mo-soft-text small {color: var(--text-3); font-size: var(--fs-md);}
+.refine-ds .mo-soft-value {margin-left: auto; color: var(--text-strong); font-size: var(--fs-2xl); font-weight: var(--fw-semibold); white-space: nowrap;}
+.refine-ds .mo-soft-lines .is-revenue .mo-soft-value {color: var(--success-text);}
+.refine-ds .mo-soft-note {display: flex; align-items: flex-start; gap: 10px; margin: 0; color: var(--text-3); font-size: var(--fs-md); line-height: 1.5;}
+.refine-ds .mo-soft-note svg {flex: none; margin-top: 1px;}
+
+/* "To‘lov usullari": the shares as a ring with the total inside, then a tile per method. The series colours (no gold)
+   are checked for colour-blind separation and contrast in both themes. */
+.refine-ds .mo-pay {--c1: #0E9F6E; --c2: #2457E6; --c3: #D6456B; --c4: #7C3AED; --c5: #0891B2; --c0: #8A94A6; display: flex; flex-direction: column; gap: var(--sp-5); padding: 28px; border-radius: 28px; background: var(--field);}
+.refine-ds.theme-dark .mo-pay, .refine-ds .theme-dark .mo-pay {--c1: #16A878; --c2: #3D6FF0; --c3: #DB5578; --c4: #9470F5; --c5: #1A9BBF;}
+.refine-ds .mo-pay-ring {position: relative; align-self: center; width: min(100%, 280px); aspect-ratio: 1;}
+.refine-ds .mo-pay-ring svg {width: 100%; height: 100%; transform: rotate(-90deg);}
+.refine-ds .mo-pay-ring circle {fill: none; stroke-width: 24;}
+.refine-ds .mo-pay-track {stroke: var(--surface);}
+.refine-ds .mo-pay-arc {transition: opacity var(--dur) var(--ease), stroke-width var(--dur) var(--ease);}
+.refine-ds .mo-pay-arc.is-dim {opacity: .3;}
+.refine-ds .mo-pay-ring .mo-pay-arc:hover {stroke-width: 30;}
+.refine-ds .mo-pay-center {position: absolute; inset: 18%; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; text-align: center;}
+.refine-ds .mo-pay-center span {color: var(--text-3); font-size: var(--fs-lg);}
+.refine-ds .mo-pay-center b {color: var(--text-strong); font-size: var(--fs-5xl); font-weight: var(--fw-bold); line-height: 1.15; letter-spacing: -0.03em;}
+.refine-ds .mo-pay-center small {color: var(--text-3); font-size: var(--fs-md); font-weight: var(--fw-semibold);}
+.refine-ds .mo-pay-tiles {display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none;}
+.refine-ds .mo-pay-tiles li {display: flex; min-width: 0; flex-direction: column; gap: var(--sp-2); padding: 18px 20px; border-radius: 20px; background: var(--surface); transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);}
+.refine-ds .mo-pay-tiles li.is-active {transform: translateY(-2px); box-shadow: var(--sh-md);}
+.refine-ds .mo-pay-name {display: flex; min-width: 0; align-items: center; gap: 10px; color: var(--text-2); font-size: var(--fs-lg); font-weight: var(--fw-semibold);}
+.refine-ds .mo-pay-name em {margin-left: auto; color: var(--text-3); font-size: var(--fs-md); font-style: normal;}
+.refine-ds .mo-pay-name i {flex: none; width: 12px; height: 12px; border-radius: 4px;}
+.refine-ds .mo-pay-tiles b {color: var(--text-strong); font-size: var(--fs-2xl); font-weight: var(--fw-semibold); white-space: nowrap;}
+.refine-ds .mo-pay-empty {margin: 0; color: var(--text-3); font-size: var(--fs-lg); text-align: center;}
+.refine-ds .mo-soft-note {margin-top: auto;}
+.refine-ds .mo-pay-arc.c1 {stroke: var(--c1);} .refine-ds .mo-pay-arc.c2 {stroke: var(--c2);} .refine-ds .mo-pay-arc.c3 {stroke: var(--c3);}
+.refine-ds .mo-pay-arc.c4 {stroke: var(--c4);} .refine-ds .mo-pay-arc.c5 {stroke: var(--c5);} .refine-ds .mo-pay-arc.c0 {stroke: var(--c0);}
+.refine-ds .mo-pay-name i.c1 {background: var(--c1);} .refine-ds .mo-pay-name i.c2 {background: var(--c2);} .refine-ds .mo-pay-name i.c3 {background: var(--c3);}
+.refine-ds .mo-pay-name i.c4 {background: var(--c4);} .refine-ds .mo-pay-name i.c5 {background: var(--c5);} .refine-ds .mo-pay-name i.c0 {background: var(--c0);}
+
+/* Losses in the profit card, and the warning that some sold goods have no cost price. */
+.refine-ds .mo-soft-result .is-loss {background: #FFB3C0;}
+.refine-ds .mo-soft-lines .is-loss .mo-soft-ic {color: var(--danger-text); background: var(--danger-soft);}
+.refine-ds .mo-soft-warn {display: block; padding: 16px 20px; border-radius: 20px; background: var(--danger-soft); color: var(--text);}
+.refine-ds .mo-soft-warn summary {display: flex; align-items: center; gap: var(--sp-4); cursor: pointer; list-style: none;}
+.refine-ds .mo-soft-warn summary::-webkit-details-marker {display: none;}
+.refine-ds .mo-soft-warn summary > svg {flex: none; color: var(--danger-text);}
+.refine-ds .mo-soft-warn summary > span {display: flex; flex: 1; flex-direction: column; gap: 2px;}
+.refine-ds .mo-soft-warn summary b {color: var(--text-strong); font-size: var(--fs-lg);}
+.refine-ds .mo-soft-warn summary small {color: var(--text-2); font-size: var(--fs-md);}
+.refine-ds .mo-soft-warn[open] .mo-soft-warn-chevron {transform: rotate(180deg);}
+.refine-ds .mo-soft-warn ul {display: flex; max-height: 260px; flex-direction: column; gap: 8px; overflow: auto; margin: var(--sp-4) 0; padding: 0; list-style: none;}
+.refine-ds .mo-soft-warn li {display: flex; min-width: 0; align-items: baseline; gap: var(--sp-3); padding: 10px 14px; border-radius: var(--r-lg); background: var(--surface);}
+.refine-ds .mo-soft-warn li em {margin-left: auto; color: var(--text-3); font-size: var(--fs-sm); font-style: normal; white-space: nowrap;}
+.refine-ds .mo-soft-warn li b {white-space: nowrap;}
+.refine-ds .mo-soft-warn p {margin: 0 0 var(--sp-3); color: var(--text-2); font-size: var(--fs-md);}

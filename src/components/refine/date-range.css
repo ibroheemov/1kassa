@@ -1,0 +1,20 @@
+/* DateRangePicker: the trigger and its popover. Day states (.sel, .in, .today) come from refine-ui.css. */
+.refine-ds .drp { position: relative; display: inline-block; }
+.refine-ds .drp-control { gap: var(--sp-3); cursor: pointer; font: inherit; color: var(--text-strong); font-weight: var(--fw-semibold); white-space: nowrap; }
+.refine-ds .drp-control .ic { color: var(--text-3); }
+.refine-ds .drp-pop { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; display: flex; width: max-content; max-width: min(840px, calc(100vw - 32px)); flex-wrap: wrap; gap: 20px; padding: 20px; text-align: left; }
+.refine-ds .drp-quick { display: flex; min-width: 170px; white-space: nowrap; flex-direction: column; gap: 2px; padding-right: 16px; border-right: 1px solid var(--line-soft); }
+.refine-ds .drp-months { display: flex; flex-wrap: wrap; gap: 20px; }
+.refine-ds .drp-month { width: 252px; }
+.refine-ds .drp-gap { width: 32px; height: 32px; }
+.refine-ds .cal-g button:disabled { color: var(--text-disabled); background: transparent; box-shadow: none; cursor: not-allowed; }
+.refine-ds .drp-foot { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.refine-ds .drp-dates, .refine-ds .drp-acts { display: inline-flex; align-items: center; gap: 8px; }
+.refine-ds .drp-day { width: 130px; }
+.refine-ds .drp-day input { width: 100%; }
+/* On a narrow screen the trigger can sit anywhere, so the picker is a sheet over the bottom of the screen. */
+@media (max-width: 900px) {
+  .refine-ds .drp-pop { position: fixed; z-index: 60; top: auto; right: 12px; bottom: 12px; left: 12px; width: auto; max-width: 340px; max-height: calc(100dvh - 24px); margin: 0 auto; overflow-y: auto; }
+  .refine-ds .drp-quick { width: 100%; padding-right: 0; border-right: 0; }
+  .refine-ds .drp-months { width: 100%; justify-content: center; }
+}
