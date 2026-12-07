@@ -8,7 +8,7 @@ import { workDrawer } from "@/lib/shift";
 import { saleIncomeRows, writeSaleRows } from "@/lib/saleLedger";
 import { sessionName } from "@/lib/shift";
 import { resolveFeatures } from "@/lib/features";
-import { INSTALLMENT_MONTHS, installmentUnitPrice, type InstallmentMonths } from "@/lib/installment";
+import { INSTALLMENT_MONTHS, installmentUnitPrice, type InstallmentMonths, MAX_MARKUP_PERCENT } from "@/lib/installment";
 import { addMonths, buildSchedule, isYmd } from "@/lib/installmentPlan";
 import { todayYmd } from "@/lib/debtBook";
 
@@ -36,8 +36,9 @@ export async function POST(req: NextRequest) {
   const items: CartItem[] = body.items ?? [];
   let paymentMethod: "CASH" | "CARD" | "CREDIT" | "MIXED" | "CUSTOM" = body.paymentMethod;
   // "Bo'lib to'lash": the cash and card parts are the down payment, the rest becomes a nasiya with a monthly
-  // schedule. The server prices it from the products' markups, so the client sends no total.
-  const installment: { months: InstallmentMonths; firstDueDate: string } | null = body.installment ?? null;
+  // schedule. The server prices it from the products' markups, or the one the seller typed for this sale
+  // (`markupPercent`), so the client sends no total.
+  const installment: { months: InstallmentMonths; firstDueDate: string; markupPercent?: number | null } | null = body.installment ?? null;
   const customerId: string | undefined = body.customerId || undefined;
   // Employee accounts always sell as themselves.
   const employeeId: string | undefined =
@@ -66,6 +67,10 @@ export async function POST(req: NextRequest) {
     if (!INSTALLMENT_MONTHS.includes(installment.months)) return refuse("Muddatni tanlang");
     if (!isYmd(installment.firstDueDate) || installment.firstDueDate < today || installment.firstDueDate > addMonths(today, 2)) {
       return refuse("Birinchi to‘lov sanasi bugundan ikki oygacha bo‘lishi kerak");
+    }
+    const markup = installment.markupPercent;
+    if (markup != null && !(typeof markup === "number" && markup >= 0 && markup <= MAX_MARKUP_PERCENT)) {
+      return refuse(`Ustama 0 dan ${MAX_MARKUP_PERCENT} foizgacha bo‘lishi kerak`);
     }
     if (!customerId) return refuse("Bo‘lib to‘lash uchun mijoz tanlang");
     if (Object.keys(customAmounts).length) return refuse("Boshlang‘ich to‘lov faqat naqd yoki karta bo‘ladi");
@@ -137,7 +142,11 @@ export async function POST(req: NextRequest) {
   const saleItemsData = items.map((item) => {
     const product = productMap.get(item.productId)!;
     const basePrice = item.unitPrice ?? (product.onSale && product.salePrice ? product.salePrice : product.price);
-    const unitPrice = installment ? installmentUnitPrice(basePrice, product.installmentMarkups, installment.months) : basePrice;
+    let unitPrice = basePrice;
+    if (installment) {
+      const markups = installment.markupPercent == null ? product.installmentMarkups : { [installment.months]: installment.markupPercent };
+      unitPrice = installmentUnitPrice(basePrice, markups, installment.months);
+    }
     markupTotal += (unitPrice - basePrice) * item.qty;
     total += unitPrice * item.qty;
     profit += (unitPrice - product.costPrice) * item.qty;

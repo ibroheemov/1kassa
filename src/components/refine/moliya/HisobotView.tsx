@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, FileBarChart, Info, Loader2, Package, PackageX, TrendingUp, TriangleAlert, Wallet } from "lucide-react";
+import { ChevronDown, Info, Loader2, Package, PackageX, TrendingUp, TriangleAlert, Wallet } from "lucide-react";
 import Link from "next/link";
 import { formatCompact, formatSom } from "@/lib/format";
 import { todayYmd } from "@/lib/debtBook";
 import { monthRange, rangeLabel } from "@/lib/dateRange";
 import { DateRangePicker } from "../DateRangePicker";
-import { exportCsv, readError } from "../xodimlar/shared";
+import { HisobotReports } from "./HisobotReports";
+import { readError } from "../xodimlar/shared";
 import "./moliya.css";
 
 type Report = {
@@ -19,8 +20,6 @@ type Report = {
   netProfit: number;
   uncosted: { name: string; qty: number; amount: number }[];
   paymentBreakdown: { method: string; amount: number; pct: number }[];
-  expenseByCategory: { category: string; amount: number }[];
-  dailyBreakdown: { date: string; revenue: number; cogs: number; expense: number; loss: number; netProfit: number }[];
 };
 
 /** "Sof foyda hisobi": the result first, then what the revenue went into. */
@@ -260,17 +259,6 @@ export function HisobotView() {
   }, [load]);
 
   const r = report;
-  const expenses = [...(r?.expenseByCategory ?? [])].sort((a, b) => b.amount - a.amount);
-  const maxExpense = Math.max(1, ...expenses.map((e) => e.amount));
-  const days = [...(r?.dailyBreakdown ?? [])].reverse();
-
-  function exportDays() {
-    exportCsv(
-      `hisobot-${range.from}_${range.to}.csv`,
-      ["Sana", "Tushum", "Tannarx", "Xarajat", "Yo‘qotish", "Sof foyda"],
-      days.map((d) => [d.date, d.revenue, d.cogs, d.expense, d.loss, d.netProfit])
-    );
-  }
 
   return (
     <div className="sv-page mo-page">
@@ -295,87 +283,7 @@ export function HisobotView() {
         <PaymentsCard payments={r?.paymentBreakdown ?? []} periodText={periodText} />
       </div>
 
-      <div className="card mo-card">
-        <div className="mo-card-h">
-          <div>
-            <h2 className="t-h3">Xarajat toifalari</h2>
-            <span className="t-caption">Batafsil ro‘yxat Kirim/Chiqim sahifasida</span>
-          </div>
-          <Link href="/admin/moliya" className="btn btn-outline btn-sm">
-            Kirim/Chiqim
-          </Link>
-        </div>
-        {expenses.length === 0 ? (
-          <p className="t-body-sm mo-empty">Bu davrda xarajat yo‘q.</p>
-        ) : (
-          <ul className="mo-bars">
-            {expenses.map((e) => (
-              <li key={e.category} className="mo-bar-row is-static" title={`${e.category}: ${formatSom(e.amount)}`}>
-                <span className="mo-bar-name rf-ellipsis">{e.category}</span>
-                <span className="mo-bar-track" aria-hidden="true">
-                  <span className="mo-bar-fill is-out" style={{ width: `${(e.amount / maxExpense) * 100}%` }} />
-                </span>
-                <span className="mo-bar-val mono">
-                  {formatCompact(e.amount)} <small>· {Math.round((e.amount / Math.max(1, r?.expense ?? 1)) * 100)}%</small>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="card sv-card">
-        <div className="mo-card-h mo-card-pad">
-          <div>
-            <h2 className="t-h3">Kunlik hisobot</h2>
-            <span className="t-caption">Har bir kunning tushumi, tannarxi, xarajati, yo‘qotishi va sof foydasi</span>
-          </div>
-        </div>
-        {days.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <FileBarChart className="ic" size={28} />
-            </span>
-            <h4>Bu davrda harakat yo‘q</h4>
-            <p>Boshqa davrni tanlab ko‘ring.</p>
-          </div>
-        ) : (
-          <div className="tbl-wrap">
-            <table className="tbl sv-tbl">
-              <thead>
-                <tr>
-                  <th>Sana</th>
-                  <th className="r">Tushum</th>
-                  <th className="r">Tannarx</th>
-                  <th className="r">Xarajat</th>
-                  <th className="r">Yo‘qotish</th>
-                  <th className="r">Sof foyda</th>
-                </tr>
-              </thead>
-              <tbody>
-                {days.map((d) => (
-                  <tr key={d.date}>
-                    <td className="mono">{d.date}</td>
-                    <td className="r mono">{formatSom(d.revenue)}</td>
-                    <td className="r mono">{formatSom(d.cogs)}</td>
-                    <td className="r mono">{formatSom(d.expense)}</td>
-                    <td className="r mono">{formatSom(d.loss)}</td>
-                    <td className={`r mono strong ${d.netProfit >= 0 ? "mo-in" : "mo-out"}`}>{formatSom(d.netProfit)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {days.length > 0 && (
-          <div className="sv-foot">
-            <span className="t-caption">{days.length} kun</span>
-            <button type="button" className="btn btn-outline btn-sm" onClick={exportDays}>
-              Excelga yuklash
-            </button>
-          </div>
-        )}
-      </div>
+      <HisobotReports range={range} />
     </div>
   );
 }

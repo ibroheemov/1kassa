@@ -74,3 +74,20 @@ export function rangeLabel(range: DateRange, today: string) {
   if (preset) return preset.label;
   return range.from === range.to ? formatDay(range.from) : `${formatDay(range.from)} – ${formatDay(range.to)}`;
 }
+
+/**
+ * The period a range is compared with. A month, or the month so far, goes against the same days of the month before;
+ * anything else against as many days right before it.
+ */
+export function previousRange({ from, to }: DateRange): DateRange {
+  const [year, month] = from.split("-").map(Number);
+  if (from.endsWith("-01") && from !== to && from.slice(0, 7) === to.slice(0, 7)) {
+    const start = iso(new Date(Date.UTC(year, month - 2, 1)));
+    const lastDay = addDays(from, -1);
+    if (addDays(to, 1).endsWith("-01")) return { from: start, to: lastDay };
+    const sameDay = `${start.slice(0, 7)}-${to.slice(8)}`;
+    return { from: start, to: sameDay > lastDay ? lastDay : sameDay };
+  }
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+  return { from: addDays(from, -days), to: addDays(from, -1) };
+}

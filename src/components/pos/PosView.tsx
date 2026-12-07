@@ -384,7 +384,7 @@ export function PosView({
         employeeId: employeeId || undefined,
         cashAmount: terms.downMethod === "CASH" ? terms.downPayment : 0,
         cardAmount: terms.downMethod === "CARD" ? terms.downPayment : 0,
-        installment: { months: terms.months, firstDueDate: terms.firstDueDate },
+        installment: { months: terms.months, firstDueDate: terms.firstDueDate, markupPercent: terms.markupPercent },
         needsDelivery,
         deliveryAddress: deliveryAddress.trim(),
         deliveryDate: needsDelivery ? new Date(`${deliveryDate}T${deliveryTime}`).toISOString() : undefined,
