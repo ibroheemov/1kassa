@@ -18,8 +18,8 @@ import "./landing.css";
 
 const PHONE_DISPLAY = "+998 99 270 72 55";
 const PHONE_HREF = "tel:+998992707255";
-const TELEGRAM_DISPLAY = "t.me/ibroheemov";
-const TELEGRAM_HREF = "https://t.me/ibroheemov";
+const TELEGRAM_DISPLAY = "@BirKassaSupport";
+const TELEGRAM_HREF = "https://t.me/BirKassaSupport";
 
 // The platform's own top-level sections (src/components/refine/RefineShell.tsx nav), not invented
 // module names — e.g. there is no standalone "Nasiya" page (it's "Bo‘lib to‘lash" under Savdo),
