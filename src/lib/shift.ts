@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import type { Prisma, Shift } from "@prisma/client";
 import { prisma } from "./prisma";
 import type { SessionPayload } from "./auth";
-import { expectedDrawer, serializable, wholeSom } from "./cashHandover";
+import { FIRST_COUNT_FROM, expectedDrawer, serializable, wholeSom } from "./cashHandover";
 import { resolveFeatures } from "./features";
 import { DRAWER_COOKIE, activeDrawers, drawerRows, mainDrawerId } from "./drawers";
 
@@ -188,7 +188,7 @@ export async function openShift(session: SessionPayload, branchId: string, body:
     if (difference !== 0) {
       await tx.cashHandover.create({
         data: differenceRecord(shift, {
-          from: previous?.closedByName ?? "Boshlang‘ich qoldiq",
+          from: previous?.closedByName ?? FIRST_COUNT_FROM,
           to: name,
           expected,
           counted,
