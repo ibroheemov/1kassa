@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Renders (previews, exports, stills, temp) never go in Git.
+out
+
+# Raw media drops. Prepared media goes to public/episodes/<id>/.
+inbox/*
+!inbox/.gitkeep
