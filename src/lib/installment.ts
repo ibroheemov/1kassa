@@ -4,10 +4,9 @@
 // the same arithmetic.
 
 export const INSTALLMENT_MONTHS = [3, 6, 12] as const;
+export const MAX_MARKUP_PERCENT = 1000;
 export type InstallmentMonths = (typeof INSTALLMENT_MONTHS)[number];
 export type InstallmentMarkups = Partial<Record<InstallmentMonths, number>>;
-
-const MAX_MARKUP_PERCENT = 1000;
 
 /** Markup percentages from a stored/posted value. Anything that isn't a positive number is dropped. */
 export function parseInstallmentMarkups(value: unknown): InstallmentMarkups {

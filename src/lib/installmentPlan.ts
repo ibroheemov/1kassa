@@ -55,9 +55,12 @@ export function scheduleRows(dues: Due[], paid: number, today: string): DueRow[]
 
 export type InstallmentLine = { unitPrice: number; qty: number; markups: unknown };
 
-/** What an installment of `months` costs: each unit price raised by its product's markup, then the discount. */
-export function installmentTotals(lines: InstallmentLine[], months: number, discount: number) {
+/**
+ * What an installment of `months` costs: each unit price raised by its product's markup, then the discount.
+ * A `markupPercent` typed at the sale replaces every product's own.
+ */
+export function installmentTotals(lines: InstallmentLine[], months: number, discount: number, markupPercent?: number) {
   const base = lines.reduce((sum, l) => sum + l.unitPrice * l.qty, 0) - discount;
-  const total = lines.reduce((sum, l) => sum + installmentUnitPrice(l.unitPrice, l.markups, months) * l.qty, 0) - discount;
+  const total = lines.reduce((sum, l) => sum + installmentUnitPrice(l.unitPrice, markupPercent === undefined ? l.markups : { [months]: markupPercent }, months) * l.qty, 0) - discount;
   return { base, total };
 }

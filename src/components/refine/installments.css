@@ -24,3 +24,8 @@
 /* In the drawer's column a button would be squashed when the content is taller than the screen. */
 .refine-ds .ins-cancel { flex: none; }
 .refine-ds .ins-link { flex: none; }
+/* No customer yet: why the contract cannot be made, said loudly. */
+.refine-ds .ins-no-customer { flex-basis: 100%; align-items: center; border-width: 2px; border-color: var(--warning-text); }
+.refine-ds .ins-no-customer .a-ic { flex: none; }
+.refine-ds .ins-no-customer b { display: block; color: var(--warning-text); font-size: var(--fs-xl); }
+.refine-ds .ins-no-customer p { margin: 2px 0 0; color: var(--text-strong); font-size: var(--fs-md); }

@@ -117,7 +117,7 @@ export function NewContract({
         customerId,
         cashAmount: chosen.downMethod === "CASH" ? chosen.downPayment : 0,
         cardAmount: chosen.downMethod === "CARD" ? chosen.downPayment : 0,
-        installment: { months: chosen.months, firstDueDate: chosen.firstDueDate },
+        installment: { months: chosen.months, firstDueDate: chosen.firstDueDate, markupPercent: chosen.markupPercent },
       }),
     });
     const data = await res.json().catch(() => ({}));
