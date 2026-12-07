@@ -1,0 +1,313 @@
+/* 1kassa landing page: hero entrance (once, on load), hover micro-interactions, one looping
+   diagram moment, and a light/dark toggle that follows the dashboard's own data-theme attribute
+   (src/lib/theme.ts) — no scroll-triggered reveals anywhere on this page. */
+
+.ls {
+  --ls-blue: #2e6bff;
+  --ls-yellow: #ffc83d;
+  font-family: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* light mode (default) */
+  --ls-band-bg: #ffffff;
+  --ls-ink: #0b1222;
+  --ls-ink-70: rgba(11, 18, 34, 0.68);
+  --ls-ink-45: rgba(11, 18, 34, 0.5);
+  --ls-line: rgba(11, 18, 34, 0.1);
+  --ls-chip-bg: rgba(11, 18, 34, 0.05);
+  --ls-ghost-bg: rgba(11, 18, 34, 0.05);
+  --ls-ghost-bg-hover: rgba(11, 18, 34, 0.09);
+  --ls-ghost-border: rgba(11, 18, 34, 0.14);
+  --ls-mock-bg: #f4f6f8;
+  --ls-mock-border: rgba(11, 18, 34, 0.08);
+  --ls-mock-shadow: rgba(11, 18, 34, 0.18);
+
+  --ls-rail: #cbd5e1;
+  --ls-node: #f8fafc;
+  --ls-node-border: #e2e8f0;
+  --ls-node-tint: #eaf1ff;
+  --ls-node-tint-border: #c7d9ff;
+  --ls-chip-icon-bg: #eaf1ff;
+}
+
+:root[data-theme="dark"] .ls {
+  --ls-band-bg: #0b1222;
+  --ls-ink: #ffffff;
+  --ls-ink-70: rgba(255, 255, 255, 0.68);
+  --ls-ink-45: rgba(255, 255, 255, 0.45);
+  --ls-line: rgba(255, 255, 255, 0.12);
+  --ls-chip-bg: rgba(255, 255, 255, 0.06);
+  --ls-ghost-bg: rgba(255, 255, 255, 0.06);
+  --ls-ghost-bg-hover: rgba(255, 255, 255, 0.12);
+  --ls-ghost-border: rgba(255, 255, 255, 0.16);
+  --ls-mock-bg: rgba(255, 255, 255, 0.04);
+  --ls-mock-border: rgba(255, 255, 255, 0.1);
+  --ls-mock-shadow: rgba(0, 0, 0, 0.4);
+
+  --ls-rail: #2a3346;
+  --ls-node: #161a21;
+  --ls-node-border: #2a3346;
+  --ls-node-tint: rgba(46, 107, 255, 0.15);
+  --ls-node-tint-border: rgba(46, 107, 255, 0.4);
+  --ls-chip-icon-bg: rgba(46, 107, 255, 0.16);
+}
+
+/* pre-hydration fallback for a system-dark visitor with no saved preference, matching globals.css */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ls {
+    --ls-band-bg: #0b1222;
+    --ls-ink: #ffffff;
+    --ls-ink-70: rgba(255, 255, 255, 0.68);
+    --ls-ink-45: rgba(255, 255, 255, 0.45);
+    --ls-line: rgba(255, 255, 255, 0.12);
+    --ls-chip-bg: rgba(255, 255, 255, 0.06);
+    --ls-ghost-bg: rgba(255, 255, 255, 0.06);
+    --ls-ghost-bg-hover: rgba(255, 255, 255, 0.12);
+    --ls-ghost-border: rgba(255, 255, 255, 0.16);
+    --ls-mock-bg: rgba(255, 255, 255, 0.04);
+    --ls-mock-border: rgba(255, 255, 255, 0.1);
+    --ls-mock-shadow: rgba(0, 0, 0, 0.4);
+
+    --ls-rail: #2a3346;
+    --ls-node: #161a21;
+    --ls-node-border: #2a3346;
+    --ls-node-tint: rgba(46, 107, 255, 0.15);
+    --ls-node-tint-border: rgba(46, 107, 255, 0.4);
+    --ls-chip-icon-bg: rgba(46, 107, 255, 0.16);
+  }
+}
+
+.ls-display {
+  font-family: "Sora", var(--font-dm-sans), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- the hero and final-CTA bands, in step with the toggle ---------- */
+
+.ls-band {
+  background: var(--ls-band-bg);
+  color: var(--ls-ink);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+.ls-ink-70 { color: var(--ls-ink-70); }
+.ls-ink-45 { color: var(--ls-ink-45); }
+.ls-line-t { border-color: var(--ls-line); }
+.ls-chip { background: var(--ls-chip-bg); border: 1px solid var(--ls-line); }
+
+/* ---------- entrance (runs once on load, never on scroll) ---------- */
+
+@keyframes ls-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ls-enter > * {
+  opacity: 0;
+  animation: ls-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.ls-enter > *:nth-child(1) { animation-delay: 0.02s; }
+.ls-enter > *:nth-child(2) { animation-delay: 0.1s; }
+.ls-enter > *:nth-child(3) { animation-delay: 0.18s; }
+.ls-enter > *:nth-child(4) { animation-delay: 0.26s; }
+.ls-enter > *:nth-child(5) { animation-delay: 0.34s; }
+
+.ls-mock {
+  opacity: 0;
+  animation: ls-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  background: var(--ls-mock-bg);
+  border: 1px solid var(--ls-mock-border);
+  box-shadow: 0 24px 48px -24px var(--ls-mock-shadow);
+}
+
+/* ---------- buttons: step on hover, press on click ---------- */
+
+.ls-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  border-radius: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+.ls-btn svg {
+  flex-shrink: 0;
+}
+.ls-btn:hover {
+  transform: translateY(-2px);
+}
+.ls-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.ls-btn-primary {
+  background: var(--ls-blue);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(11, 18, 34, 0.1);
+}
+.ls-btn-primary:hover {
+  box-shadow: 0 8px 20px -6px rgba(46, 107, 255, 0.55);
+}
+
+/* the main conversion action only: a slow breathing glow, like the live dot, not scroll-tied */
+@keyframes ls-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(46, 107, 255, 0.4); }
+  50% { box-shadow: 0 0 0 10px rgba(46, 107, 255, 0); }
+}
+.ls-btn-pulse {
+  animation: ls-glow 2.6s ease-out infinite;
+}
+.ls-btn-pulse:hover {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-btn-pulse {
+    animation: none !important;
+  }
+}
+
+.ls-contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ls-ink-70);
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+.ls-contact-link svg {
+  flex-shrink: 0;
+}
+.ls-contact-link:hover {
+  color: var(--ls-ink);
+}
+
+.ls-btn-ghost-dark {
+  background: var(--ls-ghost-bg);
+  color: var(--ls-ink);
+  border: 1px solid var(--ls-ghost-border);
+}
+.ls-btn-ghost-dark:hover {
+  background: var(--ls-ghost-bg-hover);
+}
+
+.ls-btn-outline {
+  background: transparent;
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+.ls-btn-outline:hover {
+  background: var(--surface-muted);
+}
+
+/* ---------- nav links: underline draws on hover ---------- */
+
+.ls-nav-link {
+  position: relative;
+  color: var(--ls-ink-70);
+  transition: color 0.15s ease;
+}
+.ls-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  height: 1px;
+  width: 0%;
+  background: var(--ls-yellow);
+  transition: width 0.2s ease;
+}
+.ls-nav-link:hover {
+  color: var(--ls-ink);
+}
+.ls-nav-link:hover::after {
+  width: 100%;
+}
+
+/* ---------- feature cards: lift on hover ---------- */
+
+.ls-card {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.ls-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -16px rgba(11, 18, 34, 0.25);
+  border-color: var(--ls-blue);
+}
+.ls-card:hover .ls-card-icon {
+  background: var(--ls-blue);
+  color: #fff;
+}
+.ls-card-icon {
+  background: var(--ls-chip-icon-bg);
+  color: var(--ls-blue);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+/* ---------- hero product mock: subtle live ticker, no fake claims ---------- */
+
+@keyframes ls-blink {
+  0%, 60% { opacity: 1; }
+  61%, 100% { opacity: 0.25; }
+}
+.ls-live-dot {
+  animation: ls-blink 2.6s ease-in-out infinite;
+}
+
+/* ---------- order-flow diagram: flowing pulses along the lines ---------- */
+
+.ls-flow-line {
+  stroke-dasharray: 5 9;
+  animation: ls-flow 2.8s linear infinite;
+}
+.ls-flow-line.ls-flow-in {
+  animation-direction: reverse;
+}
+@keyframes ls-flow {
+  to {
+    stroke-dashoffset: -56;
+  }
+}
+
+@keyframes ls-pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.18); opacity: 1; }
+}
+.ls-node-dot {
+  animation: ls-pulse-dot 3s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.ls[data-diagram-paused="true"] .ls-flow-line,
+.ls[data-diagram-paused="true"] .ls-node-dot {
+  animation-play-state: paused;
+}
+
+/* ---------- respect reduced motion: everything rests, nothing hides ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-enter > *,
+  .ls-mock {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .ls-btn:hover,
+  .ls-btn:active,
+  .ls-card:hover {
+    transform: none;
+  }
+  .ls-live-dot,
+  .ls-flow-line,
+  .ls-node-dot {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
