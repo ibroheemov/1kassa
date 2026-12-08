@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type InputHTMLAttributes } from "react";
 
 // Number input with a thousands separator ("3,400,000"). The state keeps the plain digits ("3400000"),
 // so saving and the calculations are unchanged; only what the person sees is grouped.
@@ -15,12 +15,13 @@ export function GroupedInput({
   onChange,
   decimal = false,
   autoFocus = false,
+  ...rest
 }: {
   value: string;
   onChange: (value: string) => void;
   decimal?: boolean;
   autoFocus?: boolean;
-}) {
+} & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type">) {
   const ref = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
 
@@ -58,6 +59,7 @@ export function GroupedInput({
 
   return (
     <input
+      {...rest}
       ref={ref}
       autoFocus={autoFocus}
       type="text"

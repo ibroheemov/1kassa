@@ -1,0 +1,9 @@
+/* The till's on-screen number keyboard: large keys for fingers, above dialogs and drawers. */
+.refine-ds .num-pad { position: fixed; z-index: 120; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 60px; gap: 8px; width: 296px; padding: 16px; border-radius: var(--r-2xl); background: var(--surface); box-shadow: var(--sh-lg, 0 18px 48px rgba(10, 18, 40, .28)), 0 0 0 1px var(--line-soft); user-select: none; touch-action: manipulation; }
+.refine-ds .num-pad button { border: 0; border-radius: var(--r-lg); background: var(--field); color: var(--text-strong); font-family: var(--font-mono); font-size: var(--fs-2xl); font-weight: var(--fw-semibold); cursor: pointer; }
+.refine-ds .num-pad button:active { background: var(--primary-soft); }
+.refine-ds .num-pad button:disabled { opacity: .35; cursor: default; }
+.refine-ds .num-pad .is-tool { display: grid; place-items: center; color: var(--text-2); }
+.refine-ds .num-pad .is-done { grid-column: 4; grid-row: 3 / span 2; background: var(--primary); color: #fff; font-family: var(--font-sans); }
+.refine-ds .num-pad .is-done:active { filter: brightness(.9); }
+@media (max-width: 559px) { .refine-ds .num-pad { right: 8px; bottom: 8px; left: 8px; width: auto; grid-auto-rows: 52px; } }

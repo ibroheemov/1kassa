@@ -14,6 +14,9 @@ export async function POST(_req: Request, ctx: RouteContext<"/api/debt-book/[id]
   const entry = await prisma.debtEntry.findFirst({ where: { id, storeId: session.storeId, ...branchWhere(scope) } });
   if (!entry) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
   if (entry.canceledAt) return NextResponse.json({ ok: true });
+  if (entry.saleId) {
+    return NextResponse.json({ error: "Bu qarz savdodan. Uni bekor qilish uchun Sotuvlarda savdoni bekor qiling" }, { status: 409 });
+  }
 
   await prisma.debtEntry.update({ where: { id }, data: { canceledAt: new Date() } });
   return NextResponse.json({ ok: true });

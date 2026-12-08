@@ -19,7 +19,7 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
   // Only a sale of the branch being worked in (any branch in the admin's "all branches" view).
   const sale = await prisma.sale.findFirst({
     where: { id, storeId: session.storeId, ...(scope.branchId ? { branchId: scope.branchId } : {}) },
-    include: { items: true, creditDebt: true, settlements: true },
+    include: { items: true, creditDebt: true, debtEntry: true, settlements: true },
   });
   if (!sale) return NextResponse.json({ error: "Savdo topilmadi" }, { status: 404 });
   if (sale.canceled) return NextResponse.json({ error: "Bu savdo allaqachon bekor qilingan" }, { status: 409 });
@@ -31,6 +31,9 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
       { error: "Qisman to'langan nasiya savdosini bekor qilib bo'lmaydi" },
       { status: 409 }
     );
+  }
+  if (sale.debtEntry && sale.debtEntry.paidAmount > 0) {
+    return NextResponse.json({ error: "Qarzi qisman to‘langan savdoni bekor qilib bo‘lmaydi" }, { status: 409 });
   }
   if (sale.settlements.some((s) => s.received)) {
     return NextResponse.json(
@@ -68,6 +71,12 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
       if (!gone.count) throw new PaidMeanwhile();
     }
 
+    if (sale.debtEntry && !sale.debtEntry.canceledAt) {
+      // Stays in Qarz daftari as canceled; again only while nothing has been paid.
+      const gone = await tx.debtEntry.updateMany({ where: { id: sale.debtEntry.id, paidAmount: 0 }, data: { canceledAt: new Date() } });
+      if (!gone.count) throw new PaidMeanwhile();
+    }
+
     if (sale.settlements.length) {
       await tx.thirdPartySettlement.deleteMany({ where: { saleId: sale.id } });
     }
@@ -87,7 +96,7 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
     if (error instanceof PaidMeanwhile) return false;
     throw error;
   });
-  if (!canceled) return NextResponse.json({ error: "Qisman to'langan nasiya savdosini bekor qilib bo'lmaydi" }, { status: 409 });
+  if (!canceled) return NextResponse.json({ error: "Qarzi qisman to‘langan savdoni bekor qilib bo‘lmaydi" }, { status: 409 });
 
   return NextResponse.json({ ok: true });
 }

@@ -1,141 +1,9 @@
 /* New design -> Qarz daftari. Scoped under .refine-ds; uses only Refine tokens. */
 
-.refine-ds .qd-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--sp-4);
-}
-
-.refine-ds .qd-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--sp-4);
-}
-
-.refine-ds .qd-kpi {
-  flex-direction: row;
-  align-items: center;
-  gap: 14px;
-  padding: 18px;
-}
-
-.refine-ds .qd-kpi-body {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-.refine-ds .qd-kpi .kpi-val {
-  white-space: normal;
-  font-size: var(--fs-2xl);
-}
-
-.refine-ds .qd-card {
-  overflow: visible;
-}
-
-.refine-ds .qd-bar {
-  flex-wrap: wrap;
-}
-
-.refine-ds .qd-search {
-  width: 340px;
-  max-width: 100%;
-}
-
-.refine-ds .qd-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.refine-ds .qd-list li + li {
-  border-top: 1px solid var(--line-soft);
-}
-
-.refine-ds .qd-row {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-4) var(--sp-6);
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--dur) var(--ease);
-}
-
-.refine-ds .qd-row:hover {
-  background: var(--hover);
-}
-
-.refine-ds .qd-row-main {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.refine-ds .qd-row-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.refine-ds .qd-row-title b {
-  color: var(--text-strong);
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-semibold);
-}
-
-.refine-ds .qd-row-sub {
-  overflow: hidden;
-  color: var(--text-3);
-  font-size: var(--fs-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.refine-ds .qd-row-amt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  white-space: nowrap;
-}
-
-.refine-ds .qd-row-amt b {
-  color: var(--text-strong);
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-bold);
-}
-
-.refine-ds .qd-row-amt b.is-canceled {
-  color: var(--text-3);
-  text-decoration: line-through;
-}
-
-.refine-ds .qd-row-amt small {
-  color: var(--text-3);
-  font-size: var(--fs-xs);
-}
-
 .refine-ds .qd-row-amt small.is-danger,
 .refine-ds .qd-deal-date.is-danger {
   color: var(--danger-text);
   font-weight: var(--fw-semibold);
-}
-
-.refine-ds .qd-row-chev {
-  flex: 0 0 auto;
-  color: var(--text-faint);
 }
 
 /* ---- drawer + dialogs ---- */
@@ -320,7 +188,4 @@
     grid-template-columns: 1fr;
   }
 
-  .refine-ds .qd-row {
-    padding: var(--sp-4);
-  }
 }

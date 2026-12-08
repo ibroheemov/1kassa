@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Customer } from "@prisma/client";
-import { Banknote, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Clock, CreditCard, MapPin, Minus, Plus, ScanLine, Search, Settings, Tag, Trash2, Wallet, X } from "lucide-react";
+import { Banknote, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Clock, CreditCard, MapPin, Minus, Plus, ScanLine, Search, Settings, Tag, Trash2, Wallet, X, NotebookPen } from "lucide-react";
 import { printDraftSlip, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
 import { formatDraftNumber, type SaleDraftDto } from "@/lib/saleDrafts";
 import type { CartLine, PaymentMethod, PriceAdjustment, ProductWithCategory } from "./PosView";
@@ -14,6 +14,10 @@ import { PostponeDrawer, SaleDraftsDrawer } from "./SaleDraftsDrawers";
 import { NewCustomerDrawer } from "./NewCustomerDrawer";
 import { SaleSuccessDialog } from "./SaleSuccessDialog";
 import { useBarcodeScanner } from "./useBarcodeScanner";
+import { GroupedInput } from "../refine/GroupedInput";
+import { addDays } from "@/lib/dateRange";
+import { addMonths } from "@/lib/installmentPlan";
+import { todayYmd } from "@/lib/debtBook";
 import { Toaster } from "react-hot-toast";
 import { PaymentMethodsDrawer, type PaymentMethodsState } from "./PaymentMethodsDrawer";
 import { orderPaymentMethods } from "@/lib/paymentMethods";
@@ -100,6 +104,12 @@ type FigmaPosViewProps = {
   /** False until the cashier picks a payment method (New design has no default). */
   paymentChosen: boolean;
   setPaymentChosen: (value: boolean) => void;
+  debtOn: boolean;
+  setDebtOn: (value: boolean) => void;
+  /** YYYY-MM-DD the debt is to be paid by. */
+  debtDue: string;
+  setDebtDue: (value: string) => void;
+  debtAmount: number;
   standaloneCustomMethod: string | null;
   customPaymentMethods: string[];
   deferredPaymentMethods: Record<string, boolean>;
@@ -194,6 +204,136 @@ function formatFigmaAmount(value: number) {
   return Math.round(value).toLocaleString("en-US");
 }
 
+/**
+ * A cart line's sum, typed over in place. Enter or leaving the field saves it as the line's price per unit, Escape
+ * keeps the old one, and an emptied field goes back to the product's own price.
+ */
+function LineTotal({
+  name,
+  qty,
+  unitPrice,
+  listPrice,
+  adjusted,
+  onPrice,
+}: {
+  name: string;
+  qty: number;
+  unitPrice: number;
+  listPrice: number;
+  adjusted: boolean;
+  onPrice: (price: number | null) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const cancelled = useRef(false);
+  const total = Math.round(unitPrice * qty);
+
+  if (draft === null) {
+    return (
+      <button
+        type="button"
+        className="figma-line-total figma-mono"
+        onClick={() => {
+          cancelled.current = false;
+          setDraft(String(total));
+        }}
+        title="Summani o‘zgartirish"
+        aria-label={`${name} summasini o‘zgartirish`}
+      >
+        {formatFigmaAmount(total)}
+        {adjusted && <small className="figma-price-adjusted">Moslangan</small>}
+      </button>
+    );
+  }
+
+  function save() {
+    if (!cancelled.current && draft !== null) {
+      if (draft === "") onPrice(null);
+      else if (Number(draft) !== total) {
+        const price = Math.round(Number(draft) / qty);
+        onPrice(price === listPrice ? null : price);
+      }
+    }
+    setDraft(null);
+  }
+
+  return (
+    <GroupedInput
+      className="figma-line-total-input"
+      aria-label={`${name} summasi`}
+      value={draft}
+      onChange={setDraft}
+      autoFocus
+      onFocus={(event) => event.currentTarget.select()}
+      onBlur={save}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== "Escape") return;
+        event.preventDefault();
+        cancelled.current = event.key === "Escape";
+        event.currentTarget.blur();
+      }}
+    />
+  );
+}
+
+/**
+ * A cart line's quantity, typed as well as stepped. Enter or leaving the field saves it (never above the stock),
+ * Escape or an empty or zero entry keeps the old one: a line is removed with its own button.
+ */
+function QuantityInput({
+  name,
+  qty,
+  stock,
+  onQty,
+  onOverStock,
+}: {
+  name: string;
+  qty: number;
+  stock: number;
+  onQty: (qty: number) => void;
+  onOverStock: () => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const cancelled = useRef(false);
+
+  function save() {
+    const typed = Number(draft ?? "");
+    if (!cancelled.current && typed > 0 && typed !== qty) {
+      if (typed > stock) onOverStock();
+      onQty(Math.min(typed, stock));
+    }
+    setDraft(null);
+  }
+
+  return (
+    <input
+      className="mono"
+      inputMode="numeric"
+      value={draft ?? String(qty)}
+      aria-label={`${name} miqdori`}
+      onFocus={(event) => {
+        cancelled.current = false;
+        setDraft(String(qty));
+        event.currentTarget.select();
+      }}
+      onChange={(event) => setDraft(event.target.value.replace(/\D/g, ""))}
+      onBlur={save}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== "Escape") return;
+        event.preventDefault();
+        cancelled.current = event.key === "Escape";
+        event.currentTarget.blur();
+      }}
+    />
+  );
+}
+
+/** How long a debt is given for, in one tap. */
+const DEBT_TERMS: [string, (today: string) => string][] = [
+  ["1 hafta", (today) => addDays(today, 7)],
+  ["2 hafta", (today) => addDays(today, 14)],
+  ["1 oy", (today) => addMonths(today, 1)],
+];
+
 function SectionHeading({
   children,
   shortcut,
@@ -236,9 +376,20 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   const [discountOpen, setDiscountOpen] = useState(false);
   // A bottom drawer: two shortcuts show in its bar, the rest open upward from the chevron.
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [priceEditorId, setPriceEditorId] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState(0);
   const [paymentLineMethods, setPaymentLineMethods] = useState(["Naqd"]);
+  // A method just added, whose amount field takes the cursor once it is on screen.
+  const addedPaymentRef = useRef<string | null>(null);
+  useEffect(() => {
+    const method = addedPaymentRef.current;
+    if (!method) return;
+    const input = Array.from(document.querySelectorAll<HTMLInputElement>("input[data-payment]")).find((i) => i.dataset.payment === method);
+    if (!input) return;
+    addedPaymentRef.current = null;
+    // Selected, so typing replaces the filled-in amount.
+    input.focus();
+    input.select();
+  });
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [postponeOpen, setPostponeOpen] = useState(false);
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
@@ -526,15 +677,54 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     props.setPaymentChosen(true);
   }
 
+  /** "Qarzga" on: a method that was to take the whole total is dropped, typed part payments stay. */
+  function toggleDebt() {
+    const turningOn = !props.debtOn;
+    props.setDebtOn(turningOn);
+    if (turningOn) {
+      const today = todayYmd();
+      props.setDebtDue(addMonths(today, 1));
+      if (!props.paymentChosen || props.method !== "MIXED" || props.standaloneCustomMethod) {
+        setPaymentLineMethods([]);
+        props.setPaymentChosen(false);
+        props.setPaymentMethod("MIXED");
+        props.setStandaloneCustomMethod(null);
+        props.setMixedCash(0);
+        props.setMixedCard(0);
+        props.setMixedCustomAmounts({});
+      }
+    } else if (!props.paymentChosen) {
+      props.setPaymentMethod("CASH");
+    }
+  }
+
   function handlePaymentOption(method: string) {
     if (visiblePaymentMethods.includes(method)) return;
+    addedPaymentRef.current = method;
+    // On debt a method starts empty: the cashier types what is paid now, the rest stays owed.
+    if (props.debtOn) {
+      const keep = props.enableMixedPayment ? visiblePaymentMethods : [];
+      setPaymentLineMethods([...keep, method]);
+      if (!keep.length) {
+        props.setMixedCash(0);
+        props.setMixedCard(0);
+        props.setMixedCustomAmounts({});
+      }
+      props.setStandaloneCustomMethod(null);
+      props.setPaymentMethod("MIXED");
+      props.setPaymentChosen(true);
+      return;
+    }
     // Nothing selected yet: the first tap picks that method on its own.
     if (!props.paymentChosen) {
       selectSingleMethod(method);
       return;
     }
     if (!props.enableMixedPayment) {
-      if (visiblePaymentMethods.length !== 1 || props.method === "MIXED") return;
+      if (visiblePaymentMethods.length !== 1 || props.method === "MIXED") {
+        addedPaymentRef.current = null;
+        return;
+      }
       selectSingleMethod(method);
       return;
     }
@@ -790,11 +980,15 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                           >
                             <Minus className="ic" size={16} aria-hidden="true" />
                           </button>
-                          <input
-                            className="mono"
-                            value={line.qty}
-                            readOnly
-                            aria-label={`${line.product.name} miqdori`}
+                          <QuantityInput
+                            name={line.product.name}
+                            qty={line.qty}
+                            stock={line.product.stock}
+                            onQty={(qty) => props.changeQty(line.product.id, qty - line.qty)}
+                            onOverStock={() => {
+                              setFeedback(`${line.product.name}: omborda ${line.product.stock} dona bor`);
+                              setTimeout(() => setFeedback(""), 4000);
+                            }}
                           />
                           <button
                             type="button"
@@ -805,20 +999,19 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                             <Plus className="ic" size={16} aria-hidden="true" />
                           </button>
                         </div>
-                        <button
-                          type="button"
-                          className="figma-line-total figma-mono"
-                          onClick={() =>
-                            setPriceEditorId((current) =>
-                              current === line.product.id ? null : line.product.id
+                        <LineTotal
+                          name={line.product.name}
+                          qty={line.qty}
+                          unitPrice={unitPrice}
+                          listPrice={line.product.onSale && line.product.salePrice ? line.product.salePrice : line.product.price}
+                          adjusted={Boolean(line.adjustment)}
+                          onPrice={(price) =>
+                            props.updatePriceAdjustment(
+                              line.product.id,
+                              price === null ? null : { direction: "set", unit: "amount", value: price }
                             )
                           }
-                          title="Mahsulot narxini moslash"
-                          aria-label={`${line.product.name} narxini moslash`}
-                        >
-                          {formatFigmaAmount(unitPrice * line.qty)}
-                          {line.adjustment && <small className="figma-price-adjusted">Moslangan</small>}
-                        </button>
+                        />
                         <button
                           type="button"
                           className="figma-remove-line"
@@ -827,72 +1020,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                         >
                           <FigmaIcon index={21} size={22} />
                         </button>
-                        {priceEditorId === line.product.id && (
-                          <div className="figma-price-editor">
-                            <label>
-                              <span>Narx turi</span>
-                              <select
-                                value={line.adjustment?.direction ?? "set"}
-                                onChange={(event) => {
-                                  const direction = event.target.value as PriceAdjustment["direction"];
-                                  props.updatePriceAdjustment(line.product.id, {
-                                    direction,
-                                    unit: direction === "set" ? "amount" : "percent",
-                                    value: direction === "set" ? unitPrice : 0,
-                                  });
-                                }}
-                              >
-                                <option value="set">Maxsus narx</option>
-                                <option value="discount">Chegirma</option>
-                                <option value="increase">Ustama</option>
-                              </select>
-                            </label>
-                            {line.adjustment?.direction !== "set" && (
-                              <select
-                                aria-label="Narx o'zgarish birligi"
-                                value={line.adjustment?.unit ?? "percent"}
-                                onChange={(event) =>
-                                  props.updatePriceAdjustment(line.product.id, {
-                                    ...(line.adjustment ?? { direction: "discount", unit: "percent", value: 0 }),
-                                    unit: event.target.value as PriceAdjustment["unit"],
-                                  })
-                                }
-                              >
-                                <option value="percent">%</option>
-                                <option value="amount">UZS</option>
-                              </select>
-                            )}
-                            <label>
-                              <span>{line.adjustment?.direction === "set" ? "Narx" : "Miqdor"}</span>
-                              <input
-                                type="number"
-                                min="0"
-                                max={line.adjustment?.direction === "discount" && line.adjustment.unit === "percent" ? 100 : undefined}
-                                step={line.adjustment?.unit === "percent" ? "0.1" : "1000"}
-                                value={line.adjustment?.value ?? unitPrice}
-                                onChange={(event) =>
-                                  props.updatePriceAdjustment(line.product.id, {
-                                    ...(line.adjustment ?? { direction: "set", unit: "amount", value: unitPrice }),
-                                    value: Math.max(0, Number(event.target.value) || 0),
-                                  })
-                                }
-                              />
-                            </label>
-                            {line.adjustment && (
-                              <button
-                                type="button"
-                                className="figma-price-reset"
-                                onClick={() => {
-                                  props.updatePriceAdjustment(line.product.id, null);
-                                  setPriceEditorId(null);
-                                }}
-                              >
-                                Bekor
-                              </button>
-                            )}
-                            <button type="button" onClick={() => setPriceEditorId(null)}>Tayyor</button>
-                          </div>
-                        )}
                       </div>
                     );
                   })}
@@ -1105,6 +1232,18 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                       </button>
                     );
                   })}
+                  {props.features.debtBook && (
+                    <button
+                      type="button"
+                      className={`figma-payment-tile${props.debtOn ? " is-current" : ""}`}
+                      onClick={toggleDebt}
+                      aria-pressed={props.debtOn}
+                    >
+                      <span className="figma-payment-icon"><NotebookPen size={24} strokeWidth={1.6} /></span>
+                      <span>Qarzga</span>
+                      {props.debtOn ? <Check className="figma-payment-status" size={18} /> : <Plus className="figma-payment-status" size={18} />}
+                    </button>
+                  )}
                 </div>
                 <div className="figma-payment-lines">
                   {Array.from({ length: Math.max(paymentOptions.length, visiblePaymentMethods.length) }, (_, index) => {
@@ -1122,6 +1261,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                           </button>
                         </div>
                         <input
+                          data-payment={method}
                           inputMode="numeric"
                           value={formatFigmaAmount(paymentAmount(method))}
                           onChange={(event) =>
@@ -1136,6 +1276,42 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                     ) : <div className="figma-payment-slot" key={`slot-${index}`} />;
                   })}
                 </div>
+                {props.debtOn && (
+                  <div className="figma-debt">
+                    <div className="figma-debt-sum">
+                      <span>Qarzga yoziladi</span>
+                      <strong>{formatFigmaAmount(props.debtAmount)} <small>UZS</small></strong>
+                    </div>
+                    <div className="figma-debt-due" role="group" aria-label="Qaytarish muddati">
+                      {DEBT_TERMS.map(([label, due]) => (
+                        <button
+                          type="button"
+                          key={label}
+                          className={props.debtDue === due(todayYmd()) ? "is-current" : ""}
+                          aria-pressed={props.debtDue === due(todayYmd())}
+                          onClick={() => props.setDebtDue(due(todayYmd()))}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                      <input
+                        type="date"
+                        value={props.debtDue}
+                        min={todayYmd()}
+                        max={addMonths(todayYmd(), 12)}
+                        onChange={(event) => props.setDebtDue(event.target.value)}
+                        aria-label="Qaytarish sanasi"
+                      />
+                    </div>
+                    {/* Why "To‘lash" is off, said where the cashier is looking. */}
+                    {!(props.customerMode === "existing" ? props.selectedCustomer : props.newCustomerName.trim()) && (
+                      <p className="figma-debt-warn" role="alert">Qarzga berish uchun avval mijozni tanlang</p>
+                    )}
+                    {props.total > 0 && props.debtAmount === 0 && (
+                      <p className="figma-debt-warn" role="alert">Qarz qolmadi: to‘lov summasini kamaytiring</p>
+                    )}
+                  </div>
+                )}
                 {props.hasDeferredSelection && (
                   <div className="figma-settlement">
                     <p>To&apos;lov keyinroq tushadi. Kutilayotgan sanani tanlang.</p>
@@ -1408,7 +1584,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 onClick={props.checkout}
                 disabled={
                   props.submitting ||
-                  !props.paymentChosen ||
+                  (!props.paymentChosen && !props.debtOn) ||
                   props.cart.length === 0 ||
                   props.total <= 0 ||
                   props.customerInfoMissing ||
