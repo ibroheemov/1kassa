@@ -166,11 +166,15 @@ export function RefineShell({
   // Kassa is a full-bleed work area: no page padding and no shell top bar, so it fills the whole content column.
   const bleed = pathname === "/admin";
 
+  // A section whose other pages are switched off has a single page, so it is a plain link with no sub-menu.
+  const nav = navEntries.map((entry) =>
+    entry.sub && entry.sub.filter((item) => !item.feature || features[item.feature]).length < 2 ? { ...entry, sub: undefined } : entry,
+  );
   const entries = kassaOnly
-    ? navEntries.filter((entry) => entry.href === "/admin").map((entry) => ({ ...entry, sub: undefined }))
-    : navEntries.filter((entry) => !entry.feature || features[entry.feature]);
+    ? nav.filter((entry) => entry.href === "/admin")
+    : nav.filter((entry) => !entry.feature || features[entry.feature]);
 
-  const current = navEntries.find((entry) => entry.href !== "/admin" && pathname.startsWith(entry.href));
+  const current = nav.find((entry) => entry.href !== "/admin" && pathname.startsWith(entry.href));
   const visibleSub = current?.sub?.filter((item) => !item.feature || features[item.feature]);
   const currentSub = visibleSub
     ?.slice()

@@ -71,9 +71,6 @@
 }
 
 /* ---------- Table bar + table ---------- */
-.refine-ds .mj-tabs {
-  padding: 0 var(--sp-6);
-}
 
 .refine-ds .mj-search {
   width: 300px;
@@ -112,10 +109,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-2);
-}
-
-.refine-ds .tbl .mj-col-act {
-  width: 124px;
 }
 
 .refine-ds .mj-acts {
@@ -296,40 +289,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.refine-ds .mj-sub-h {
-  margin: var(--sp-3) 0 var(--sp-1);
-  padding-top: var(--sp-3);
-  border-top: 1px dashed var(--line);
-  font-size: var(--fs-2xs);
-  font-weight: var(--fw-bold);
-  letter-spacing: var(--tr-wide);
-  text-transform: uppercase;
-  color: var(--text-3);
-}
-
-.refine-ds .mj-pay {
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-}
-
-.refine-ds .mj-pay + .mj-pay {
-  margin-top: 4px;
-}
-
-.refine-ds .mj-pay-top {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  font-size: var(--fs-sm);
-}
-
-.refine-ds .mj-pay-meta {
-  margin-top: 2px;
-  font-size: var(--fs-xs);
-  color: var(--text-3);
 }
 
 .refine-ds .mj-center {
@@ -562,10 +521,6 @@
   color: var(--text-3);
 }
 
-.refine-ds .mj-color-sel {
-  position: relative;
-}
-
 .refine-ds .mj-progress-cell {
   min-width: 160px;
 }
@@ -582,11 +537,6 @@
 }
 
 /* ---------- Qarzlar ---------- */
-.refine-ds .mj-due {
-  display: block;
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-}
 
 @media (max-width: 1100px) {
   .refine-ds .mj-two {
@@ -636,3 +586,8 @@
 .refine-ds .tbl .prod span.av-4 { color: #5B3FC4; }
 .refine-ds .tbl .prod span.av-5 { color: #9D2A4C; }
 .refine-ds .tbl .prod span.av-6 { color: #3F4A5E; }
+/* Barcha mijozlar toolbar filters, and an overdue debt under its amount. */
+.refine-ds .mj-filter { width: auto; min-width: 0; max-width: 210px; }
+/* It has one control more than the other lists (sorting), so the search gives up room to keep one row. */
+.refine-ds .sv-page .mj-bar .sv-search.control { width: auto; min-width: 180px; flex: 1 1 180px; }
+.refine-ds .sv-cell > span.mj-late { color: var(--danger-text); }

@@ -3,25 +3,24 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  AlertCircle,
   ChevronDown,
-  Clock,
   History,
-  Landmark,
   Pencil,
   Plus,
   Search,
   Send,
   Trash2,
   UserRound,
-  Users,
-  X,
 } from "lucide-react";
 import { RfModal } from "../RfModal";
 import { CustomerFormModal } from "./CustomerFormModal";
 import { CustomerHistoryModal } from "./CustomerHistoryModal";
-import { SegmentBadge, avClass, initials, readError } from "./shared";
-import { formatNumber, formatSom } from "@/lib/format";
+import { SegmentBadge, readError } from "./shared";
+import { Hero } from "../xodimlar/shared";
+import "../sotuvlar.css";
+import "../xodimlar/xodimlar.css";
+import "../installments.css";
+import { formatCompact, formatNumber, formatSom } from "@/lib/format";
 import { tierFor, type LoyaltyTier } from "@/lib/customerSegments";
 import type { NdCustomerRow, SegmentRef } from "@/lib/customerRows";
 
@@ -137,118 +136,59 @@ export function BarchaMijozlarView({
     router.refresh();
   }
 
+  const showSegments = customers.some((c) => c.group || c.tags.length > 0 || (tiers && tierFor(tiers, c.totalSpent)));
+
   return (
-    <>
-      <div className="page-h">
-        <div className="ttl">
-          <span className="t-overline" style={{ color: "var(--primary-text)" }}>
-            Mijozlar
-          </span>
-          <h1 className="t-h1">Barcha mijozlar</h1>
-          <p className="t-body-sm">Mijozlar ro‘yxati, xaridlar tarixi va nasiya holati.</p>
-        </div>
-        <div className="acts">
-          <button type="button" className="btn btn-primary" onClick={() => setFormTarget("new")}>
-            <Plus className="ic" size={18} />
-            Mijoz qo‘shish
-          </button>
-        </div>
+    <div className="sv-page xd-page">
+      <div className="sv-kpis ins-kpis">
+        <Hero tone="primary" label="Jami mijozlar" value={formatNumber(stats.total)} unit="ta" />
+        <Hero
+          tone="secondary"
+          label="Qarzdorlar"
+          value={formatNumber(stats.debtors)}
+          unit="ta"
+          foot={stats.overdue > 0 ? `${stats.overdue} tasida muddat o‘tgan` : undefined}
+        />
+        <Hero tone="danger" label="Jami qarz" value={formatCompact(stats.totalDebt)} unit="UZS" />
+        <Hero tone="info" label="Muddati yaqin" value={formatNumber(stats.dueSoon)} unit="ta" foot="3 kun ichida" />
       </div>
 
-      <div className="mj-kpis">
-        <div className="card kpi mj-kpi">
-          <span className="ic-tile">
-            <Users className="ic" size={20} />
-          </span>
-          <div className="mj-kpi-body">
-            <span className="kpi-label">Jami mijozlar</span>
-            <span className="kpi-val">{stats.total}</span>
-            <span className="kpi-foot">Do‘kondagi barcha mijozlar</span>
+      <div className="card sv-card">
+        <div className="tbl-bar sv-bar ins-tabs mj-bar">
+          <div className="seg" role="tablist" aria-label="Holat bo‘yicha">
+            {(
+              [
+                ["all", "Hammasi"],
+                ["debtors", "Qarzdorlar"],
+                ["paid", "Qarzi yo‘q"],
+                ["dueSoon", "Muddati yaqin"],
+              ] as [StatusFilter, string][]
+            ).map(([key, label]) => (
+              <button type="button" key={key} role="tab" aria-selected={status === key} className={status === key ? "is-active" : ""} onClick={() => setStatus(key)}>
+                {label} · {statusCounts[key]}
+              </button>
+            ))}
           </div>
-        </div>
-        <div className="card kpi mj-kpi">
-          <span className="ic-tile danger">
-            <AlertCircle className="ic" size={20} />
-          </span>
-          <div className="mj-kpi-body">
-            <span className="kpi-label">Qarzdorlar</span>
-            <span className="kpi-val">{stats.debtors}</span>
-            <span className="kpi-foot">{stats.overdue > 0 ? `${stats.overdue} tasida muddat o‘tgan` : "Muddati o‘tgan qarz yo‘q"}</span>
-          </div>
-        </div>
-        <div className="card kpi mj-kpi">
-          <span className="ic-tile warning">
-            <Landmark className="ic" size={20} />
-          </span>
-          <div className="mj-kpi-body">
-            <span className="kpi-label">Jami qarz</span>
-            <span className="kpi-val">
-              {formatNumber(stats.totalDebt)}
-              <small>so‘m</small>
-            </span>
-            <span className="kpi-foot">Nasiya bo‘yicha qoldiq</span>
-          </div>
-        </div>
-        <div className="card kpi mj-kpi">
-          <span className="ic-tile info">
-            <Clock className="ic" size={20} />
-          </span>
-          <div className="mj-kpi-body">
-            <span className="kpi-label">Muddati yaqin</span>
-            <span className="kpi-val">{stats.dueSoon}</span>
-            <span className="kpi-foot">3 kun ichida to‘lanishi kerak</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="card">
-        <div className="tabs mj-tabs" role="tablist" aria-label="Holat bo‘yicha">
-          {(
-            [
-              ["all", "Hammasi"],
-              ["debtors", "Qarzdorlar"],
-              ["paid", "Qarzi yo‘q"],
-              ["dueSoon", "Muddati yaqin"],
-            ] as [StatusFilter, string][]
-          ).map(([key, label]) => (
-            <button
-              type="button"
-              key={key}
-              role="tab"
-              aria-selected={status === key}
-              className={`tab${status === key ? " is-active" : ""}`}
-              onClick={() => setStatus(key)}
-            >
-              {label}
-              <span className="count count-soft">{statusCounts[key]}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="tbl-bar">
-          <div className="control control-sm mj-search">
-            <Search className="ic" size={16} />
-            <input
-              placeholder="Ism yoki telefon bo‘yicha qidirish…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label="Mijoz qidirish"
-            />
-          </div>
-          <div className={`control control-sm mj-select rfm-select${groupFilter ? " is-set" : ""}`}>
-            <select aria-label="Guruh bo‘yicha" value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)}>
-              <option value="">Barcha guruhlar</option>
-              <option value="none">Guruhsiz</option>
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="ic" size={14} />
-          </div>
+          <label className="control control-soft control-lg sv-search xd-search">
+            <Search size={24} strokeWidth={1.6} aria-hidden="true" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ism, telefon" aria-label="Mijoz qidirish" />
+          </label>
+          {groups.length > 0 && (
+            <div className="control control-soft control-lg rfm-select mj-filter">
+              <select aria-label="Guruh bo‘yicha" value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)}>
+                <option value="">Barcha guruhlar</option>
+                <option value="none">Guruhsiz</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="ic" size={16} />
+            </div>
+          )}
           {tags.length > 0 && (
-            <div className={`control control-sm mj-select rfm-select${tagFilter ? " is-set" : ""}`}>
+            <div className="control control-soft control-lg rfm-select mj-filter">
               <select aria-label="Teg bo‘yicha" value={tagFilter} onChange={(event) => setTagFilter(event.target.value)}>
                 <option value="">Barcha teglar</option>
                 {tags.map((t) => (
@@ -257,10 +197,10 @@ export function BarchaMijozlarView({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="ic" size={14} />
+              <ChevronDown className="ic" size={16} />
             </div>
           )}
-          <div className="control control-sm mj-select rfm-select">
+          <div className="control control-soft control-lg rfm-select mj-filter">
             <select aria-label="Tartiblash" value={sortKey} onChange={(event) => setSortKey(event.target.value as SortKey)}>
               {SORT_OPTIONS.map(([value, label]) => (
                 <option key={value} value={value}>
@@ -268,56 +208,49 @@ export function BarchaMijozlarView({
                 </option>
               ))}
             </select>
-            <ChevronDown className="ic" size={14} />
+            <ChevronDown className="ic" size={16} />
           </div>
-          {anyFilter && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilters}>
-              <X className="ic" size={14} />
-              Tozalash
-            </button>
-          )}
+          <button type="button" className="btn btn-primary btn-lg" onClick={() => setFormTarget("new")}>
+            <Plus className="ic" size={18} />
+            Mijoz qo‘shish
+          </button>
         </div>
 
         {visible.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <UserRound className="ic" size={28} />
-            </span>
+          <div className="empty xd-empty">
+            <svg className="xd-empty-outline" aria-hidden="true">
+              <rect />
+            </svg>
+            <UserRound className="xd-empty-ic" size={48} strokeWidth={1.75} aria-hidden="true" />
             {customers.length === 0 ? (
               <>
-                <h4>Hali mijoz qo‘shilmagan</h4>
-                <p>Birinchi mijozni qo‘shing yoki Kassada sotuvga mijoz biriktiring.</p>
-                <div className="acts">
-                  <button type="button" className="btn btn-primary" onClick={() => setFormTarget("new")}>
-                    <Plus className="ic" size={18} />
-                    Mijoz qo‘shish
-                  </button>
-                </div>
+                <h4>Hali mijoz yo‘q</h4>
+                <p>“Mijoz qo‘shish” tugmasi yoki “Yangi sotuv” sahifasi orqali qo‘shiladi.</p>
               </>
             ) : (
               <>
                 <h4>Mijoz topilmadi</h4>
                 <p>Tanlangan filtrlar bo‘yicha hech narsa topilmadi.</p>
-                <div className="acts">
+                {anyFilter && (
                   <button type="button" className="btn btn-outline" onClick={resetFilters}>
                     Filtrlarni tozalash
                   </button>
-                </div>
+                )}
               </>
             )}
           </div>
         ) : (
           <div className="tbl-wrap">
-            <table className="tbl">
+            <table className="tbl sv-tbl">
               <thead>
                 <tr>
                   <th>Mijoz</th>
-                  <th className="mj-col-hide-m">Guruh va teglar</th>
+                  {showSegments && <th className="mj-col-hide-m">Guruh va teglar</th>}
                   <th className="mj-col-hide-m">Manzil</th>
                   <th className="r">Buyurtmalar</th>
                   <th className="r">Jami xaridlar</th>
-                  <th>Nasiya qarzi</th>
-                  <th className="r mj-col-act">
+                  <th className="r">Qarzi</th>
+                  <th className="r">
                     <span className="sr">Amallar</span>
                   </th>
                 </tr>
@@ -326,29 +259,32 @@ export function BarchaMijozlarView({
                 {visible.map((c) => {
                   const tier = tiers ? tierFor(tiers, c.totalSpent) : null;
                   return (
-                    <tr key={c.id}>
+                    <tr
+                      key={c.id}
+                      tabIndex={0}
+                      style={{ cursor: "pointer" }}
+                      onClick={() => setHistoryTarget(c)}
+                      onKeyDown={(event) => event.key === "Enter" && event.target === event.currentTarget && setHistoryTarget(c)}
+                    >
                       <td>
-                        <div className="prod mj-cust">
-                          <span className={`av av-sm ${avClass(c.id)}`}>{initials(c.name)}</span>
-                          <div>
-                            <b className="rf-ellipsis">{c.name}</b>
-                            <span>
-                              {c.phone ? <span className="mono">{c.phone}</span> : "Telefon yo‘q"}
-                              {c.fromTelegram && (
-                                <>
-                                  {" · "}
-                                  <span className="mj-tg" title="Telegram bot orqali ro‘yxatdan o‘tgan">
-                                    <Send className="ic" size={11} />
-                                    Telegram
-                                  </span>
-                                </>
-                              )}
-                            </span>
-                          </div>
+                        <div className="sv-cell">
+                          <b>{c.name}</b>
+                          <span>
+                            {c.phone ?? "Telefon yo‘q"}
+                            {c.fromTelegram && (
+                              <>
+                                {" · "}
+                                <span className="mj-tg" title="Telegram bot orqali ro‘yxatdan o‘tgan">
+                                  <Send className="ic" size={11} />
+                                  Telegram
+                                </span>
+                              </>
+                            )}
+                          </span>
                         </div>
                       </td>
-                      <td className="mj-col-hide-m">
-                        {c.group || c.tags.length > 0 || tier ? (
+                      {showSegments && (
+                        <td className="mj-col-hide-m">
                           <div className="mj-segs">
                             {c.group && <SegmentBadge kind="group" name={c.group.name} color={c.group.color} small />}
                             {c.tags.map((t) => (
@@ -360,47 +296,35 @@ export function BarchaMijozlarView({
                               </span>
                             )}
                           </div>
-                        ) : (
-                          <span className="mj-muted">—</span>
-                        )}
-                      </td>
+                        </td>
+                      )}
                       <td className="mj-col-hide-m">
                         <div className="mj-addr" title={c.address ?? undefined}>
                           {c.address || <span className="mj-muted">—</span>}
                         </div>
                       </td>
-                      <td className="r mono strong">{c.ordersCount}</td>
-                      <td className="r mono strong" style={{ whiteSpace: "nowrap" }}>
+                      <td className="r mono">{c.ordersCount}</td>
+                      <td className="r mono" style={{ whiteSpace: "nowrap" }}>
                         {formatSom(c.totalSpent)}
                       </td>
-                      <td>
+                      <td className="r">
                         {c.debt > 0 ? (
-                          <span className={`badge ${c.overdue ? "badge-danger" : c.dueSoon ? "badge-warning" : "badge-danger"}`}>
-                            <span className="mono">{formatSom(c.debt)}</span>
-                            {c.overdue ? " · muddati o‘tgan" : c.dueSoon ? " · muddati yaqin" : ""}
-                          </span>
+                          <div className="sv-cell">
+                            <b className="mono">{formatSom(c.debt)}</b>
+                            {(c.overdue || c.dueSoon) && (
+                              <span className={c.overdue ? "mj-late" : ""}>{c.overdue ? "Muddati o‘tgan" : "Muddati yaqin"}</span>
+                            )}
+                          </div>
                         ) : (
-                          <span className="badge badge-success">Qarzi yo‘q</span>
+                          <span className="mj-muted">—</span>
                         )}
                       </td>
-                      <td className="r mj-col-act">
-                        <div className="mj-acts">
-                          <button
-                            type="button"
-                            className="row-act"
-                            onClick={() => setHistoryTarget(c)}
-                            aria-label={`${c.name}: xaridlar tarixi`}
-                            title="Xaridlar tarixi"
-                          >
+                      <td className="r">
+                        <div className="mj-acts" onClick={(event) => event.stopPropagation()}>
+                          <button type="button" className="row-act" onClick={() => setHistoryTarget(c)} aria-label={`${c.name}: xaridlar tarixi`} title="Xaridlar tarixi">
                             <History className="ic" size={16} />
                           </button>
-                          <button
-                            type="button"
-                            className="row-act"
-                            onClick={() => setFormTarget(c)}
-                            aria-label={`${c.name}: tahrirlash`}
-                            title="Tahrirlash"
-                          >
+                          <button type="button" className="row-act" onClick={() => setFormTarget(c)} aria-label={`${c.name}: tahrirlash`} title="Tahrirlash">
                             <Pencil className="ic" size={16} />
                           </button>
                           <button
@@ -425,13 +349,13 @@ export function BarchaMijozlarView({
           </div>
         )}
 
-        <div className="tbl-foot">
-          <span>
-            {visible.length === customers.length
-              ? `${customers.length} ta mijoz`
-              : `${visible.length} / ${customers.length} ta mijoz`}
-          </span>
-        </div>
+        {visible.length > 0 && (
+          <div className="sv-foot">
+            <span className="t-caption">
+              {visible.length === customers.length ? `${customers.length} ta mijoz` : `${visible.length} / ${customers.length} ta mijoz`}
+            </span>
+          </div>
+        )}
       </div>
 
       {formTarget && (
@@ -484,6 +408,6 @@ export function BarchaMijozlarView({
           </div>
         )}
       </RfModal>
-    </>
+    </div>
   );
 }
