@@ -3,33 +3,33 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
   CalendarDays,
   Check,
-  ChevronRight,
   CircleDollarSign,
-  FileText,
   HandCoins,
   Loader2,
   Pencil,
   Plus,
   Search,
-  User,
   X,
 } from "lucide-react";
-import { formatSom } from "@/lib/format";
+import { formatCompact, formatSom } from "@/lib/format";
 import { todayYmd, type DebtRow, type DebtStatus } from "@/lib/debtBook";
 import { RfField, RfSegment } from "./RfModal";
+import { Hero } from "./xodimlar/shared";
+import "./sotuvlar.css";
+import "./xodimlar/xodimlar.css";
+import "./installments.css";
 import "./qarz-daftari.css";
 
 type Filter = "all" | "open" | "overdue" | "paid" | "canceled";
 
 const FILTERS: { key: Filter; label: string }[] = [
-  { key: "all", label: "Hammasi" },
-  { key: "open", label: "Ochiq" },
+  { key: "open", label: "Faol" },
   { key: "overdue", label: "Muddati o‘tgan" },
-  { key: "paid", label: "To‘langan" },
+  { key: "paid", label: "Yopilgan" },
   { key: "canceled", label: "Bekor qilingan" },
+  { key: "all", label: "Hammasi" },
 ];
 
 const STATUS_LABEL: Record<DebtStatus, string> = {
@@ -67,6 +67,7 @@ function matchesQuery(row: DebtRow, query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   if (row.debtorName.toLowerCase().includes(q) || row.item.toLowerCase().includes(q)) return true;
+  if (row.receipt?.toLowerCase().includes(q.replace(/^#/, ""))) return true;
   const raw = row.phone?.toLowerCase() ?? "";
   if (raw.includes(q)) return true;
   const qDigits = digits(q);
@@ -82,7 +83,7 @@ type Modal =
 
 export function QarzDaftariView({ rows }: { rows: DebtRow[] }) {
   const router = useRouter();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>("open");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [modal, setModal] = useState<Modal>(null);
@@ -90,11 +91,15 @@ export function QarzDaftariView({ rows }: { rows: DebtRow[] }) {
   const stats = useMemo(() => {
     const counted = rows.filter((r) => r.status !== "CANCELED");
     const open = counted.filter((r) => r.status === "PENDING" || r.status === "OVERDUE");
+    const late = open.filter((r) => r.status === "OVERDUE");
+    const month = todayYmd().slice(0, 7);
     return {
-      total: counted.reduce((sum, r) => sum + r.totalAmount, 0),
       remaining: open.reduce((sum, r) => sum + r.remaining, 0),
       open: open.length,
-      overdue: open.filter((r) => r.status === "OVERDUE").length,
+      overdue: late.reduce((sum, r) => sum + r.remaining, 0),
+      late: late.length,
+      total: counted.reduce((sum, r) => sum + r.totalAmount, 0),
+      collected: rows.flatMap((r) => r.payments).reduce((sum, p) => sum + (p.date.startsWith(month) ? p.amount : 0), 0),
     };
   }, [rows]);
 
@@ -120,83 +125,87 @@ export function QarzDaftariView({ rows }: { rows: DebtRow[] }) {
   }
 
   return (
-    <>
-      <div className="qd-head">
-        <div className="page-h">
-          <div className="ttl">
-            <span className="t-overline" style={{ color: "var(--primary-text)" }}>
-              Qarz daftari
-            </span>
-            <h1 className="t-h1">Mustaqil nasiya</h1>
-            <p className="t-body-sm">Do‘kon tashqarisidagi qarzlarni tez va aniq nazorat qiling.</p>
-          </div>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={() => setModal({ kind: "create" })}>
-          <Plus className="ic" size={16} />
-          Qarz qo‘shish
-        </button>
+    <div className="sv-page xd-page">
+      <div className="sv-kpis ins-kpis">
+        <Hero tone="primary" label="Jami qoldiq" value={formatCompact(stats.remaining)} unit="UZS" foot={`${stats.open} ta faol qarz`} />
+        <Hero tone="secondary" label="Jami berilgan qarz" value={formatCompact(stats.total)} unit="UZS" />
+        <Hero tone="danger" label="Muddati o‘tgan" value={formatCompact(stats.overdue)} unit="UZS" foot={stats.late ? `${stats.late} ta qarz` : undefined} />
+        <Hero tone="info" label="Shu oy yig‘ildi" value={formatCompact(stats.collected)} unit="UZS" />
       </div>
 
-      <div className="qd-kpis">
-        <Kpi icon={<CircleDollarSign className="ic" size={20} />} tone="" label="Jami qarz" value={formatSom(stats.total)} />
-        <Kpi icon={<HandCoins className="ic" size={20} />} tone="danger" label="Qoldiq" value={formatSom(stats.remaining)} />
-        <Kpi icon={<FileText className="ic" size={20} />} tone="warning" label="Ochiq yozuvlar" value={String(stats.open)} />
-        <Kpi icon={<AlertTriangle className="ic" size={20} />} tone="accent" label="Muddati o‘tgan" value={String(stats.overdue)} />
-      </div>
-
-      <div className="card qd-card">
-        <div className="tbl-bar qd-bar">
-          <div className="control control-sm qd-search">
-            <Search className="ic" size={16} />
-            <input
-              placeholder="Ism, telefon yoki mahsulot bo‘yicha qidiring"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label="Qarzlarni qidirish"
-            />
-          </div>
-          <span className="grow" />
-          <div className="seg seg-sm" role="tablist" aria-label="Holat bo‘yicha">
+      <div className="card sv-card">
+        <div className="tbl-bar sv-bar ins-tabs">
+          <div className="seg" role="tablist" aria-label="Holat bo‘yicha">
             {FILTERS.map(({ key, label }) => (
-              <button
-                type="button"
-                key={key}
-                role="tab"
-                aria-selected={filter === key}
-                className={filter === key ? "is-active" : ""}
-                onClick={() => setFilter(key)}
-              >
-                {label}
+              <button type="button" key={key} role="tab" aria-selected={filter === key} className={filter === key ? "is-active" : ""} onClick={() => setFilter(key)}>
+                {label} · {rows.filter((r) => matchesFilter(r, key)).length}
               </button>
             ))}
           </div>
+          <label className="control control-soft control-lg sv-search xd-search">
+            <Search size={24} strokeWidth={1.6} aria-hidden="true" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ism, telefon yoki mahsulot" aria-label="Qarzlarni qidirish" />
+          </label>
+          <button type="button" className="btn btn-primary btn-lg" onClick={() => setModal({ kind: "create" })}>
+            <Plus className="ic" size={18} />
+            Qarz qo‘shish
+          </button>
         </div>
 
         {visible.length === 0 ? (
-          <div className="empty">
-            <span className="em-ic">
-              <HandCoins className="ic" size={28} />
-            </span>
-            {rows.length === 0 ? (
-              <>
-                <h4>Hali qarz yozuvi yo‘q</h4>
-                <p>“Qarz qo‘shish” tugmasi orqali birinchi yozuvni kiriting.</p>
-              </>
-            ) : (
-              <>
-                <h4>Qidiruv bo‘yicha yozuv topilmadi</h4>
-                <p>Filter yoki qidiruv so‘zini o‘zgartiring.</p>
-              </>
-            )}
+          <div className="empty xd-empty">
+            <svg className="xd-empty-outline" aria-hidden="true">
+              <rect />
+            </svg>
+            <HandCoins className="xd-empty-ic" size={48} strokeWidth={1.75} aria-hidden="true" />
+            <h4>{rows.length === 0 ? "Hali qarz yo‘q" : "Qarz topilmadi"}</h4>
+            <p>
+              {rows.length === 0
+                ? "“Qarz qo‘shish” tugmasi yoki “Yangi sotuv” sahifasidagi “Qarzga” orqali yoziladi."
+                : "Boshqa bo‘limni tanlang yoki qidiruvni o‘zgartiring."}
+            </p>
           </div>
         ) : (
-          <ul className="qd-list">
-            {visible.map((row) => (
-              <li key={row.id}>
-                <DebtListRow row={row} onOpen={() => setSelectedId(row.id)} />
-              </li>
-            ))}
-          </ul>
+          <div className="tbl-wrap">
+            <table className="tbl sv-tbl">
+              <thead>
+                <tr>
+                  <th>Mijoz</th>
+                  <th>Nima olingan</th>
+                  <th>Muddat</th>
+                  <th className="r">To‘langan</th>
+                  <th className="r">Qoldiq</th>
+                  <th>Holat</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((r) => (
+                  <tr key={r.id} tabIndex={0} style={{ cursor: "pointer" }} onClick={() => setSelectedId(r.id)} onKeyDown={(e) => e.key === "Enter" && setSelectedId(r.id)}>
+                    <td>
+                      <div className="sv-cell">
+                        <b>{r.debtorName}</b>
+                        <span>{r.phone ?? "Telefon yo‘q"}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="sv-cell">
+                        <span className="rf-ellipsis">{r.item}</span>
+                        {r.receipt && <span>Savdo #{r.receipt}</span>}
+                      </div>
+                    </td>
+                    <td className="mono">{r.dueDate.split("-").reverse().join(".")}</td>
+                    <td className="r mono">{formatSom(r.paidAmount)}</td>
+                    <td className="r">
+                      <b className="mono">{formatSom(r.remaining)}</b>
+                    </td>
+                    <td>
+                      <StatusBadge status={r.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
@@ -233,18 +242,6 @@ export function QarzDaftariView({ rows }: { rows: DebtRow[] }) {
           onDone={() => refreshAnd(() => setModal(null))}
         />
       )}
-    </>
-  );
-}
-
-function Kpi({ icon, tone, label, value }: { icon: React.ReactNode; tone: string; label: string; value: string }) {
-  return (
-    <div className="card kpi qd-kpi">
-      <span className={`ic-tile ${tone}`}>{icon}</span>
-      <div className="qd-kpi-body">
-        <span className="kpi-label">{label}</span>
-        <span className="kpi-val">{value}</span>
-      </div>
     </div>
   );
 }
@@ -255,32 +252,6 @@ function StatusBadge({ status }: { status: DebtStatus }) {
       <span className="bd" />
       {STATUS_LABEL[status]}
     </span>
-  );
-}
-
-function DebtListRow({ row, onOpen }: { row: DebtRow; onOpen: () => void }) {
-  const overdue = row.status === "OVERDUE";
-  return (
-    <button type="button" className="qd-row" onClick={onOpen}>
-      <span className={`ic-tile ${overdue ? "danger" : "success"}`}>
-        <User className="ic" size={20} />
-      </span>
-      <span className="qd-row-main">
-        <span className="qd-row-title">
-          <b>{row.debtorName}</b>
-          <StatusBadge status={row.status} />
-        </span>
-        <span className="qd-row-sub">
-          {row.item}
-          {row.phone ? ` · ${row.phone}` : ""}
-        </span>
-      </span>
-      <span className="qd-row-amt">
-        <b className={`mono${row.status === "CANCELED" ? " is-canceled" : ""}`}>{formatSom(row.remaining)}</b>
-        <small className={overdue ? "is-danger" : ""}>{overdue ? "Muddati o‘tgan" : row.dueDate}</small>
-      </span>
-      <ChevronRight className="ic qd-row-chev" size={18} />
-    </button>
   );
 }
 
@@ -338,7 +309,7 @@ function DebtDrawer({
           </div>
 
           <section className="qd-section">
-            <h4 className="t-overline">Kelishuv</h4>
+            <h4 className="t-overline">{row.receipt ? `Savdodan · chek #${row.receipt}` : "Kelishuv"}</h4>
             <div className="panel qd-deal">
               <b>{row.item}</b>
               <span className={`qd-deal-date${overdue ? " is-danger" : ""}`}>
@@ -387,10 +358,13 @@ function DebtDrawer({
               <Pencil className="ic" size={16} />
               Tahrirlash
             </button>
-            <button type="button" className="btn btn-danger-soft" onClick={onCancel}>
-              <X className="ic" size={16} />
-              Bekor qilish
-            </button>
+            {/* A sale's debt is canceled with its sale, on the Sotuvlar page. */}
+            {!row.receipt && (
+              <button type="button" className="btn btn-danger-soft" onClick={onCancel}>
+                <X className="ic" size={16} />
+                Bekor qilish
+              </button>
+            )}
           </div>
         )}
       </aside>
@@ -494,6 +468,9 @@ function DebtFormModal({ row, onClose, onSaved }: { row?: DebtRow; onClose: () =
         </>
       }
     >
+      {row?.receipt && (
+        <p className="qd-pay-hint">Bu qarz savdodan (chek #{row.receipt}). Faqat muddat va izohni o‘zgartirish mumkin.</p>
+      )}
       <div className="qd-form-grid">
         <label className="field">
           <span className="label">
@@ -501,8 +478,9 @@ function DebtFormModal({ row, onClose, onSaved }: { row?: DebtRow; onClose: () =
           </span>
           <span className="control">
             <input
-              autoFocus
+              autoFocus={!row?.receipt}
               required
+              disabled={Boolean(row?.receipt)}
               value={debtorName}
               onChange={(event) => setDebtorName(event.target.value)}
               placeholder="Masalan, Dilshod Karimov"
@@ -512,7 +490,7 @@ function DebtFormModal({ row, onClose, onSaved }: { row?: DebtRow; onClose: () =
         <label className="field">
           <span className="label">Telefon</span>
           <span className="control">
-            <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+998 90 000 00 00" />
+            <input value={phone} disabled={Boolean(row?.receipt)} onChange={(event) => setPhone(event.target.value)} placeholder="+998 90 000 00 00" />
           </span>
         </label>
       </div>
@@ -521,7 +499,7 @@ function DebtFormModal({ row, onClose, onSaved }: { row?: DebtRow; onClose: () =
           Nima olingan? <span className="req">*</span>
         </span>
         <span className="control">
-          <input required value={item} onChange={(event) => setItem(event.target.value)} placeholder="Mahsulot yoki xizmat" />
+          <input required value={item} disabled={Boolean(row?.receipt)} onChange={(event) => setItem(event.target.value)} placeholder="Mahsulot yoki xizmat" />
         </span>
       </label>
       <div className="qd-form-grid">
@@ -536,6 +514,7 @@ function DebtFormModal({ row, onClose, onSaved }: { row?: DebtRow; onClose: () =
               min={1}
               step={1}
               inputMode="numeric"
+              disabled={Boolean(row?.receipt)}
               value={totalAmount}
               onChange={(event) => setTotalAmount(event.target.value)}
               placeholder="0"

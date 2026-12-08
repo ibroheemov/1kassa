@@ -282,6 +282,7 @@ model Customer {
 
   sales         Sale[]
   debts         CreditLedger[]
+  debtEntries   DebtEntry[]
   layawayOrders LayawayOrder[]
 
   @@unique([storeId, telegramChatId])
@@ -357,6 +358,7 @@ model Sale {
 
   items         SaleItem[]
   creditDebt    CreditLedger?
+  debtEntry     DebtEntry?
   // One row per payment method (cash, card, custom), so a split sale has several.
   ledgerEntries LedgerEntry[]
   deliveryOrder OnlineOrder?
@@ -995,6 +997,11 @@ model DebtEntry {
   branchId    String
   branch      Branch    @relation(fields: [branchId], references: [id], onDelete: NoAction)
   store       Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  // Set for a debt made by selling on debt at the till; both empty for one written into the book by hand.
+  saleId      String?   @unique
+  sale        Sale?     @relation(fields: [saleId], references: [id], onDelete: SetNull)
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
   debtorName  String
   phone       String?
   // "Nima olingan?" - what the debtor took (product or service).
@@ -1010,6 +1017,7 @@ model DebtEntry {
 
   @@index([storeId, dueDate])
   @@index([branchId])
+  @@index([customerId])
 }
 
 model DebtPayment {

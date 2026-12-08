@@ -10,7 +10,7 @@ import { sessionName } from "@/lib/shift";
 import { resolveFeatures } from "@/lib/features";
 import { INSTALLMENT_MONTHS, installmentUnitPrice, type InstallmentMonths, MAX_MARKUP_PERCENT } from "@/lib/installment";
 import { addMonths, buildSchedule, isYmd } from "@/lib/installmentPlan";
-import { todayYmd } from "@/lib/debtBook";
+import { dueDateFromYmd, todayYmd } from "@/lib/debtBook";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -39,6 +39,8 @@ export async function POST(req: NextRequest) {
   // schedule. The server prices it from the products' markups, or the one the seller typed for this sale
   // (`markupPercent`), so the client sends no total.
   const installment: { months: InstallmentMonths; firstDueDate: string; markupPercent?: number | null } | null = body.installment ?? null;
+  // "Qarzga": whatever the cash, card and other parts leave unpaid is written into Qarz daftari.
+  const debt: { dueDate: string } | null = body.debt ?? null;
   const customerId: string | undefined = body.customerId || undefined;
   // Employee accounts always sell as themselves.
   const employeeId: string | undefined =
@@ -56,9 +58,19 @@ export async function POST(req: NextRequest) {
     where: { id: session.storeId },
     select: { deferredPaymentMethods: true, features: true },
   });
-  // Credit is only given as an installment contract.
-  if (!installment && (paymentMethod === "CREDIT" || creditAmount > 0)) {
-    return NextResponse.json({ error: "Qarzga savdo faqat “Bo‘lib to‘lash” orqali qilinadi" }, { status: 400 });
+  // Credit is given either as an installment contract or as a debt in Qarz daftari.
+  if (!installment && !debt && (paymentMethod === "CREDIT" || creditAmount > 0)) {
+    return NextResponse.json({ error: "Qarzga savdo uchun “Qarzga” yoki “Bo‘lib to‘lash”ni tanlang" }, { status: 400 });
+  }
+  if (debt) {
+    const today = todayYmd();
+    const refuse = (error: string) => NextResponse.json({ error }, { status: 400 });
+    if (installment) return refuse("“Qarzga” va “Bo‘lib to‘lash” birga bo‘lmaydi");
+    if (!resolveFeatures(store?.features).debtBook) return refuse("Qarz daftari yoqilmagan");
+    if (!isYmd(debt.dueDate) || debt.dueDate < today || debt.dueDate > addMonths(today, 12)) {
+      return refuse("Qarz muddati bugundan bir yilgacha bo‘lishi kerak");
+    }
+    if (!customerId) return refuse("Qarzga berish uchun mijozni tanlang");
   }
   if (installment) {
     const today = todayYmd();
@@ -171,6 +183,18 @@ export async function POST(req: NextRequest) {
     paymentMethod = cashAmount + cardAmount > 0 ? "MIXED" : "CREDIT";
   }
 
+  if (debt) {
+    // The server works the debt out itself, so it is exactly what was left unpaid.
+    creditAmount = total - cashAmount - cardAmount - Object.values(customAmounts).reduce((sum, v) => sum + v, 0);
+    if (!(creditAmount > 0)) {
+      return NextResponse.json({ error: "Qarz summasi qolmadi: to‘lov jami summani qoplagan" }, { status: 400 });
+    }
+    paymentMethod = creditAmount === total ? "CREDIT" : "MIXED";
+  }
+  // A debt is written under the customer's name, so it has to be one of this store's customers.
+  const debtor = debt ? await prisma.customer.findFirst({ where: { id: customerId, storeId: session.storeId } }) : null;
+  if (debt && !debtor) return NextResponse.json({ error: "Mijoz topilmadi" }, { status: 400 });
+
   // The books are written from what the till says was paid, so it has to add up to what the sale costs.
   const customTotal = Object.values(customAmounts).reduce((sum, v) => sum + v, 0);
   const parts = [cashAmount, cardAmount, creditAmount, ...Object.values(customAmounts)];
@@ -232,7 +256,21 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    if (creditAmount > 0 && customerId) {
+    if (debt && debtor) {
+      await tx.debtEntry.create({
+        data: {
+          storeId: session.storeId,
+          branchId,
+          saleId: created.id,
+          customerId: debtor.id,
+          debtorName: debtor.name,
+          phone: debtor.phone,
+          item: saleItemsData.map((i) => (i.qty > 1 ? `${i.name} × ${i.qty}` : i.name)).join(", "),
+          totalAmount: creditAmount,
+          dueDate: dueDateFromYmd(debt.dueDate),
+        },
+      });
+    } else if (creditAmount > 0 && customerId) {
       await tx.creditLedger.create({
         data: {
           storeId: session.storeId,

@@ -16,7 +16,11 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/debt-book/
   if (!entry) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
   if (entry.canceledAt) return NextResponse.json({ error: "Bekor qilingan yozuvni tahrirlab bo'lmaydi" }, { status: 400 });
 
-  const parsed = parseDebtBody(await req.json().catch(() => null));
+  const body = await req.json().catch(() => null);
+  // A sale's debt keeps the sale's own name, goods and amount, whatever is sent.
+  const parsed = parseDebtBody(
+    entry.saleId && body ? { ...body, debtorName: entry.debtorName, phone: entry.phone, item: entry.item, totalAmount: entry.totalAmount } : body,
+  );
   if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
   const { dueDate, ...rest } = parsed.data;
 

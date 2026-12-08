@@ -4,6 +4,8 @@
 // chosen day and every date is shown/compared as a calendar day in that zone, so the server's own
 // time zone never changes what the user sees.
 
+import { receiptNumber } from "./receipt";
+
 export type DebtStatus = "PENDING" | "OVERDUE" | "PAID" | "CANCELED";
 
 export type DebtPaymentRow = {
@@ -26,6 +28,8 @@ export type DebtRow = {
   dueDate: string;
   note: string | null;
   status: DebtStatus;
+  /** The receipt number when the debt is a sale made on debt; null for one written in by hand. */
+  receipt: string | null;
   payments: DebtPaymentRow[];
 };
 
@@ -69,6 +73,7 @@ export function debtStatus(entry: StatusInput, today: string): DebtStatus {
 
 type EntryWithPayments = StatusInput & {
   id: string;
+  saleId: string | null;
   debtorName: string;
   phone: string | null;
   item: string;
@@ -88,6 +93,7 @@ export function toDebtRow(entry: EntryWithPayments, today: string): DebtRow {
     dueDate: ymd(entry.dueDate),
     note: entry.note,
     status: debtStatus(entry, today),
+    receipt: entry.saleId ? receiptNumber(entry.saleId) : null,
     payments: entry.payments.map((p) => ({ id: p.id, amount: p.amount, note: p.note, date: ymd(p.createdAt) })),
   };
 }

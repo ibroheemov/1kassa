@@ -30,6 +30,8 @@ export async function getCustomerRows(storeId: string): Promise<NdCustomerRow[]>
     include: {
       sales: { where: { canceled: false }, select: { total: true, createdAt: true } },
       debts: { select: { totalAmount: true, paidAmount: true, dueDate: true } },
+      // Sales made on debt at the till, kept in Qarz daftari.
+      debtEntries: { where: { canceledAt: null }, select: { totalAmount: true, paidAmount: true, dueDate: true } },
       group: { select: { id: true, name: true, color: true } },
       tags: { select: { id: true, name: true, color: true }, orderBy: { name: "asc" } },
     },
@@ -39,7 +41,8 @@ export async function getCustomerRows(storeId: string): Promise<NdCustomerRow[]>
   const soonCutoff = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
 
   return customers.map((c) => {
-    const unpaid = c.debts.filter((d) => d.paidAmount < d.totalAmount);
+    const owed = [...c.debts, ...c.debtEntries];
+    const unpaid = owed.filter((d) => d.paidAmount < d.totalAmount);
     const overdue = unpaid.some((d) => d.dueDate < now);
     const dueSoon = !overdue && unpaid.some((d) => d.dueDate <= soonCutoff);
     const last = c.sales.reduce<Date | null>((max, s) => (!max || s.createdAt > max ? s.createdAt : max), null);
@@ -56,7 +59,7 @@ export async function getCustomerRows(storeId: string): Promise<NdCustomerRow[]>
       ordersCount: c.sales.length,
       totalSpent: c.sales.reduce((sum, s) => sum + s.total, 0),
       lastPurchaseAt: last ? last.toISOString() : null,
-      debt: c.debts.reduce((sum, d) => sum + Math.max(0, d.totalAmount - d.paidAmount), 0),
+      debt: owed.reduce((sum, d) => sum + Math.max(0, d.totalAmount - d.paidAmount), 0),
       overdue,
       dueSoon,
     };

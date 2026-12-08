@@ -9,6 +9,9 @@ import { BarcodeScannerModal } from "./BarcodeScannerModal";
 import { ReceiptModal } from "./ReceiptModal";
 import { FigmaPosView } from "./FigmaPosView";
 import { InstallmentModal, type InstallmentTerms } from "./InstallmentModal";
+import { NumberPad } from "./NumberPad";
+import { formatNumber } from "@/lib/format";
+import { formatDay } from "@/lib/dateRange";
 import { useSaleDrafts } from "./useSaleDrafts";
 import type { SaleDraftDto } from "@/lib/saleDrafts";
 import { resolveFeatures, type Features } from "@/lib/features";
@@ -111,6 +114,9 @@ export function PosView({
   const [method, setMethod] = useState<PaymentMethod>("CASH");
   // No payment method is selected until the cashier picks one.
   const [paymentChosen, setPaymentChosen] = useState(false);
+  // "Qarzga": what the payment methods don't cover goes into Qarz daftari, to be paid by `debtDue`.
+  const [debtOn, setDebtOn] = useState(false);
+  const [debtDue, setDebtDue] = useState("");
   const [discountValue, setDiscountValue] = useState(0);
   const [discountUnit, setDiscountUnit] = useState<"percent" | "amount">("percent");
   const [mixedCash, setMixedCash] = useState(0);
@@ -259,8 +265,11 @@ export function PosView({
       ? Math.max(0, mixedEntered - total)
       : 0;
   const changeCovered = overpaid > 0 && overpaid <= mixedCash;
-  const paymentMismatch =
-    method === "MIXED" && !standaloneCustomMethod && mixedEntered !== total && !changeCovered;
+  // With a debt, the payment lines are only what is paid now.
+  const debtAmount = debtOn ? Math.max(0, total - (paymentChosen ? mixedEntered : 0)) : 0;
+  const paymentMismatch = debtOn
+    ? debtAmount <= 0
+    : method === "MIXED" && !standaloneCustomMethod && mixedEntered !== total && !changeCovered;
 
   const hasDeferredSelection = standaloneCustomMethod
     ? standaloneCustomMethod in deferredPaymentMethods
@@ -275,7 +284,11 @@ export function PosView({
   );
   // A client is optional, except where the sale needs one (a delivery order is created from the client's
   // details).
-  const customerRequiredReason: string | null = needsDelivery ? "Yetkazib berish uchun mijozni tanlang" : null;
+  const customerRequiredReason: string | null = debtOn
+    ? "Qarzga berish uchun mijozni tanlang"
+    : needsDelivery
+      ? "Yetkazib berish uchun mijozni tanlang"
+      : null;
   const customerChosen = customerMode === "existing" ? !!customerId : !!newCustomerName.trim();
   const customerInfoMissing = customerRequiredReason !== null && !customerChosen;
   const filteredCustomers = useMemo(() => {
@@ -304,6 +317,7 @@ export function PosView({
     setDeliveryTime("");
     setMethod("CASH");
     setPaymentChosen(false);
+    setDebtOn(false);
     setMixedCash(0);
     setMixedCard(0);
     setMixedCustomAmounts({});
@@ -436,7 +450,7 @@ export function PosView({
       setError("Mijoz ismini kiriting");
       return;
     }
-    if (!paymentChosen) {
+    if (!paymentChosen && !debtOn) {
       setError("To'lov usulini tanlang");
       return;
     }
@@ -455,21 +469,29 @@ export function PosView({
     const resolvedCustomerId = resolved.id;
 
     if (paymentMismatch) {
-      setError(overpaid > mixedCash ? "Qaytim faqat naqd to'lovdan beriladi" : "Aralash to'lov summalari jami summaga teng bo'lishi kerak");
+      setSubmitting(false);
+      setError(debtOn ? "Qarz summasi qolmadi: to'lov jami summani qoplagan" : overpaid > mixedCash ? "Qaytim faqat naqd to'lovdan beriladi" : "Aralash to'lov summalari jami summaga teng bo'lishi kerak");
       return;
     }
     if (hasDeferredSelection && !settlementDate) {
+      setSubmitting(false);
       setError("Pul kelish sanasini tanlang");
       return;
     }
 
-    const cashAmount = standaloneCustomMethod ? 0 : method === "CASH" ? total : method === "MIXED" ? mixedCash - (changeCovered ? overpaid : 0) : 0;
-    const cardAmount = standaloneCustomMethod ? 0 : method === "CARD" ? total : method === "MIXED" ? mixedCard : 0;
-    const customAmounts = standaloneCustomMethod
-      ? { [standaloneCustomMethod]: total }
-      : method === "MIXED"
+    // With a debt only the payment lines count as paid, and none may have been chosen at all.
+    const paidInLines = debtOn && paymentChosen;
+    const cashAmount = debtOn ? (paidInLines ? mixedCash : 0) : standaloneCustomMethod ? 0 : method === "CASH" ? total : method === "MIXED" ? mixedCash - (changeCovered ? overpaid : 0) : 0;
+    const cardAmount = debtOn ? (paidInLines ? mixedCard : 0) : standaloneCustomMethod ? 0 : method === "CARD" ? total : method === "MIXED" ? mixedCard : 0;
+    const customAmounts = debtOn
+      ? paidInLines
         ? mixedCustomAmounts
-        : {};
+        : {}
+      : standaloneCustomMethod
+        ? { [standaloneCustomMethod]: total }
+        : method === "MIXED"
+          ? mixedCustomAmounts
+          : {};
 
     const res = await fetch("/api/sales", {
       method: "POST",
@@ -481,7 +503,8 @@ export function PosView({
           unitPrice: cartUnitPrice(l),
         })),
         discountAmount,
-        paymentMethod: standaloneCustomMethod ? "CUSTOM" : method,
+        paymentMethod: debtOn ? "CREDIT" : standaloneCustomMethod ? "CUSTOM" : method,
+        debt: debtOn ? { dueDate: debtDue } : undefined,
         customerId: resolvedCustomerId,
         employeeId: employeeId || undefined,
         cashAmount,
@@ -505,7 +528,7 @@ export function PosView({
       items: cart.map((l) => ({ name: l.product.name, qty: l.qty, price: cartUnitPrice(l) })),
       total,
       discountAmount,
-      method: standaloneCustomMethod ?? method,
+      method: debtOn ? `Qarzga ${formatNumber(debtAmount)} so‘m · ${formatDay(debtDue)}` : (standaloneCustomMethod ?? method),
       customerName: customerMode === "new" ? newCustomerName.trim() || null : selectedCustomer?.name ?? null,
       createdAt: new Date(),
       number: typeof data.saleId === "string" ? receiptNumber(data.saleId) : undefined,
@@ -532,6 +555,8 @@ export function PosView({
           settings={receipt}
         />
       )}
+
+      <NumberPad />
 
       {installmentOpen && (
         <InstallmentModal
@@ -595,6 +620,11 @@ export function PosView({
         method={method}
         paymentChosen={paymentChosen}
         setPaymentChosen={setPaymentChosen}
+        debtOn={debtOn}
+        setDebtOn={setDebtOn}
+        debtDue={debtDue}
+        setDebtDue={setDebtDue}
+        debtAmount={debtAmount}
         standaloneCustomMethod={standaloneCustomMethod}
         customPaymentMethods={customPaymentMethods}
         paymentMethodOrder={paymentMethodOrder}

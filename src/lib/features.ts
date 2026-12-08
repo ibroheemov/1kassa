@@ -57,7 +57,7 @@ export const FEATURES: FeatureDefinition[] = [
   {
     key: "debtBook",
     label: "Qarz daftari",
-    description: "Yon menyuda “Qarz daftari” sahifasi ochiladi: sizdan qarzdor odamlar va to‘lovlar daftari.",
+    description: "Yon menyuda “Qarz daftari” sahifasi ochiladi, kassada esa “Qarzga” sotish mumkin bo‘ladi.",
     area: "Savdo",
     default: false,
   },
