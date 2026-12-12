@@ -50,6 +50,7 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
     sale.branchId,
     work.drawerId,
     refunds.filter((r) => r.method === "CASH").reduce((sum, r) => sum + r.amount, 0),
+    refunds.filter((r) => r.method === "CARD").reduce((sum, r) => sum + r.amount, 0),
   );
   if (short) return NextResponse.json({ error: short }, { status: 409 });
 

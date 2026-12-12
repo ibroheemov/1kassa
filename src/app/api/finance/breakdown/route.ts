@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
-import { moliyaPeriodStart, SUPPLIER_PAYMENT_CATEGORY, SALE_CANCEL_CATEGORY } from "@/lib/stats";
+import { BALANCE_FIX_CATEGORY, moliyaPeriodStart, SUPPLIER_PAYMENT_CATEGORY, SALE_CANCEL_CATEGORY } from "@/lib/stats";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -23,10 +23,17 @@ export async function GET(req: NextRequest) {
         ? {
             OR: [
               { category: null },
-              { AND: [{ category: { not: SUPPLIER_PAYMENT_CATEGORY } }, { category: { not: SALE_CANCEL_CATEGORY } }] },
+              {
+            AND: [
+              { category: { not: SUPPLIER_PAYMENT_CATEGORY } },
+              { category: { not: SALE_CANCEL_CATEGORY } },
+              { category: { not: BALANCE_FIX_CATEGORY } },
+            ],
+          },
             ],
           }
-        : {}),
+        : // A balance correction is not income either.
+          { OR: [{ category: null }, { category: { not: BALANCE_FIX_CATEGORY } }] }),
     },
     orderBy: { createdAt: "desc" },
     include: { sale: { include: { customer: true } } },

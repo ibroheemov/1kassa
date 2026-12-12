@@ -33,7 +33,7 @@ const GROUPS: { title: string; reports: ReportInfo[] }[] = [
     title: "Pul va qarzlar",
     reports: [
       { kind: "money", title: "Pul holati", about: "Naqd va karta, qarzdorlar va o‘z qarzlaringiz", Icon: Wallet, tone: "green", now: true },
-      { kind: "installments", title: "Bo‘lib to‘lash", about: "Yig‘ilgan to‘lovlar va kechikkan mijozlar", Icon: CalendarClock, tone: "blue" },
+      { kind: "installments", title: "Nasiya", about: "Yig‘ilgan to‘lovlar va kechikkan mijozlar", Icon: CalendarClock, tone: "blue" },
       { kind: "losses", title: "Yo‘qotishlar", about: "Hisobdan chiqarilgan tovar va kassa kamomadi", Icon: PackageX, tone: "red" },
     ],
   },
@@ -291,7 +291,7 @@ function Money({ data }: { data: ReportData<"money"> }) {
       <Heading title="Sizga berishlari kerak" total={formatSom(owedToYou)} />
       <Rows
         rows={[
-          { key: "installments", title: "Bo‘lib to‘lash va nasiya", hint: "Barcha filiallar bo‘yicha", value: formatSom(data.installments) },
+          { key: "installments", title: "Nasiya", hint: "Barcha filiallar bo‘yicha", value: formatSom(data.installments) },
           ...(data.debtBook ? [{ key: "book", title: "Qarz daftari", value: formatSom(data.debtBook) }] : []),
           ...(data.thirdParty ? [{ key: "third", title: "Hamkor to‘lov tizimlari", hint: "Hali kelib tushmagan", value: formatSom(data.thirdParty) }] : []),
         ]}
@@ -493,8 +493,8 @@ function Installments({ data }: { data: ReportData<"installments"> }) {
       />
       <More total={data.lateCount} shown={data.late.length} />
       <Note>Barcha filiallar bo‘yicha. Kechikkanlar tanlangan davrga emas, bugungi kunga qarab hisoblanadi.</Note>
-      <Link href="/admin/bolib-tolash" className="btn btn-outline">
-        Bo‘lib to‘lash sahifasi
+      <Link href="/admin/nasiya" className="btn btn-outline">
+        Nasiya sahifasi
       </Link>
     </>
   );

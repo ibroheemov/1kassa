@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { moliyaPeriodStart } from "@/lib/stats";
 import { parseAttendanceEdit, parseDayKey } from "@/lib/attendanceEdit";
+import { monthBounds, parseMonth } from "@/lib/payroll";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -12,16 +13,20 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const period = searchParams.get("period") ?? "today";
   const employeeId = searchParams.get("employeeId") ?? undefined;
-  const start = moliyaPeriodStart(period);
+  // ?month=YYYY-MM: that calendar month (the Xodimlar calendar); otherwise the rolling period.
+  const month = searchParams.get("month");
+  const bounds = month ? monthBounds(parseMonth(month)) : null;
+  const start = bounds ? bounds.start : moliyaPeriodStart(period);
 
   const records = await prisma.attendance.findMany({
     where: {
       employee: { storeId: session.storeId, ...branchWhere(scope) },
       ...(employeeId ? { employeeId } : {}),
-      ...(start ? { date: { gte: start } } : {}),
+      ...(start ? { date: { gte: start, ...(bounds ? { lte: bounds.end } : {}) } } : {}),
     },
     orderBy: { date: "desc" },
-    include: { employee: true },
+    // Only the name: the full row would hand salary and login details to whoever can see attendance.
+    include: { employee: { select: { id: true, name: true } } },
     take: 200,
   });
 

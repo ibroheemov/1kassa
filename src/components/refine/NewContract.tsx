@@ -24,7 +24,7 @@ type Line = { product: Product; qty: number };
 const priceOf = (p: Product) => (p.onSale && p.salePrice ? p.salePrice : p.price);
 
 /**
- * A new installment contract started from the Bo‘lib to‘lash page: the customer and the goods here, then the same
+ * A new installment contract started from the Nasiya page: the customer and the goods here, then the same
  * terms dialog as at the till. It is a sale like any other (POST /api/sales), so stock, drawer and shift rules apply.
  */
 export function NewContract({

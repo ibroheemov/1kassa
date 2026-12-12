@@ -9,7 +9,6 @@ import { Button, Field, Input, PlatformRoot } from "./ui";
 export function PlatformLoginForm() {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -21,12 +20,11 @@ export function PlatformLoginForm() {
     const res = await fetch("/api/platform/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ login, password, code }),
+      body: JSON.stringify({ login, password }),
     });
     if (!res.ok) {
       setLoading(false);
       setError((await res.json().catch(() => ({}))).error ?? "Xatolik yuz berdi");
-      setCode("");
       return;
     }
     router.push("/platform");
@@ -42,7 +40,7 @@ export function PlatformLoginForm() {
         <form onSubmit={submit} className="card pf-login-card">
           <div>
             <h1>Platformaga kirish</h1>
-            <p className="pf-lead">Login, parol va ilovadagi 6 xonali kodni kiriting</p>
+            <p className="pf-lead">Login va parolni kiriting</p>
           </div>
           <div className="flex flex-col gap-4">
             <Field label="Login">
@@ -50,15 +48,6 @@ export function PlatformLoginForm() {
             </Field>
             <Field label="Parol">
               <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-            </Field>
-            <Field label="Ilovadagi 6 xonali kod" help="Google Authenticator yoki shunga o‘xshash ilovadan">
-              <Input
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="123456"
-              />
             </Field>
           </div>
           {error && (

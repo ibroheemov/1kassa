@@ -117,7 +117,8 @@ export function SupplierOrderDetailView({
   // Pay modal
   const [payOpen, setPayOpen] = useState(false);
   const [payAmount, setPayAmount] = useState("");
-  const [payMethod, setPayMethod] = useState<"CASH" | "CARD">("CASH");
+  // "Boshqa manba": paid from the owner's own pocket; counted as an expense but the till and card stay as they are.
+  const [payMethod, setPayMethod] = useState<"CASH" | "CARD" | "EXTERNAL">("CASH");
   const [paying, setPaying] = useState(false);
 
   // Cancel modal
@@ -1004,10 +1005,18 @@ export function SupplierOrderDetailView({
               <span className="addon">so‘m</span>
             </span>
           </RfField>
-          <RfField label="To‘lov usuli">
-            <RfSelect value={payMethod} onChange={(v) => setPayMethod(v as "CASH" | "CARD")}>
-              <option value="CASH">Naqd</option>
-              <option value="CARD">Karta</option>
+          <RfField
+            label="Qayerdan to‘landi"
+            help={
+              payMethod === "EXTERNAL"
+                ? "O‘z cho‘ntagingizdan yoki boshqa hisobdan: xarajat sifatida yoziladi, kassa va karta qoldig‘i o‘zgarmaydi."
+                : undefined
+            }
+          >
+            <RfSelect value={payMethod} onChange={(v) => setPayMethod(v as "CASH" | "CARD" | "EXTERNAL")}>
+              <option value="CASH">Kassadan (naqd)</option>
+              <option value="CARD">Kartadan</option>
+              <option value="EXTERNAL">Boshqa manba</option>
             </RfSelect>
           </RfField>
         </RfModal>

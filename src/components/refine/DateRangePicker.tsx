@@ -26,7 +26,24 @@ function shift(year: number, month: number, offset: number): [number, number] {
 
 const monthOf = (ymd: string): [number, number] => [Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1];
 
-export function DateRangePicker({ value, onChange }: { value: DateRange; onChange: (range: DateRange) => void }) {
+/** "Barcha vaqt": offered first when the page passes `allTime`, the range that covers everything it has. */
+const ALL_TIME = "Barcha vaqt";
+
+function presetsFor(today: string, allTime?: DateRange) {
+  const presets = rangePresets(today);
+  return allTime ? [{ label: ALL_TIME, range: allTime }, ...presets] : presets;
+}
+
+export function DateRangePicker({
+  value,
+  onChange,
+  allTime,
+}: {
+  value: DateRange;
+  onChange: (range: DateRange) => void;
+  /** Adds a "Barcha vaqt" quick range: from the page's earliest record to today. */
+  allTime?: DateRange;
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const today = todayYmd();
@@ -59,7 +76,7 @@ export function DateRangePicker({ value, onChange }: { value: DateRange; onChang
         onClick={() => setOpen((was) => !was)}
       >
         <CalendarDays className="ic" size={20} aria-hidden="true" />
-        <span>{rangeLabel(value, today)}</span>
+        <span>{allTime && sameRange(value, allTime) ? ALL_TIME : rangeLabel(value, today)}</span>
         <ChevronDown className="ic" size={16} aria-hidden="true" />
       </button>
       {/* Mounted only while open, so every opening starts from the applied range. */}
@@ -67,6 +84,7 @@ export function DateRangePicker({ value, onChange }: { value: DateRange; onChang
         <Panel
           value={value}
           today={today}
+          allTime={allTime}
           onCancel={() => setOpen(false)}
           onApply={(range) => {
             onChange(range);
@@ -81,11 +99,13 @@ export function DateRangePicker({ value, onChange }: { value: DateRange; onChang
 function Panel({
   value,
   today,
+  allTime,
   onCancel,
   onApply,
 }: {
   value: DateRange;
   today: string;
+  allTime?: DateRange;
   onCancel: () => void;
   onApply: (range: DateRange) => void;
 }) {
@@ -118,7 +138,7 @@ function Panel({
     <div className="cal drp-pop" role="dialog" aria-label="Davrni tanlang">
       <div className="drp-quick">
         <span className="menu-label">Tez tanlash</span>
-        {rangePresets(today).map((preset) => (
+        {presetsFor(today, allTime).map((preset) => (
           <button
             key={preset.label}
             type="button"

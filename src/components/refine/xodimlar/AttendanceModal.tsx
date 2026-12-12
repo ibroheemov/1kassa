@@ -28,17 +28,20 @@ export const STATUS_BADGE: Record<Status, string> = {
 /** Admin editor: correct an existing record, or add one for a missed day (same /api/attendance calls as the Old design). */
 export function AttendanceModal({
   record,
+  initialDate,
   employees,
   onClose,
   onSaved,
 }: {
   record: AttendanceRecord | null;
+  /** YYYY-MM-DD for a new record (the calendar day tapped); today when left out. */
+  initialDate?: string;
   employees: { id: string; name: string }[];
   onClose: () => void;
   onSaved: () => void;
 }) {
   const [employeeId, setEmployeeId] = useState(record?.employee.id ?? employees[0]?.id ?? "");
-  const [date, setDate] = useState(record ? localDateKey(record.date) : localDateKey(new Date()));
+  const [date, setDate] = useState(record ? localDateKey(record.date) : (initialDate ?? localDateKey(new Date())));
   const [status, setStatus] = useState<Status>(record?.status ?? "PRESENT");
   const [checkIn, setCheckIn] = useState(hhmm(record?.checkIn ?? null));
   const [checkOut, setCheckOut] = useState(hhmm(record?.checkOut ?? null));

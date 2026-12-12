@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ban, ChevronDown, MoreHorizontal, Pencil, Plus, Search, Wallet } from "lucide-react";
 import { formatCompact, formatDateTime, formatSom } from "@/lib/format";
-import { RfModal } from "../RfModal";
+import { RfField, RfModal } from "../RfModal";
+import { GroupedInput } from "../GroupedInput";
+import { BALANCE_FIX_CATEGORY } from "@/lib/balanceFix";
 import { Hero, HeroCardsIcon, TableFoot, exportCsv, readError, useKpiToggle, usePaged } from "../xodimlar/shared";
 import {
   DirectionBadge,
@@ -23,7 +25,8 @@ type MenuState = { id: string; top?: number; bottom?: number; right: number } | 
 const MENU_HEIGHT = 96;
 
 /** New design -> Moliya -> Kirim/Chiqim: the branch's balances and cash book. */
-export function MoliyaKassaView() {
+/** `canAdjust`: the owner may set the Naqd and Karta balances to what is really there. */
+export function MoliyaKassaView({ canAdjust = false }: { canAdjust?: boolean }) {
   const [period, setPeriod] = useState<LedgerPeriod>("month");
   const [direction, setDirection] = useState<DirectionFilter>("all");
   const [source, setSource] = useState<SourceFilter>("all");
@@ -52,6 +55,7 @@ export function MoliyaKassaView() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<LedgerEntry | null>(null);
+  const [adjusting, setAdjusting] = useState<"CASH" | "CARD" | null>(null);
   const [cancelTarget, setCancelTarget] = useState<LedgerEntry | null>(null);
   const [canceling, setCanceling] = useState(false);
   const [menu, setMenu] = useState<MenuState>(null);
@@ -166,8 +170,22 @@ export function MoliyaKassaView() {
         <div className="xd-kpis-inner">
           <div className="sv-kpis">
             <Hero tone="primary" label="Jami pul" value={formatCompact(balances?.kassa ?? 0)} unit="UZS" foot="Naqd + karta" />
-            <Hero tone="secondary" label="Naqd" value={formatCompact(balances?.cash ?? 0)} unit="UZS" foot="Kassadagi pul" />
-            <Hero tone="info" label="Karta" value={formatCompact(balances?.card ?? 0)} unit="UZS" foot="Kartaga tushgan pul" />
+            <Hero
+              tone="secondary"
+              label="Naqd"
+              value={formatCompact(balances?.cash ?? 0)}
+              unit="UZS"
+              foot="Kassadagi pul"
+              action={canAdjust && <AdjustButton label="Naqd qoldiqni o‘zgartirish" onClick={() => setAdjusting("CASH")} />}
+            />
+            <Hero
+              tone="info"
+              label="Karta"
+              value={formatCompact(balances?.card ?? 0)}
+              unit="UZS"
+              foot="Kartaga tushgan pul"
+              action={canAdjust && <AdjustButton label="Karta qoldig‘ini o‘zgartirish" onClick={() => setAdjusting("CARD")} />}
+            />
           </div>
         </div>
       </div>
@@ -282,7 +300,9 @@ export function MoliyaKassaView() {
               <tbody>
                 {paged.rows.map((entry) => {
                   const canceled = !!entry.sale?.canceled;
-                  const actionable = !entry.sale || (entry.direction === "IN" && !canceled);
+                  // A balance correction is fixed with a new one from the card, not edited.
+                  const actionable =
+                    entry.category !== BALANCE_FIX_CATEGORY && (!entry.sale || (entry.direction === "IN" && !canceled));
                   return (
                     <tr key={entry.id} className={canceled ? "mo-row-muted" : undefined}>
                       <td className="mono">{formatDateTime(entry.createdAt)}</td>
@@ -380,6 +400,17 @@ export function MoliyaKassaView() {
 
       <LedgerEntryModal open={formOpen} onClose={() => setFormOpen(false)} onSaved={load} />
       <LedgerEntryModal open={!!editing} entry={editing} onClose={() => setEditing(null)} onSaved={load} />
+      {adjusting && (
+        <BalanceModal
+          method={adjusting}
+          current={(adjusting === "CARD" ? balances?.card : balances?.cash) ?? 0}
+          onClose={() => setAdjusting(null)}
+          onSaved={() => {
+            setAdjusting(null);
+            load();
+          }}
+        />
+      )}
       <RfModal
         open={!!cancelTarget}
         onClose={() => setCancelTarget(null)}
@@ -412,5 +443,107 @@ export function MoliyaKassaView() {
         <p className="t-body-sm">Bu amalni ortga qaytarib bo‘lmaydi.</p>
       </RfModal>
     </div>
+  );
+}
+
+function AdjustButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="sv-hero-btn" onClick={onClick} aria-label={label} title={label}>
+      <Pencil size={16} />
+    </button>
+  );
+}
+
+/**
+ * Sets the Naqd or Karta balance to what is really there. The difference is saved as a "Qoldiq tuzatish" entry: it
+ * changes the balance only, never income, expense or profit.
+ */
+function BalanceModal({
+  method,
+  current,
+  onClose,
+  onSaved,
+}: {
+  method: "CASH" | "CARD";
+  current: number;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [amount, setAmount] = useState(String(Math.max(0, current)));
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const cash = method === "CASH";
+  const target = Number(amount || 0);
+  const diff = target - current;
+
+  async function save() {
+    if (amount === "" || !Number.isFinite(target) || target < 0) return setError("Summani kiriting");
+    setSaving(true);
+    setError("");
+    const res = await fetch("/api/ledger/balance", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ method, amount: target, note }),
+    });
+    setSaving(false);
+    if (!res.ok) return setError(await readError(res));
+    onSaved();
+  }
+
+  return (
+    <RfModal
+      open
+      onClose={onClose}
+      busy={saving}
+      onSubmit={save}
+      width={480}
+      title={cash ? "Kassadagi naqd pulni o‘zgartirish" : "Kartadagi pulni o‘zgartirish"}
+      description={cash ? "Kassada haqiqatda qancha naqd pul bo‘lsa, shuni kiriting." : "Kartada haqiqatda qancha pul bo‘lsa, shuni kiriting."}
+      icon={<Wallet className="ic" size={20} />}
+      footer={
+        <>
+          <button type="button" className="btn btn-outline" onClick={onClose} disabled={saving}>
+            Bekor qilish
+          </button>
+          <button type="submit" className={`btn btn-primary${saving ? " is-loading" : ""}`} disabled={saving || diff === 0}>
+            Saqlash
+          </button>
+        </>
+      }
+    >
+      <div className="xd-summary">
+        <div>
+          <span>Hozir tizimda</span>
+          <b className={current < 0 ? "xd-neg" : undefined}>{formatSom(current)}</b>
+        </div>
+        <div>
+          <span>Farq</span>
+          <b className={diff > 0 ? "xd-pos" : diff < 0 ? "xd-neg" : undefined}>
+            {diff > 0 ? "+" : diff < 0 ? "−" : ""}
+            {formatSom(Math.abs(diff))}
+          </b>
+        </div>
+      </div>
+      <RfField label="Yangi qoldiq" required>
+        <span className="control">
+          <GroupedInput value={amount} onChange={setAmount} autoFocus />
+          <span className="addon">so‘m</span>
+        </span>
+      </RfField>
+      <RfField label="Izoh" optional>
+        <span className="control">
+          <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Masalan: kun boshidagi pul" />
+        </span>
+      </RfField>
+      {error && (
+        <div className="alert alert-danger rfm-alert" role="alert">
+          <p>{error}</p>
+        </div>
+      )}
+      <p className="xd-note">
+        Farq Kirim/Chiqim ro‘yxatiga “{BALANCE_FIX_CATEGORY}” bo‘lib yoziladi. U kirim, xarajat yoki foyda hisoblanmaydi.
+      </p>
+    </RfModal>
   );
 }

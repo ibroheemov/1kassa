@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ShortOfMoney, assertPayout, orShort } from "@/lib/payout";
 import { prisma } from "@/lib/prisma";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { changeStock } from "@/lib/stock";
@@ -54,7 +55,11 @@ export async function POST(req: NextRequest) {
     if (!product) return NextResponse.json({ error: "Mahsulot topilmadi" }, { status: 404 });
   }
 
-  const receipt = await prisma.$transaction(async (tx) => {
+  const drawerId = await actingDrawerId(session, branchId);
+  const receipt = await orShort(prisma.$transaction(async (tx) => {
+    if (paymentMethod !== "CREDIT") {
+      await assertPayout(tx, { storeId: session.storeId, branchId, drawerId, method: paymentMethod, amount: totalCost });
+    }
     const created = await tx.goodsReceipt.create({
       data: {
         storeId: session.storeId,
@@ -81,7 +86,7 @@ export async function POST(req: NextRequest) {
         data: {
           storeId: session.storeId,
           branchId,
-          drawerId: await actingDrawerId(session, branchId),
+          drawerId,
           direction: "OUT",
           amount: totalCost,
           method: paymentMethod,
@@ -92,7 +97,8 @@ export async function POST(req: NextRequest) {
     }
 
     return created;
-  });
+  }));
+  if (receipt instanceof ShortOfMoney) return NextResponse.json({ error: receipt.message }, { status: 400 });
 
   return NextResponse.json({ receipt }, { status: 201 });
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   Check,
+  ChevronDown,
   CircleDollarSign,
   HandCoins,
   Loader2,
@@ -15,6 +16,8 @@ import {
 } from "lucide-react";
 import { formatCompact, formatSom } from "@/lib/format";
 import { todayYmd, type DebtRow, type DebtStatus } from "@/lib/debtBook";
+import { sameRange, type DateRange } from "@/lib/dateRange";
+import { DateRangePicker } from "./DateRangePicker";
 import { RfField, RfSegment } from "./RfModal";
 import { Hero } from "./xodimlar/shared";
 import "./sotuvlar.css";
@@ -87,23 +90,39 @@ export function QarzDaftariView({ rows }: { rows: DebtRow[] }) {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [modal, setModal] = useState<Modal>(null);
+  // Null is "Barcha vaqt": it follows the book as debts are added, from the first one to today.
+  const [chosenRange, setChosenRange] = useState<DateRange | null>(null);
+
+  const today = todayYmd();
+  const allTime = useMemo<DateRange>(
+    () => ({ from: rows.reduce((first, r) => (r.createdDate < first ? r.createdDate : first), today), to: today }),
+    [rows, today],
+  );
+  const range = chosenRange ?? allTime;
+
+  // Debts given in the chosen period: the cards, the tabs and the list all count only these.
+  const periodRows = useMemo(
+    () => rows.filter((r) => r.createdDate >= range.from && r.createdDate <= range.to),
+    [rows, range.from, range.to],
+  );
 
   const stats = useMemo(() => {
-    const counted = rows.filter((r) => r.status !== "CANCELED");
+    const counted = periodRows.filter((r) => r.status !== "CANCELED");
     const open = counted.filter((r) => r.status === "PENDING" || r.status === "OVERDUE");
     const late = open.filter((r) => r.status === "OVERDUE");
-    const month = todayYmd().slice(0, 7);
     return {
       remaining: open.reduce((sum, r) => sum + r.remaining, 0),
-      open: open.length,
       overdue: late.reduce((sum, r) => sum + r.remaining, 0),
       late: late.length,
       total: counted.reduce((sum, r) => sum + r.totalAmount, 0),
-      collected: rows.flatMap((r) => r.payments).reduce((sum, p) => sum + (p.date.startsWith(month) ? p.amount : 0), 0),
+      // Money received in the period, whichever debt it paid off.
+      collected: rows
+        .flatMap((r) => r.payments)
+        .reduce((sum, p) => sum + (p.date >= range.from && p.date <= range.to ? p.amount : 0), 0),
     };
-  }, [rows]);
+  }, [rows, periodRows, range.from, range.to]);
 
-  const visible = useMemo(() => rows.filter((r) => matchesFilter(r, filter) && matchesQuery(r, query)), [rows, filter, query]);
+  const visible = useMemo(() => periodRows.filter((r) => matchesFilter(r, filter) && matchesQuery(r, query)), [periodRows, filter, query]);
 
   const selected = rows.find((r) => r.id === selectedId) ?? null;
   const modalRow = modal && modal.kind !== "create" ? (rows.find((r) => r.id === modal.id) ?? null) : null;
@@ -127,25 +146,33 @@ export function QarzDaftariView({ rows }: { rows: DebtRow[] }) {
   return (
     <div className="sv-page xd-page">
       <div className="sv-kpis ins-kpis">
-        <Hero tone="primary" label="Jami qoldiq" value={formatCompact(stats.remaining)} unit="UZS" foot={`${stats.open} ta faol qarz`} />
-        <Hero tone="secondary" label="Jami berilgan qarz" value={formatCompact(stats.total)} unit="UZS" />
+        <Hero tone="primary" label="Hali to‘lanmagan" value={formatCompact(stats.remaining)} unit="UZS" />
+        <Hero tone="secondary" label="Qarzga berilgan" value={formatCompact(stats.total)} unit="UZS" />
+        <Hero tone="info" label="To‘langan" value={formatCompact(stats.collected)} unit="UZS" />
         <Hero tone="danger" label="Muddati o‘tgan" value={formatCompact(stats.overdue)} unit="UZS" foot={stats.late ? `${stats.late} ta qarz` : undefined} />
-        <Hero tone="info" label="Shu oy yig‘ildi" value={formatCompact(stats.collected)} unit="UZS" />
       </div>
 
       <div className="card sv-card">
         <div className="tbl-bar sv-bar ins-tabs">
-          <div className="seg" role="tablist" aria-label="Holat bo‘yicha">
-            {FILTERS.map(({ key, label }) => (
-              <button type="button" key={key} role="tab" aria-selected={filter === key} className={filter === key ? "is-active" : ""} onClick={() => setFilter(key)}>
-                {label} · {rows.filter((r) => matchesFilter(r, key)).length}
-              </button>
-            ))}
-          </div>
           <label className="control control-soft control-lg sv-search xd-search">
             <Search size={24} strokeWidth={1.6} aria-hidden="true" />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ism, telefon yoki mahsulot" aria-label="Qarzlarni qidirish" />
           </label>
+          <div className="control control-soft control-lg rfm-select qd-filter">
+            <select aria-label="Holat bo‘yicha" value={filter} onChange={(event) => setFilter(event.target.value as Filter)}>
+              {FILTERS.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label} · {periodRows.filter((r) => matchesFilter(r, key)).length}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="ic" size={16} />
+          </div>
+          <DateRangePicker
+            value={range}
+            allTime={allTime}
+            onChange={(next) => setChosenRange(sameRange(next, allTime) ? null : next)}
+          />
           <button type="button" className="btn btn-primary btn-lg" onClick={() => setModal({ kind: "create" })}>
             <Plus className="ic" size={18} />
             Qarz qo‘shish
@@ -162,7 +189,9 @@ export function QarzDaftariView({ rows }: { rows: DebtRow[] }) {
             <p>
               {rows.length === 0
                 ? "“Qarz qo‘shish” tugmasi yoki “Yangi sotuv” sahifasidagi “Qarzga” orqali yoziladi."
-                : "Boshqa bo‘limni tanlang yoki qidiruvni o‘zgartiring."}
+                : periodRows.length === 0
+                  ? "Bu davrda qarz berilmagan. Boshqa davrni tanlang."
+                  : "Boshqa bo‘limni tanlang yoki qidiruvni o‘zgartiring."}
             </p>
           </div>
         ) : (

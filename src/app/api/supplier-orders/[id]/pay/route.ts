@@ -4,6 +4,7 @@ import { actingDrawerId } from "@/lib/shift";
 import { getScope } from "@/lib/scope";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { getSupplierOrderDetail } from "@/lib/supplierOrder";
+import { ShortOfMoney, assertPayout, payoutMethod } from "@/lib/payout";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-orders/[id]/pay">) {
   const scope = await getScope();
@@ -17,7 +18,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
   if (!order) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-  const method = body.method === "CARD" ? "CARD" : "CASH";
+  // Naqd / Karta come out of the till and card balance; "Boshqa manba" (EXTERNAL) is the owner's own money.
+  const method = payoutMethod(body.method);
   let amount = Math.max(0, Math.round(Number(body.amount) || 0));
   if (amount <= 0) return NextResponse.json({ error: "Summani kiriting" }, { status: 400 });
 
@@ -35,7 +37,9 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
   if (totalDue <= 0) return NextResponse.json({ error: "Bu buyurtmada to‘lanmagan qarz yo‘q" }, { status: 400 });
   if (amount > totalDue) amount = totalDue;
 
-  await prisma.$transaction(async (tx) => {
+  const drawerId = await actingDrawerId(scope.session, order.branchId);
+  const short = await prisma.$transaction(async (tx) => {
+    await assertPayout(tx, { storeId: scope.storeId, branchId: order.branchId, drawerId, method, amount, otherSource: true });
     let remaining = amount;
     const allocations: { receiptId: string; amount: number }[] = [];
     for (const r of payable) {
@@ -60,7 +64,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
       data: {
         storeId: scope.storeId,
         branchId: order.branchId,
-        drawerId: await actingDrawerId(scope.session, order.branchId),
+        drawerId,
         direction: "OUT",
         amount,
         method,
@@ -92,7 +96,14 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
       where: { id: order.id },
       data: { paidAmount, paymentStatus },
     });
-  });
+  }).then(
+    () => null,
+    (error) => {
+      if (error instanceof ShortOfMoney) return error;
+      throw error;
+    },
+  );
+  if (short) return NextResponse.json({ error: short.message }, { status: 400 });
 
   return NextResponse.json({ order: await getSupplierOrderDetail(scope.storeId, order.id) });
 }

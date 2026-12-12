@@ -720,3 +720,124 @@
     transition: none;
   }
 }
+
+/* ---------- Month picker (toolbar) ---------- */
+.refine-ds .xd-month {
+  width: auto;
+  flex: 0 0 auto;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-1);
+}
+.refine-ds .xd-month-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.refine-ds .xd-month-step:hover:not(:disabled) { background: var(--surface-2); color: var(--text-strong); }
+.refine-ds .xd-month-step:disabled { color: var(--text-disabled); cursor: default; }
+.refine-ds .xd-month-label {
+  min-width: 150px;
+  text-align: center;
+  color: var(--text-strong);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.refine-ds .xd-drawer-month { color: var(--text-3); font-weight: var(--fw-regular, 400); }
+
+/* ---------- Drawer: Davomat calendar (tinted day cells, no borders) ---------- */
+.refine-ds .xd-cal { display: flex; flex-direction: column; gap: var(--sp-4); }
+.refine-ds .xd-cal-legend { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.refine-ds .xd-cal-key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.refine-ds .xd-cal-key i { width: 10px; height: 10px; border-radius: 3px; background: currentColor; }
+.refine-ds .xd-cal-key b { color: var(--text-strong); font-weight: var(--fw-semibold); }
+.refine-ds .xd-cal-key.is-present i { color: var(--success); }
+.refine-ds .xd-cal-key.is-late i { color: var(--warning); }
+.refine-ds .xd-cal-key.is-absent i { color: var(--danger); }
+.refine-ds .xd-cal-key.is-off i { color: var(--text-faint); }
+
+.refine-ds .xd-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.refine-ds .xd-cal-wd {
+  padding-bottom: 2px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.refine-ds .xd-cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+  text-align: left;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.refine-ds .xd-cal-day:hover:not(:disabled) { filter: brightness(0.96); }
+.refine-ds .xd-cal-day:disabled { cursor: default; background: transparent; color: var(--text-disabled); }
+.refine-ds .xd-cal-day.is-present { background: var(--success-soft); color: var(--success-text); }
+.refine-ds .xd-cal-day.is-late { background: var(--warning-soft); color: var(--warning-text); }
+.refine-ds .xd-cal-day.is-absent { background: var(--danger-soft); color: var(--danger-text); }
+.refine-ds .xd-cal-day.is-off { background: var(--surface-2); color: var(--text-faint); }
+.refine-ds .xd-cal-day.is-today { box-shadow: inset 0 0 0 2px var(--primary); }
+.refine-ds .xd-cal-num { font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.refine-ds .xd-cal-time,
+.refine-ds .xd-cal-state { font-size: 11px; line-height: 1.2; }
+.refine-ds .xd-cal-flags { position: absolute; top: 6px; right: 6px; display: inline-flex; gap: 2px; }
+@media (max-width: 520px) {
+  .refine-ds .xd-cal-day { min-height: 48px; padding: 4px; }
+  .refine-ds .xd-cal-time, .refine-ds .xd-cal-state { display: none; }
+}
+
+/* ---------- Drawer: Oylik breakdown ---------- */
+.refine-ds .xd-pay { display: flex; flex-direction: column; gap: var(--sp-4); }
+.refine-ds .xd-calc {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.refine-ds .xd-calc-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) 0;
+}
+.refine-ds .xd-calc-row dt { display: flex; flex-direction: column; gap: 2px; color: var(--text); }
+.refine-ds .xd-calc-row dt span { color: var(--text-3); font-size: var(--fs-sm); }
+.refine-ds .xd-calc-row dd { margin: 0; color: var(--text-strong); white-space: nowrap; }
+.refine-ds .xd-calc-row.is-total { margin-top: var(--sp-1); padding-top: var(--sp-4); box-shadow: inset 0 1.5px 0 var(--line-soft); }
+.refine-ds .xd-calc-row.is-total dt,
+.refine-ds .xd-calc-row.is-total dd { color: var(--text-strong); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.refine-ds .xd-pay-acts { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.refine-ds .xd-pay-acts .btn { flex: 1 1 180px; }
+.refine-ds .xd-pay-h { margin: var(--sp-2) 0 0; color: var(--text-strong); font-size: var(--fs-md); }

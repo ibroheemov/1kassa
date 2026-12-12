@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { SALE_CANCEL_CATEGORY, SUPPLIER_PAYMENT_CATEGORY } from "./stats";
+import { BALANCE_FIX_CATEGORY, SALE_CANCEL_CATEGORY, SUPPLIER_PAYMENT_CATEGORY } from "./stats";
 
 // Filiallar hisoboti: each branch's figures side by side, plus the store total. Every record belongs to exactly one
 // branch, so the total is the sum of the rows and nothing is counted twice. Stock transfers move goods between
@@ -53,7 +53,13 @@ export async function getBranchReport(storeId: string, start: Date, end: Date): 
         createdAt: period,
         OR: [
           { category: null },
-          { AND: [{ category: { not: SUPPLIER_PAYMENT_CATEGORY } }, { category: { not: SALE_CANCEL_CATEGORY } }] },
+          {
+            AND: [
+              { category: { not: SUPPLIER_PAYMENT_CATEGORY } },
+              { category: { not: SALE_CANCEL_CATEGORY } },
+              { category: { not: BALANCE_FIX_CATEGORY } },
+            ],
+          },
         ],
       },
       _sum: { amount: true },

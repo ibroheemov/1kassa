@@ -170,7 +170,7 @@ type FigmaPosViewProps = {
   resumeDraft: (draft: SaleDraftDto) => void | Promise<void>;
   deleteDraft: (id: string) => void | Promise<void>;
   onSearchSubmit: (value: string) => void;
-  /** Opens the installment terms for the cart (stores with "Bo‘lib to‘lash" on). */
+  /** Opens the installment terms for the cart (stores with "Nasiya" on). */
   onInstallment: () => void;
   /** A dialog outside this view is open: scans and shortcuts wait. */
   dialogOpen: boolean;
@@ -1431,7 +1431,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   disabled={props.submitting || props.cart.length === 0 || props.total <= 0}
                   aria-haspopup="dialog"
                 >
-                  <span className="figma-toggle-title">Bo‘lib to‘lash</span>
+                  <span className="figma-toggle-title">Nasiya</span>
                   <ChevronRight size={20} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" />
                 </button>
               </section>

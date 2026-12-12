@@ -3,7 +3,8 @@ import { prisma } from "./prisma";
 import { resolvePeriodRange } from "./stats";
 
 export type SalesStatusFilter = "all" | "active" | "canceled";
-export type SalesMethodFilter = "all" | "CASH" | "CARD" | "CREDIT" | "MIXED" | "CUSTOM";
+/** DEBT is not a stored payment method: it is a sale made on debt into Qarz daftari (stored as CREDIT or MIXED). */
+export type SalesMethodFilter = "all" | "CASH" | "CARD" | "CREDIT" | "DEBT" | "MIXED" | "CUSTOM";
 
 export type SalesQuery = {
   period: string;
@@ -49,7 +50,7 @@ export type SalesListResult = {
   };
 };
 
-const METHODS: SalesMethodFilter[] = ["CASH", "CARD", "CREDIT", "MIXED", "CUSTOM"];
+const METHODS: SalesMethodFilter[] = ["CASH", "CARD", "CREDIT", "DEBT", "MIXED", "CUSTOM"];
 
 export function parseSalesQuery(params: URLSearchParams): SalesQuery {
   const status = params.get("status");
@@ -86,7 +87,14 @@ export async function getSalesList(
   const q = (query.q ?? "").trim().replace(/^#/, "");
 
   const base: Prisma.SaleWhereInput = { storeId, ...(branchId ? { branchId } : {}), createdAt: { gte: start, lte: end } };
-  if (query.method && query.method !== "all") base.paymentMethod = query.method;
+  // A sale on credit with a down payment is stored as MIXED (cash or card plus credit), and one on debt as CREDIT or
+  // MIXED. They are listed and filtered by the kind of credit instead: "Nasiya" for a contract, "Qarzga" for a debt in
+  // Qarz daftari. That, not the split, is what the seller cares about.
+  if (query.method === "CREDIT") {
+    base.AND = [{ OR: [{ paymentMethod: "CREDIT" }, { creditDebt: { isNot: null } }] }, { debtEntry: { is: null } }];
+  } else if (query.method === "DEBT") base.AND = [{ debtEntry: { isNot: null } }];
+  else if (query.method === "MIXED") base.AND = [{ paymentMethod: "MIXED", creditDebt: { is: null }, debtEntry: { is: null } }];
+  else if (query.method && query.method !== "all") base.paymentMethod = query.method;
   if (q) {
     base.OR = [
       { customer: { name: { contains: q, mode: "insensitive" } } },
@@ -110,7 +118,13 @@ export async function getSalesList(
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: { items: true, customer: { select: { name: true } }, soldBy: { select: { name: true } } },
+      include: {
+        items: true,
+        customer: { select: { name: true } },
+        soldBy: { select: { name: true } },
+        creditDebt: { select: { id: true } },
+        debtEntry: { select: { id: true } },
+      },
     }),
     prisma.sale.count({ where: listWhere }),
     prisma.sale.aggregate({
@@ -128,7 +142,7 @@ export async function getSalesList(
       createdAt: sale.createdAt.toISOString(),
       customerName: sale.customer?.name ?? null,
       soldByName: sale.soldBy?.name ?? null,
-      paymentMethod: sale.paymentMethod,
+      paymentMethod: sale.debtEntry ? "DEBT" : sale.creditDebt ? "CREDIT" : sale.paymentMethod,
       customAmounts: (sale.customAmounts as Record<string, number> | null) ?? null,
       total: sale.total,
       discountAmount: sale.discountAmount,

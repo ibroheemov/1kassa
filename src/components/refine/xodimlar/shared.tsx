@@ -42,15 +42,19 @@ export function Hero({
   value,
   unit,
   foot,
+  action,
 }: {
   tone: HeroTone;
   label: string;
   value: ReactNode;
   unit?: string;
   foot?: string;
+  /** A small button in the card's top-right corner (e.g. edit the balance). */
+  action?: ReactNode;
 }) {
   return (
     <div className={`card kpi sv-kpi sv-hero sv-hero-${tone}`}>
+      {action && <div className="sv-hero-action">{action}</div>}
       <div className="sv-kpi-body">
         <span className="kpi-label">{label}</span>
         <span className="kpi-val">

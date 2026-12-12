@@ -75,7 +75,7 @@ export function InstallmentModal({
       onClose={onClose}
       busy={saving}
       onSubmit={save}
-      title="Bo‘lib to‘lash"
+      title="Nasiya"
       description={customerName ? `Mijoz: ${customerName}` : undefined}
       icon={<CalendarClock className="ic" size={20} />}
       width={520}
