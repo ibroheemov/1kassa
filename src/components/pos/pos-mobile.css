@@ -49,15 +49,8 @@
   .refine-ds .figma-pos .figma-table-scroll { min-height: 0; flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
   .refine-ds .figma-pos .figma-checkout { width: 100%; min-width: 0; height: auto; min-height: 0; flex: none; border: 0; box-shadow: none; }
 
-  /* Keyboard hints have no use here; only the shift status stays, on the empty screen. */
+  /* No bar under the cart: neither keyboard hints nor the shift status. */
   .refine-ds .figma-pos .figma-shortcuts-slot { display: none; }
-  .refine-ds .figma-pos.is-empty-cart .figma-shortcuts-slot:has(.sh-status) { display: block; height: auto; flex: none; margin-top: 14px; }
-  /* A card of its own, floating clear of the frame above and the tab bar below. */
-  .refine-ds .figma-pos .figma-shortcuts { position: static; overflow: hidden; border-radius: 18px; background: var(--surface-raised); box-shadow: 0 2px 6px rgba(15, 23, 41, 0.06), 0 8px 24px rgba(15, 23, 41, 0.12); }
-  .refine-ds .figma-pos .figma-shortcuts-bar > :not(.sh-status),
-  .refine-ds .figma-pos .figma-shortcuts-more { display: none; }
-  .refine-ds .figma-pos .figma-shortcuts-bar { min-height: 56px; padding: 8px 20px; }
-  .refine-ds .figma-pos .figma-shortcuts-bar .sh-status { flex-wrap: wrap; justify-content: center; }
 
   /* Empty cart. */
   .refine-ds .figma-pos.is-empty-cart .figma-checkout { display: none; }
@@ -90,7 +83,9 @@
   .refine-ds .figma-pos .m-img img + .m-name { background: color-mix(in srgb, var(--surface) 86%, transparent); }
   .refine-ds .figma-pos .m-pill { position: absolute; z-index: 2; top: 18px; left: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: var(--success-soft); color: var(--success-text); font-size: 13px; font-weight: 500; }
   .refine-ds .figma-pos .m-pill::before { width: 6px; height: 6px; border-radius: 99px; background: currentColor; content: ""; }
-  .refine-ds .figma-pos .m-remove { position: absolute; z-index: 2; top: 14px; right: 14px; display: grid; width: 34px; height: 34px; place-items: center; padding: 0; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--text-3); }
+  .refine-ds .figma-pos .m-remove { position: absolute; z-index: 2; top: 14px; right: 14px; display: grid; width: 34px; height: 34px; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: #7B869B; }
+  .refine-ds .figma-pos .m-noimg { color: #C5CCD8; }
+  .refine-ds.theme-dark .figma-pos .m-noimg { color: #4A5468; }
   .refine-ds .figma-pos .m-meta { overflow: hidden; margin-top: 10px; padding: 0 4px; color: var(--text-3); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
   .refine-ds .figma-pos .m-card .figma-line-total { display: block; width: auto; min-height: 22px; align-self: flex-start; margin: 12px 0 0; padding: 0 4px; color: var(--text-strong); font-size: 15px; font-weight: 700; text-align: left; }
   .refine-ds .figma-pos .m-card button.figma-line-total::after { content: " so‘m"; }

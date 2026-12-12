@@ -1089,12 +1089,18 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={line.product.imageUrl} alt="" />
                               ) : (
-                                <ImageIcon size={48} strokeWidth={1.2} aria-hidden="true" />
+                                <svg className="m-noimg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <rect x="3" y="3" width="18" height="18" rx="4" />
+                                  <circle cx="9" cy="9" r="2" />
+                                  <path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 21" />
+                                </svg>
                               )}
                               <div className="m-name">{line.product.name}</div>
                             </div>
                             <button type="button" className="m-remove" onClick={remove} aria-label={`${line.product.name}ni o‘chirish`}>
-                              <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+                              </svg>
                             </button>
                             <div className="m-meta">
                               {formatFigmaAmount(props.unitPrice(line))} so‘m · {selectedEmployeeName}

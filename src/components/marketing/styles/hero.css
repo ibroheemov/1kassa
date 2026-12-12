@@ -1,0 +1,35 @@
+/* Hero: one long headline, the italic second line, then the phone and the floating objects. */
+
+.lp-hero { padding: clamp(20px, 4vw, 48px) 0 0; }
+.lp-hero-title { display: grid; font-weight: 500; color: var(--ink); font-size: clamp(2.5rem, 5.6vw, 4.6rem); line-height: 1.12; letter-spacing: -0.02em; text-align: center; animation: lp-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.lp-hero-title span { text-wrap: balance; }
+.lp-hero-title em { color: var(--grey); animation: lp-rise 0.9s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (min-width: 960px) {
+  .lp-hero-title span { white-space: nowrap; font-size: min(1em, 5vw); }
+  .lp-hero-title em { justify-self: end; margin-right: 1%; }
+}
+
+.lp-hero-stage { position: relative; display: grid; justify-items: center; gap: 36px; padding-top: 36px; }
+.lp-hero-phone { animation: lp-rise 1s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; rotate: -4deg; }
+.lp-hero-card { position: absolute; rotate: -5deg; top: 400px; right: 0; width: min(280px, 72%); animation: lp-rise 1s 0.45s cubic-bezier(0.16, 1, 0.3, 1) both, lp-bob 6s 1.5s ease-in-out infinite; }
+.lp-hero-trail { position: absolute; z-index: -1; left: -8%; top: 40px; width: 72%; display: none; }
+.lp-hero-trail path { stroke-dasharray: 1400; animation: lp-draw 2.4s 0.3s ease both; }
+@keyframes lp-draw { from { stroke-dashoffset: 1400; } }
+.lp-hero-plane { position: absolute; width: clamp(64px, 9vw, 124px); right: 2%; top: 4px; animation: lp-fly 1.6s 0.4s cubic-bezier(0.16, 1, 0.3, 1) both, lp-bob 5s 2s ease-in-out infinite; }
+@keyframes lp-fly { from { opacity: 0; transform: translate(-220px, 140px) rotate(-14deg); } }
+.lp-hero-side { display: grid; justify-items: center; gap: 16px; max-width: 22em; text-align: center; animation: lp-rise 0.9s 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.lp-hero-side p { color: var(--ink-2); }
+.lp-hero-side p b { color: var(--text); font-weight: 700; }
+.lp-hero-side small { color: var(--ink-3); font-size: 0.9rem; }
+
+@media (min-width: 960px) {
+  .lp-hero-stage { display: block; height: 600px; overflow: clip; overflow-clip-margin: 40px; padding: 0; margin-top: -8px; }
+  .lp-hero-phone { position: absolute; left: 7%; top: 30px; }
+  .lp-hero-card { top: 270px; right: auto; left: calc(7% + 190px); width: 390px; }
+  .lp-hero-card > b { font-size: 2.6rem; }
+  .lp-hero-trail { display: block; }
+  .lp-hero-plane { right: auto; left: 56%; top: 14px; }
+  .lp-hero-side { position: absolute; right: 0; top: 190px; width: 300px; justify-items: start; text-align: left; }
+  /* The phone runs off the bottom of the first screen, as if the rest of it were still coming. */
+  .lp-hero-stage { -webkit-mask: linear-gradient(#000 88%, transparent); mask: linear-gradient(#000 88%, transparent); }
+}
