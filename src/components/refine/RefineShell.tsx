@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -199,6 +199,12 @@ export function RefineShell({
   });
 
   const dark = useDarkTheme();
+
+  // The phone's status and navigation bars take the colour of the app's surface, in whichever theme is on.
+  // Next writes the tag again on each page, so it is set again after moving.
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#1B1D23" : "#FFFFFF");
+  }, [dark, pathname]);
 
   // Kassa is a full-bleed work area: no page padding and no shell top bar, so it fills the whole content column.
   const bleed = pathname === "/admin";

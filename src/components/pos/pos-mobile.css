@@ -51,7 +51,9 @@
 
   /* Keyboard hints have no use here; only the shift status stays, on the empty screen. */
   .refine-ds .figma-pos .figma-shortcuts-slot { display: none; }
-  .refine-ds .figma-pos.is-empty-cart .figma-shortcuts-slot:has(.sh-status) { display: block; flex: none; }
+  .refine-ds .figma-pos.is-empty-cart .figma-shortcuts-slot:has(.sh-status) { display: block; height: auto; flex: none; margin-top: 14px; }
+  /* A card of its own, floating clear of the frame above and the tab bar below. */
+  .refine-ds .figma-pos .figma-shortcuts { position: static; overflow: hidden; border-radius: 18px; background: var(--surface-raised); box-shadow: 0 2px 6px rgba(15, 23, 41, 0.06), 0 8px 24px rgba(15, 23, 41, 0.12); }
   .refine-ds .figma-pos .figma-shortcuts-bar > :not(.sh-status),
   .refine-ds .figma-pos .figma-shortcuts-more { display: none; }
   .refine-ds .figma-pos .figma-shortcuts-bar { min-height: 56px; padding: 8px 20px; }
