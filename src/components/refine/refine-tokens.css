@@ -12,8 +12,8 @@
   /* ---------- Color: surfaces ---------- */
   --bg-app: #F4F6FA;          /* primary background (page) */
   --bg-subtle: #EDF0F5;       /* secondary background (wells, track) */
-  --bg-sidebar: #22252D;      /* navigation rail / sidebar: same as the dark theme's (Nocturne surface-2) */
-  --bg-sidebar-2: #2A2E38;    /* sidebar raised (search, footer card): Nocturne surface-3 */
+  --bg-sidebar: #0F1830;      /* navigation rail / sidebar */
+  --bg-sidebar-2: #16213D;    /* sidebar raised (search, footer card) */
   --bg-header: #FFFFFF;       /* top bar */
   --surface: #FFFFFF;         /* cards */
   --surface-2: #F8F9FC;       /* nested panels inside cards */
@@ -114,7 +114,7 @@
 .theme-dark .refine-legacy {
   /* Surfaces & backgrounds: "Nocturne UI — Dashboard Design System" (bg → surface-4):
      bg #111216 · bg-2 #15161B · surface #1B1D23 · surface-2 #22252D · surface-3 #2A2E38 · surface-4 #363B48 */
-  --bg-app: #1B1D23; --bg-subtle: #15161B; --bg-sidebar: #22252D; --bg-sidebar-2: #2A2E38;
+  --bg-app: #1B1D23; --bg-subtle: #15161B; --bg-sidebar: #070B16; --bg-sidebar-2: #111A30;
   --bg-header: #1B1D23; --surface: #1B1D23; --surface-2: #22252D; --surface-raised: #22252D;
   --field: #22252D; --field-hover: #2A2E38; --overlay: rgba(6, 7, 9, .66);
   /* Accents & status: Nocturne (solid · text-on-dark · soft fill). --accent is the secondary accent = --n-secondary. */

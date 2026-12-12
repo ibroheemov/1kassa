@@ -7,6 +7,7 @@ import {
   ArrowLeftRight,
   CalendarClock,
   Clock,
+  Coins,
   FileBarChart,
   PackagePlus,
   BookOpen,
@@ -36,24 +37,52 @@ import {
   UsersRound,
   Receipt,
   Wallet,
+  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import { KassaMark, KassaWordmark } from "./KassaMark";
 import { BranchSwitcher, type SwitcherBranch } from "./BranchSwitcher";
 import { MyAttendance, type MyAttendanceData } from "./MyAttendance";
+import { SidebarSubscription, type SidebarSubscriptionData } from "./SidebarSubscription";
+import { BillingLockProvider, type BillingLock } from "./billingLock";
+import { MenuIcon, MobileNav } from "./MobileNav";
 import { DeliveryToasts, ShellAlertItems, useShellAlerts } from "./ShellAlerts";
 import type { Features, FeatureKey } from "@/lib/features";
 import { setDarkTheme, useDarkTheme } from "@/lib/theme";
 import "./refine-tokens.css";
 import "./refine-ui.css";
 import "./refine-shell.css";
+import "./mobile-pages.css";
+
+const NO_LOCK: BillingLock = { readOnly: false, isOwner: false };
 
 type SubEntry = { href: string; label: string; icon: LucideIcon; feature?: FeatureKey };
 type NavGroup = "Savdo" | "Ombor" | "Boshqaruv";
-type NavEntry = { href: string; label: string; icon: LucideIcon; group: NavGroup; sub?: SubEntry[]; feature?: FeatureKey };
+type NavEntry = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  group: NavGroup;
+  sub?: SubEntry[];
+  feature?: FeatureKey;
+  /** Active only on exactly `href` (its address is a prefix of another section's pages). */
+  exact?: boolean;
+  /**
+   * A sub-menu with no page of its own (Ombor, Moliya): it is active on its sub-items' pages and opens the first
+   * one. With a single visible sub-item it becomes a plain link to that page; with none it is hidden.
+   */
+  hub?: boolean;
+};
+
+/** Whether `pathname` belongs to a sidebar entry. */
+function entryMatches(entry: NavEntry, pathname: string) {
+  if (entry.href === "/admin" || entry.exact) return pathname === entry.href;
+  if (entry.hub && entry.sub) return entry.sub.some((item) => pathname.startsWith(item.href));
+  return pathname.startsWith(entry.href);
+}
 
 // Sidebar sections, in display order. A heading shows only when at least one of its items is visible.
-const navGroups: NavGroup[] = ["Savdo", "Ombor", "Boshqaruv"];
+const navGroups: NavGroup[] = ["Savdo", "Boshqaruv", "Ombor"];
 
 const OMBOR = "/admin/ombor";
 const MIJOZLAR = "/admin/mijozlar";
@@ -78,13 +107,16 @@ const navEntries: NavEntry[] = [
     ],
   },
   { href: "/admin/qarz-daftari", label: "Qarz daftari", icon: BookOpen, group: "Savdo", feature: "debtBook" },
+  // Mahsulotlar is its own item; its page (/admin/ombor) is the root of the Ombor pages, so it matches exactly.
+  { href: OMBOR, label: "Mahsulotlar", icon: Package, group: "Ombor", exact: true },
+  { href: "/admin/yetkazib-beruvchilar", label: "Yetkazib beruvchilar", icon: Truck, group: "Ombor" },
   {
-    href: OMBOR,
+    href: `${OMBOR}/inventarizatsiya`,
+    hub: true,
     label: "Ombor",
-    icon: Package,
+    icon: Warehouse,
     group: "Ombor",
     sub: [
-      { href: OMBOR, label: "Mahsulotlar", icon: Package },
       { href: `${OMBOR}/inventarizatsiya`, label: "Inventarizatsiya", icon: ClipboardCheck },
       { href: `${OMBOR}/buyurtmalar`, label: "Buyurtmalar", icon: ClipboardList },
       { href: `${OMBOR}/otkazmalar`, label: "O‘tkazmalar", icon: ArrowLeftRight },
@@ -93,20 +125,17 @@ const navEntries: NavEntry[] = [
       { href: `${OMBOR}/kategoriyalar`, label: "Kategoriyalar", icon: Tags },
     ],
   },
+  // Kirim/Chiqim (/admin/moliya, the root of the Moliya pages) and Hisobot are their own items; the rest of
+  // Moliya stays a sub-menu.
+  { href: MOLIYA, label: "Kirim/Chiqim", icon: Wallet, group: "Boshqaruv", exact: true },
+  { href: `${MOLIYA}/hisobot`, label: "Hisobot", icon: FileBarChart, group: "Boshqaruv" },
   {
-    href: "/admin/yetkazib-beruvchilar",
-    label: "Yetkazib beruvchilar",
-    icon: Truck,
-    group: "Ombor",
-  },
-  {
-    href: MOLIYA,
+    href: `${MOLIYA}/xaqdorlar`,
+    hub: true,
     label: "Moliya",
-    icon: Wallet,
+    icon: Coins,
     group: "Boshqaruv",
     sub: [
-      { href: MOLIYA, label: "Kirim/Chiqim", icon: Wallet },
-      { href: `${MOLIYA}/hisobot`, label: "Hisobot", icon: FileBarChart },
       { href: `${MOLIYA}/xaqdorlar`, label: "Xaqdorlar", icon: PackagePlus, feature: "xaqdorlar" },
       { href: `${MOLIYA}/uchinchi-tomon`, label: "Uchinchi tomon to‘lovlari", icon: Clock, feature: "thirdParty" },
     ],
@@ -136,6 +165,8 @@ export function RefineShell({
   branchSwitcher,
   alerts,
   attendance,
+  subscription,
+  billingLock,
   children,
 }: {
   storeName: string;
@@ -148,6 +179,10 @@ export function RefineShell({
   alerts?: { notifyNewOrders: boolean; soundAlert: boolean };
   /** Employees: today's own check-in, marked from the sidebar. */
   attendance?: MyAttendanceData;
+  /** Store owners of a paying store: the subscription status card at the foot of the sidebar. */
+  subscription?: SidebarSubscriptionData;
+  /** Read-only because the subscription ran out: pages such as the Kassa say so up front. */
+  billingLock?: BillingLock;
   /** Optional features the store has switched on; hidden ones drop out of the sub-menus. */
   features: Features;
   children: React.ReactNode;
@@ -155,6 +190,8 @@ export function RefineShell({
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
+  // Phone: the path the bottom bar's "Menu" was opened on, so going elsewhere closes it.
+  const [menuAt, setMenuAt] = useState<string | null>(null);
   const shellAlerts = useShellAlerts({
     enabled: !!alerts,
     notifyNewOrders: alerts?.notifyNewOrders ?? false,
@@ -167,19 +204,34 @@ export function RefineShell({
   const bleed = pathname === "/admin";
 
   // A section whose other pages are switched off has a single page, so it is a plain link with no sub-menu.
-  const nav = navEntries.map((entry) =>
-    entry.sub && entry.sub.filter((item) => !item.feature || features[item.feature]).length < 2 ? { ...entry, sub: undefined } : entry,
-  );
+  // A hub (no page of its own) opens its first visible page, becomes that page's link when it is the only one,
+  // and is hidden when none is on.
+  const nav = navEntries.flatMap((entry): NavEntry[] => {
+    if (!entry.sub) return [entry];
+    const visible = entry.sub.filter((item) => !item.feature || features[item.feature]);
+    if (entry.hub) {
+      if (visible.length === 0) return [];
+      if (visible.length === 1) {
+        const [only] = visible;
+        return [{ ...entry, href: only.href, label: only.label, icon: only.icon, sub: undefined, hub: undefined }];
+      }
+      return [{ ...entry, href: visible[0].href, sub: visible }];
+    }
+    return [visible.length < 2 ? { ...entry, sub: undefined } : entry];
+  });
   const entries = kassaOnly
     ? nav.filter((entry) => entry.href === "/admin")
     : nav.filter((entry) => !entry.feature || features[entry.feature]);
 
-  const current = nav.find((entry) => entry.href !== "/admin" && pathname.startsWith(entry.href));
+  const current = nav.find((entry) => entry.href !== "/admin" && entryMatches(entry, pathname));
   const visibleSub = current?.sub?.filter((item) => !item.feature || features[item.feature]);
+  // The subpage at the section's own root address matches exactly; the others match their pages below too.
+  // A hub has no root page, so all its subpages match their pages below.
+  const sectionRoot = current?.hub ? undefined : current?.href;
   const currentSub = visibleSub
     ?.slice()
     .reverse()
-    .find((item) => (item.href === current?.href ? pathname === item.href : pathname.startsWith(item.href)));
+    .find((item) => (item.href === sectionRoot ? pathname === item.href : pathname.startsWith(item.href)));
 
   // A section with subpages swaps the nav for its own panel (back chevron + subpages) while one of its
   // pages is open. "Back" shows the main nav again without leaving the page, until the route changes.
@@ -195,8 +247,15 @@ export function RefineShell({
 
   return (
     <div className={`refine-ds rf-root${dark ? " theme-dark" : ""}`}>
-      <div className={`shell rf-shell${bleed ? " is-bleed" : ""}`}>
-        <aside className={`sb${collapsed ? " is-collapsed" : ""}`} aria-label="Asosiy navigatsiya">
+      <div className={`shell rf-shell${bleed ? " is-bleed" : ""}${menuAt === pathname ? " is-menu" : ""}`}>
+        <aside
+          className={`sb${collapsed ? " is-collapsed" : ""}`}
+          aria-label="Asosiy navigatsiya"
+          // Any page picked in the phone's menu closes it, the one already open included.
+          onClick={(event) => {
+            if ((event.target as Element).closest("a")) setMenuAt(null);
+          }}
+        >
           <div className="sb-brand">
             <span className="brand-mark">
               <KassaMark size={44} />
@@ -238,6 +297,7 @@ export function RefineShell({
                       title={item.label}
                       aria-current={active ? "page" : undefined}
                     >
+                      <MenuIcon label={item.label} />
                       <item.icon className="ic rf-show-c" size={20} />
                       <span className="hide-c">{item.label}</span>
                     </Link>
@@ -254,8 +314,7 @@ export function RefineShell({
                       <span className="sb-label">{group}</span>
                       {items.map((entry) => {
                         const Icon = entry.icon;
-                        const active =
-                          entry.href === "/admin" ? pathname === entry.href : pathname.startsWith(entry.href);
+                        const active = entryMatches(entry, pathname);
                         return (
                           <Link
                             key={entry.href}
@@ -265,6 +324,7 @@ export function RefineShell({
                             aria-current={active ? "page" : undefined}
                             onClick={entry.sub ? () => setBackedOutAt(null) : undefined}
                           >
+                            <MenuIcon label={entry.label} />
                             <Icon className="ic" size={20} />
                             <span className="hide-c">{entry.label}</span>
                             {entry.sub && (
@@ -290,6 +350,7 @@ export function RefineShell({
 
           <div className="sb-foot">
             {branchSwitcher && <BranchSwitcher branches={branchSwitcher.branches} activeId={branchSwitcher.activeId} />}
+            {subscription && <SidebarSubscription data={subscription} />}
             {/* Cashier logins can't open Sozlamalar, so their sign-out and theme stay here; everyone else finds them in Sozlamalar. */}
             {kassaOnly && (
               <>
@@ -320,10 +381,13 @@ export function RefineShell({
         </aside>
 
         <div className="main">
-          <main className="content">{children}</main>
+          <main className="content">
+            <BillingLockProvider value={billingLock ?? NO_LOCK}>{children}</BillingLockProvider>
+          </main>
         </div>
         <DeliveryToasts reminders={shellAlerts.reminders} now={shellAlerts.now} onAcknowledge={shellAlerts.acknowledge} />
       </div>
+      <MobileNav kassaOnly={kassaOnly} menuOpen={menuAt === pathname} onMenu={(open) => setMenuAt(open ? pathname : null)} />
     </div>
   );
 }

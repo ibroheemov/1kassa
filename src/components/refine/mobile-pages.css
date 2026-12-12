@@ -1,0 +1,35 @@
+/* Phone rules shared by the /admin pages. */
+
+@media (max-width: 700px) {
+  /* Stat cards sit in one row that is swiped sideways; the next card peeks in to say there is more. */
+  .refine-ds.rf-root .content :is(.sv-kpis, .bo-kpis, .mj-kpis, .inv-stat-grid) {
+    display: flex;
+    min-width: 0;
+    gap: 12px;
+    margin: -12px calc(-1 * var(--sp-4)) -20px;
+    padding: 12px var(--sp-4) 20px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--sp-4);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .refine-ds.rf-root .content :is(.sv-kpis, .bo-kpis, .mj-kpis, .inv-stat-grid)::-webkit-scrollbar { display: none; }
+  .refine-ds.rf-root .content :is(.sv-kpis, .bo-kpis, .mj-kpis, .inv-stat-grid) > * { flex: 0 0 82%; min-width: 0; scroll-snap-align: start; }
+  .refine-ds.rf-root .content :is(.xd-kpis, .xd-kpis-inner) { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+
+  /* Nothing makes a page wider than the phone: a wider page would push the tab bar off the screen. */
+  .refine-ds.rf-root .rf-shell > .main { min-width: 0; max-width: 100%; }
+  .refine-ds.rf-root .rf-shell:not(.is-bleed) > .main > .content { min-width: 0; overflow-x: clip; }
+}
+
+@media (max-width: 700px) {
+  /* Tab strips and their action buttons: the strip swipes, the buttons wrap under it. */
+  .refine-ds.rf-root .content .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .refine-ds.rf-root .content .seg::-webkit-scrollbar { display: none; }
+  .refine-ds.rf-root .content .seg button { flex: none; white-space: nowrap; }
+  .refine-ds.rf-root .content :has(> .seg) { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+  .refine-ds.rf-root .content .kassa-bar-acts { width: 100%; flex-wrap: wrap; margin-left: 0; }
+  .refine-ds.rf-root .content .kassa-bar-acts > * { flex: 1 1 auto; }
+}

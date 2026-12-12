@@ -23,7 +23,9 @@
   gap: var(--sp-4);
 }
 
-.refine-ds .sv-kpi {
+/* Two classes: .kpi (refine-ui.css) stacks as a column, and with equal weight the stylesheet load order decided,
+   which pushed the text of the bottom-aligned hero cards to the right. */
+.refine-ds .kpi.sv-kpi {
   flex-direction: row;
   align-items: center;
   gap: 14px;

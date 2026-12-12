@@ -112,7 +112,7 @@
   display: grid;
   min-height: 52px;
   flex: 0 0 52px;
-  grid-template-columns: minmax(0, 1fr) repeat(3, 52px);
+  grid-template-columns: minmax(0, 1fr) repeat(2, 52px);
   gap: 9px;
 }
 
@@ -163,6 +163,10 @@
   transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 
+/* Dark: --text-strong is near-white there, so use Nocturne's tooltip surface (surface-4) with light text. */
+.figma-pos.theme-dark .figma-toolbar-tooltip,
+.theme-dark .figma-pos .figma-toolbar-tooltip { background: #363B48; color: var(--text-strong); }
+
 .figma-pos .figma-toolbar-tooltip .figma-kbd { min-width: 22px; height: 20px; padding: 0 5px; border: 1px solid rgba(255, 255, 255, 0.16); border-bottom-width: 1px; border-radius: var(--r-xs); background: rgba(255, 255, 255, 0.09); color: var(--sb-text-strong); font-size: var(--fs-2xs); }
 
 .figma-pos .figma-icon-button:hover .figma-toolbar-tooltip,
@@ -170,10 +174,6 @@
   opacity: 1;
   transform: translate(-50%, 0);
   transition-delay: 120ms;
-}
-
-.figma-pos .figma-return-button {
-  grid-column: auto;
 }
 
 .figma-pos .figma-deferred-button {
@@ -1182,7 +1182,7 @@
   }
 
   .figma-pos .figma-toolbar {
-    grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
+    grid-template-columns: minmax(0, 1fr) repeat(2, 44px);
     gap: 7px;
   }
 
@@ -1275,7 +1275,7 @@
   }
 
   .figma-pos .figma-toolbar {
-    grid-template-columns: minmax(0, 1fr) repeat(3, 40px);
+    grid-template-columns: minmax(0, 1fr) repeat(2, 40px);
     gap: 5px;
   }
 
@@ -1455,11 +1455,6 @@
 
 .figma-pos .figma-toggle-row .box { margin-top: 0; }
 
-/* A row that opens a dialog (Nasiya): looks like the toggle rows, with a chevron in place of the checkbox. */
-.figma-pos .figma-open-row { display: flex; width: 100%; min-height: 28px; align-items: center; justify-content: space-between; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.figma-pos .figma-open-row svg { color: var(--icon-idle); }
-.figma-pos .figma-open-row:disabled { cursor: not-allowed; opacity: 0.5; }
-
 .figma-pos .figma-delivery-fields { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-4); }
 
 .figma-pos .figma-delivery-datetime { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); }
@@ -1548,3 +1543,13 @@
 .figma-pos .figma-debt-due button.is-current { background: var(--primary); color: #fff; }
 .figma-pos .figma-debt-due input { flex: 1 1 100%; padding: 0 var(--sp-3); }
 .figma-pos .figma-debt-warn { margin: 0; padding: var(--sp-3); border-radius: var(--r-md); background: var(--warning-soft); color: var(--warning-text); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+
+/* Read-only (subscription ran out): said right above "To'lash", which is disabled; the owner can pay from here. */
+.figma-pos .figma-readonly { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 12px 12px 14px; border-radius: var(--r-lg); background: var(--danger-soft); }
+.figma-pos .figma-readonly-ic { display: grid; flex: none; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: var(--surface); color: var(--danger-text); }
+.figma-pos .figma-readonly-text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px; }
+.figma-pos .figma-readonly-text b { color: var(--danger-text); font-size: var(--fs-md); font-weight: 700; }
+.figma-pos .figma-readonly-text small { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.35; }
+.figma-pos .figma-readonly-pay { flex: none; height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-md); background: var(--danger); color: #fff; font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
+.figma-pos .figma-readonly-pay:hover { filter: brightness(1.08); }
+.figma-pos .figma-readonly-pay:focus-visible { outline: none; box-shadow: var(--ring-danger-btn); }

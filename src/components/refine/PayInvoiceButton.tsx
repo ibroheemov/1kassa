@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation";
 import { Check, Copy, Loader2, X } from "lucide-react";
 import { formatSom } from "@/lib/format";
 
-type Session = { id: string; amount: number; expiresAt: string; card: { number: string; holderName: string } };
+export type PaySession = { id: string; amount: number; expiresAt: string; card: { number: string; holderName: string } };
+export type PayState = "idle" | "loading" | "waiting" | "paid" | "expired";
 
-function CopyButton({ text }: { text: string }) {
+/** Copies a card number or amount (spaces dropped) and says so for a moment. */
+export function CopyButton({ text, className = "btn btn-ghost btn-sm" }: { text: string; className?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
-      className="btn btn-ghost btn-sm"
+      className={className}
       onClick={() => {
         void navigator.clipboard.writeText(text.replace(/\s/g, ""));
         setCopied(true);
@@ -26,14 +28,16 @@ function CopyButton({ text }: { text: string }) {
 }
 
 /**
- * "To'lash": reserves a card for a few minutes, shows it with the exact amount, and waits for the transfer.
- * Without an invoiceId it pays the next month ahead ("Oldindan to'lash").
+ * The card-transfer payment: `start` reserves a card for a few minutes with the exact amount, then it checks every
+ * 4 seconds whether the transfer arrived. Without an invoiceId it pays the next month ahead.
  */
-export function PayInvoiceButton({ invoiceId, label = "To‘lash" }: { invoiceId?: string; label?: string }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "waiting" | "paid" | "expired">("idle");
+export function useBillingPayment(invoiceId?: string) {
+  const [session, setSession] = useState<PaySession | null>(null);
+  const [state, setState] = useState<PayState>("idle");
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  // Seconds the card was reserved for, to draw how much time is left.
+  const [totalSeconds, setTotalSeconds] = useState(0);
   const router = useRouter();
 
   async function start() {
@@ -50,6 +54,9 @@ export function PayInvoiceButton({ invoiceId, label = "To‘lash" }: { invoiceId
       setState("idle");
       return;
     }
+    const startedAt = Date.now();
+    setNow(startedAt);
+    setTotalSeconds(Math.max(1, Math.round((new Date(data.expiresAt).getTime() - startedAt) / 1000)));
     setSession(data);
     setState("waiting");
   }
@@ -75,6 +82,7 @@ export function PayInvoiceButton({ invoiceId, label = "To‘lash" }: { invoiceId
     };
   }, [state, session, router]);
 
+  /** Gives the reserved card back (if still waiting) and returns to the start. */
   async function close() {
     if (state === "waiting" && session) await fetch(`/api/billing/pay/${session.id}`, { method: "DELETE" });
     setSession(null);
@@ -82,6 +90,18 @@ export function PayInvoiceButton({ invoiceId, label = "To‘lash" }: { invoiceId
   }
 
   const secondsLeft = session ? Math.max(0, Math.round((new Date(session.expiresAt).getTime() - now) / 1000)) : 0;
+  return { state, session, error, secondsLeft, totalSeconds, start, close };
+}
+
+/** "4:57" */
+export const mmss = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/**
+ * "To'lash": reserves a card for a few minutes, shows it with the exact amount, and waits for the transfer.
+ * Without an invoiceId it pays the next month ahead ("Oldindan to'lash").
+ */
+export function PayInvoiceButton({ invoiceId, label = "To‘lash" }: { invoiceId?: string; label?: string }) {
+  const { state, session, error, secondsLeft, start, close } = useBillingPayment(invoiceId);
 
   if (state === "idle" || state === "loading") {
     return (
@@ -109,7 +129,7 @@ export function PayInvoiceButton({ invoiceId, label = "To‘lash" }: { invoiceId
       {state === "waiting" && session && (
         <>
           <p className="t-body-sm">
-            Aynan shu summani shu kartaga <b>{Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}</b> ichida
+            Aynan shu summani shu kartaga <b>{mmss(secondsLeft)}</b> ichida
             o‘tkazing. To‘lov kelishi bilan bu yerda tasdiqlanadi.
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--sp-2)" }}>

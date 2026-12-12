@@ -50,7 +50,7 @@
   gap: var(--sp-4);
 }
 
-.refine-ds .mj-kpi {
+.refine-ds .kpi.mj-kpi {
   flex-direction: row;
   align-items: center;
   gap: 14px;

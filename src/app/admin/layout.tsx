@@ -1,13 +1,17 @@
+import type { Viewport } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { RefineShell } from "@/components/refine/RefineShell";
 import { BillingBanner } from "@/components/billing/BillingBanner";
-import { storeBilling } from "@/lib/billing";
+import { monthlyAmount, storeBilling } from "@/lib/billing";
 import { resolveFeatures } from "@/lib/features";
 import { getScope } from "@/lib/scope";
 import { checkInPlace } from "@/lib/branchLocation";
 import { startOfDay } from "@/lib/stats";
+
+// "cover" lets the phone's bottom bar read the safe-area insets (home indicator) when installed as an app.
+export const viewport: Viewport = { themeColor: "#2457E6", viewportFit: "cover" };
 
 // Every /admin page: the Refine shell (sidebar) around the page, with the billing banner above it.
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -26,6 +30,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // Also issues the next invoice when it is due, so billing needs no scheduler.
   const billing = await storeBilling(store.id);
   const amountDue = billing.unpaid.reduce((sum, invoice) => sum + invoice.amount, 0);
+
+  // The owner of a paying store sees the subscription in the sidebar (card + modal); free stores have nothing to pay.
+  const showSubscription = session.role === "ADMIN" && billing.state !== "free";
+  const [branchCount, payCards] = showSubscription
+    ? await Promise.all([
+        prisma.branch.count({ where: { storeId: store.id } }),
+        prisma.paymentCard.count({ where: { active: true } }),
+      ])
+    : [0, 0];
 
   // Admins of a store with several branches pick the branch they work in (shown only when there are several).
   const scope = session.role === "ADMIN" ? await getScope() : null;
@@ -61,6 +74,29 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         features={resolveFeatures(store.features)}
         branchSwitcher={branchSwitcher}
         kassaOnly={isEmployee}
+        billingLock={{ readOnly: billing.state === "readOnly", isOwner: session.role === "ADMIN" }}
+        subscription={
+          showSubscription && billing.state !== "free"
+            ? {
+                state: billing.state,
+                paidUntil: billing.paidUntil?.toISOString() ?? null,
+                readOnlyFrom: billing.readOnlyFrom?.toISOString() ?? null,
+                amountDue,
+                branches: branchCount,
+                monthly: monthlyAmount(branchCount, billing.settings),
+                monthlyPrice: billing.settings.monthlyPrice,
+                extraBranchPrice: billing.settings.extraBranchPrice,
+                canPay: payCards > 0,
+                unpaid: billing.unpaid.map((invoice) => ({
+                  id: invoice.id,
+                  periodStart: invoice.periodStart.toISOString(),
+                  periodEnd: invoice.periodEnd.toISOString(),
+                  amount: invoice.amount,
+                  branches: invoice.branches,
+                })),
+              }
+            : undefined
+        }
         // New-order and delivery reminders link to the Buyurtmalar page, so they stay off while it is hidden.
         alerts={isEmployee || !resolveFeatures(store.features).customerOrders ? undefined : { notifyNewOrders: store.notifyNewOrders, soundAlert: store.soundAlert }}
         attendance={

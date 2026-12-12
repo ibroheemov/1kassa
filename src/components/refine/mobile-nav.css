@@ -1,0 +1,72 @@
+/* Phone: every /admin page has a bottom tab bar in place of the stacked sidebar. */
+.refine-ds .m-nav,
+.refine-ds .sb .m-ic { display: none; }
+
+@media (max-width: 700px) {
+  .refine-ds.rf-root { --m-nav-h: calc(84px + env(safe-area-inset-bottom)); }
+
+  .refine-ds .m-nav { position: fixed; z-index: 40; right: 0; bottom: 0; left: 0; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; height: var(--m-nav-h); box-sizing: border-box; padding: 8px 2px max(12px, env(safe-area-inset-bottom)); background: var(--surface); box-shadow: 0 -6px 24px rgba(15, 23, 41, 0.06); -webkit-tap-highlight-color: transparent; }
+  .refine-ds .m-nav > * { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--text-3); font: 500 12px var(--font-sans); white-space: nowrap; text-decoration: none; touch-action: manipulation; --c1: #98A2B3; --c2: #D5DAE3; }
+  .refine-ds .m-nav > [aria-current="page"] { color: var(--primary-text); font-weight: 700; --c1: var(--primary); --c2: #A9C0F7; }
+  .refine-ds .m-nav svg { width: 30px; height: 30px; transition: transform var(--dur) var(--ease-out); }
+  .refine-ds .m-nav > :active svg { transform: scale(0.88); }
+
+  /* Pages scroll as before and end above the bar. */
+  .refine-ds.rf-root .rf-shell > .sb { display: none; }
+  .refine-ds.rf-root .rf-shell:not(.is-bleed) > .main > .content { padding-bottom: calc(var(--m-nav-h) + var(--sp-4)); }
+  .refine-ds.rf-root .rf-float,
+  .refine-ds.rf-root .rf-toasts { bottom: calc(var(--m-nav-h) + 12px); }
+
+  /* Menu: the sidebar as a screen of its own, over the page, which stays as it was underneath. */
+  body:has(.refine-ds .rf-shell.is-menu) { overflow: hidden; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb { position: fixed; z-index: 39; top: 0; right: 0; bottom: var(--m-nav-h); left: 0; display: flex; align-self: stretch; width: auto; box-sizing: border-box; height: auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: max(16px, env(safe-area-inset-top)); animation: rf-view-in 320ms var(--ease-out) backwards; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-toggle { display: none; }
+
+  /* The menu looks like the tab bar below it: a white sheet of two-tone icons with their names under them. */
+  .refine-ds.rf-root .rf-shell.is-menu > .sb { --sb-text: var(--text-3); --sb-text-strong: var(--text-strong); --sb-accent: var(--primary); --sb-line: var(--line-soft); --bg-sidebar: var(--surface); --bg-sidebar-2: var(--surface-2); --c1: #98A2B3; --c2: #D5DAE3; border: 0; background: var(--surface); }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-label { grid-column: 1 / -1; padding: 0 8px 4px; color: var(--text-3); }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-nav > .sb-group[role="group"],
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .rf-subnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: start; gap: 4px; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb :is(.sb-group[role="group"], .rf-subnav) > .sb-item { height: auto; min-height: 76px; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 10px 2px 6px; font: 500 12px/1.25 var(--font-sans); text-align: center; white-space: normal; touch-action: manipulation; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-item { min-height: 48px; color: var(--text-3); }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-item:hover { background: transparent; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-item:active { background: var(--hover); }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-item.is-active { background: transparent; color: var(--primary-text); font-weight: 700; --c1: var(--primary); --c2: #A9C0F7; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-item.is-active::before { display: none; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-item .m-ic { display: block; width: 30px; height: 30px; flex: none; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-item .m-ic ~ .ic { display: none; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-item > .ic { color: var(--c1); }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb :is(.sb-group[role="group"], .rf-subnav) > .sb-item > .ic { width: 30px; height: 30px; flex: none; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb :is(.sb-group[role="group"], .rf-subnav) .end { display: none; }
+  /* Section sub-pages (Mijozlar, Ombor): the way back takes its own row. */
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .rf-subnav .m-ic ~ .rf-show-c { display: none; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .rf-subnav-back { grid-column: 1 / -1; color: var(--text-strong); }
+  /* The subscription card's tints are made for the navy sidebar. */
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .rf-sub { border-color: var(--line); }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .rf-sub-ok .rf-sub-badge { color: var(--success-text); background: var(--success-soft); }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .rf-sub-warn .rf-sub-badge { color: var(--warning-text); background: var(--warning-soft); }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .rf-sub-err .rf-sub-badge { color: var(--danger-text); background: var(--danger-soft); }
+
+  /* A dialog or drawer takes the whole screen, its buttons included. */
+  .refine-ds.rf-root:has([aria-modal="true"]) > .m-nav { display: none; }
+
+  /* Yangi sotuv is exactly one screen: the bar takes its own room there instead of covering the page. */
+  body:has(.refine-ds .rf-shell.is-bleed) { height: 100dvh; min-height: 0; overflow: hidden; }
+  .refine-ds.rf-root:has(> .rf-shell.is-bleed) { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; }
+  .refine-ds.rf-root > .rf-shell.is-bleed { display: flex; height: auto; min-height: 0; flex: 1; flex-direction: column; flex-wrap: nowrap; overflow: hidden; }
+  .refine-ds.rf-root > .rf-shell.is-bleed > .main { display: flex; width: 100%; height: auto; min-height: 0; flex: 1; flex-direction: column; }
+  .refine-ds.rf-root > .rf-shell.is-bleed > .main > .content { min-height: 0; flex: 1; padding: 0; overflow: hidden; }
+  .refine-ds.rf-root > .rf-shell.is-bleed ~ .m-nav { position: relative; flex: none; animation: m-nav-in var(--dur-slow) var(--ease-out) backwards; }
+  /* The menu covers the sale, and ends where this bar begins. */
+  .refine-ds.rf-root > .rf-shell.is-bleed.is-menu ~ .m-nav { animation: none; }
+
+  /* Out of the way while there is a sale on screen. */
+  .refine-ds.rf-root:has(.figma-pos:not(.is-empty-cart)) > .rf-shell.is-bleed:not(.is-menu) ~ .m-nav { display: none; }
+}
+
+@keyframes m-nav-in { from { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .refine-ds .m-nav,
+  .refine-ds.rf-root .rf-shell.is-menu > .sb { animation: none !important; }
+}

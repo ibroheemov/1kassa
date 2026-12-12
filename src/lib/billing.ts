@@ -60,6 +60,25 @@ export function billingStatusOf(
   return { state, paidUntil: sub.paidUntil, readOnlyFrom };
 }
 
+/** True when the store's subscription ran out past its grace period: nothing may be saved until it is paid. */
+export async function storeIsReadOnly(storeId: string, now = new Date()) {
+  const [sub, settings] = await Promise.all([
+    prisma.subscription.findUnique({ where: { storeId }, select: { free: true, paidUntil: true } }),
+    prisma.billingSettings.findUnique({ where: { id: 1 }, select: { graceDays: true } }),
+  ]);
+  return billingStatusOf(sub, settings ?? { graceDays: 7 }, now).state === "readOnly";
+}
+
+/**
+ * Why a save was refused in read-only. The owner pays from the "Obuna" card in the sidebar; staff can't pay, so they
+ * are told to tell the owner.
+ */
+export function readOnlyMessage(isOwner: boolean) {
+  return isOwner
+    ? "Obuna muddati tugagan: to'lov qilinmaguncha o'zgartirish kiritib bo'lmaydi. To'lash uchun chap menyudagi «Obuna» kartasini oching."
+    : "Obuna muddati tugagan: sotuv va o'zgartirishlar to'xtatilgan. Do'kon egasiga xabar bering.";
+}
+
 /** The store's billing status, issuing the next invoice first if it is due. */
 export async function storeBilling(storeId: string, now = new Date()) {
   const [settings, sub] = await Promise.all([
