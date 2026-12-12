@@ -11,7 +11,7 @@ import { checkInPlace } from "@/lib/branchLocation";
 import { startOfDay } from "@/lib/stats";
 
 // "cover" lets the phone's bottom bar read the safe-area insets (home indicator) when installed as an app.
-export const viewport: Viewport = { themeColor: "#2457E6", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#FFFFFF", viewportFit: "cover" };
 
 // Every /admin page: the Refine shell (sidebar) around the page, with the billing banner above it.
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

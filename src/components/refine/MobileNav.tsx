@@ -243,10 +243,10 @@ export function MobileNav({
 }) {
   const pathname = usePathname();
   const tabs: { href: string; label: string; icon: keyof typeof ICONS; on: boolean }[] = [
+    { href: "/admin", label: "Yangi sotuv", icon: "sale", on: pathname === "/admin" },
     { href: "/admin/kassa", label: "Kassa", icon: "home", on: pathname.startsWith("/admin/kassa") },
     // Exact: the other Ombor pages live under this address too.
     { href: "/admin/ombor", label: "Mahsulotlar", icon: "catalog", on: pathname === "/admin/ombor" },
-    { href: "/admin", label: "Yangi sotuv", icon: "sale", on: pathname === "/admin" },
     { href: "/admin/sotuvlar", label: "Sotuvlar", icon: "history", on: pathname.startsWith("/admin/sotuvlar") },
   ];
   // A page without a tab of its own was reached through the menu.
