@@ -40,6 +40,8 @@ export default async function NewDesignSozlamalarPage() {
         soundAlert: store.soundAlert,
         deliveryReminders: store.deliveryReminders,
         deliveryReminderMinutes: store.deliveryReminderMinutes,
+        debtReminders: store.debtReminders,
+        debtReminderDays: store.debtReminderDays,
         autoPrintReceipt: store.autoPrintReceipt,
         receiptFooter: store.receiptFooter,
         telegramUsername: store.telegramUsername,

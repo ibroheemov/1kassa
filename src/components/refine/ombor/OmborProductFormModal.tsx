@@ -12,22 +12,15 @@ import { RfDrawer, RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
 import "./ombor-modals.css";
 import { INSTALLMENT_MONTHS, parseInstallmentMarkups } from "@/lib/installment";
 import { imageFileToDataUrl } from "@/lib/resizeImage";
-
-// In-store EAN-13: the "20" prefix is reserved for store-internal codes, so it can't clash with a real
-// manufacturer barcode. 10 random digits, then the standard check digit.
-function generateBarcode() {
-  const bytes = crypto.getRandomValues(new Uint8Array(10));
-  const body = "20" + Array.from(bytes, (b) => b % 10).join("");
-  const sum = body.split("").reduce((acc, d, i) => acc + Number(d) * (i % 2 === 0 ? 1 : 3), 0);
-  return body + ((10 - (sum % 10)) % 10);
-}
+import { generateBarcode } from "@/lib/barcode";
 
 type Supplier = { id: string; name: string; phone: string | null };
 type UnitOption = "dona" | "litr" | "kg" | "metr";
 type PaymentMethod = "CASH" | "CARD" | "CREDIT";
 
 // New design version of the Old ProductFormModal, as one drawer with a single step. Optional groups start
-// closed; name, barcode, cost, price and quantity are required. Same /api/products payloads.
+// closed; name, cost, price and quantity are required — the barcode is optional and auto-generated on save
+// if left blank, so a product can be added by name alone. Same /api/products payloads.
 // The camera barcode scanner and photo capture stay the Old full-screen camera views.
 export function OmborProductFormModal({
   open,
@@ -227,7 +220,6 @@ function ProductForm({
   const filled = (value: string) => value.trim() !== "";
   const missing = {
     name: !name.trim(),
-    sku: !sku.trim(),
     cost: !filled(costPrice),
     price: !filled(price),
     stock: !filled(stock),
@@ -238,13 +230,17 @@ function ProductForm({
   async function save() {
     setError("");
     setTried(true);
-    if (missing.name || missing.sku || missing.cost || missing.price || missing.stock || missing.rate) {
+    if (missing.name || missing.cost || missing.price || missing.stock || missing.rate) {
       return;
     }
+    // Shtrix kod is optional: a product left without one still needs a real code behind the scenes (it's how
+    // Kassa/the barcode scanner look it up), so one is generated silently instead of blocking the save.
+    const finalSku = sku.trim() || generateBarcode();
+    setSku(finalSku);
     setSaving(true);
     const payload = {
       name: name.trim(),
-      sku: sku.trim(),
+      sku: finalSku,
       price,
       costPrice: effectiveCostPrice,
       stock,
@@ -368,13 +364,13 @@ function ProductForm({
         </span>
       </RfField>
 
-      <RfField label="Shtrix kod" required error={showErr(missing.sku)}>
-        <span className={`control${tried && missing.sku ? " is-error" : ""}`}>
+      <RfField label="Shtrix kod">
+        <span className="control">
           <input
             className="mono"
             value={sku}
             onChange={(event) => setSku(event.target.value)}
-            placeholder="Masalan: 010102000226"
+            placeholder="Ixtiyoriy — bo‘sh qoldirsangiz, avtomatik beriladi"
           />
           <button
             type="button"

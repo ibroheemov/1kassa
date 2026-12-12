@@ -42,6 +42,8 @@ export type StoreSettings = {
   soundAlert: boolean;
   deliveryReminders: boolean;
   deliveryReminderMinutes: number;
+  debtReminders: boolean;
+  debtReminderDays: number;
   autoPrintReceipt: boolean;
   receiptFooter: string | null;
   telegramUsername: string | null;
@@ -647,6 +649,7 @@ export function UsdRateCard({ store }: { store: StoreSettings }) {
 // ---------------------------------------------------------------- Bildirishnomalar
 
 const REMINDER_LEADS = [30, 60, 120, 180, 360, 1440];
+const DEBT_REMINDER_DAYS = [1, 2, 3, 5, 7];
 
 export function NotificationsCard({ store }: { store: StoreSettings }) {
   const router = useRouter();
@@ -654,6 +657,8 @@ export function NotificationsCard({ store }: { store: StoreSettings }) {
   const [sound, setSound] = useState(store.soundAlert);
   const [delivery, setDelivery] = useState(store.deliveryReminders);
   const [lead, setLead] = useState(store.deliveryReminderMinutes);
+  const [debtReminders, setDebtReminders] = useState(store.debtReminders);
+  const [debtDays, setDebtDays] = useState(store.debtReminderDays);
   const save = useSaveState();
 
   async function update(next: Record<string, unknown>) {
@@ -664,7 +669,7 @@ export function NotificationsCard({ store }: { store: StoreSettings }) {
     <SzCard
       icon={<Bell className="ic" size={20} />}
       title="Bildirishnomalar"
-      description="Yangi buyurtmalar, ovozli signal va yetkazib berish eslatmalari."
+      description="Yangi buyurtmalar, ovozli signal, yetkazib berish va qarz eslatmalari."
       status={<SzStatus saving={save.saving} done={save.done} />}
     >
       <ul className="sz-list">
@@ -718,6 +723,39 @@ export function NotificationsCard({ store }: { store: StoreSettings }) {
               {REMINDER_LEADS.map((m) => (
                 <option key={m} value={m}>
                   {m >= 60 ? `${m / 60} soat` : `${m} daqiqa`}
+                </option>
+              ))}
+            </RfSelect>
+          </li>
+        )}
+        <li>
+          <SwitchRow
+            label="Qarz eslatmalari"
+            description="Muddati yaqinlashgan yoki o‘tgan qarzlar (Nasiya, Qarz daftari) haqida sizga va Telegram orqali ro‘yxatdan o‘tgan mijozlarga eslatadi."
+            checked={debtReminders}
+            onChange={(on) => {
+              setDebtReminders(on);
+              void update({ debtReminders: on });
+            }}
+          />
+        </li>
+        {debtReminders && (
+          <li className="sz-row">
+            <span className="sz-text">
+              <b>Muddatdan necha kun oldin eslatish</b>
+            </span>
+            <RfSelect
+              value={String(debtDays)}
+              ariaLabel="Muddatdan necha kun oldin eslatish"
+              onChange={(value) => {
+                const days = Number(value);
+                setDebtDays(days);
+                void update({ debtReminderDays: days });
+              }}
+            >
+              {DEBT_REMINDER_DAYS.map((d) => (
+                <option key={d} value={d}>
+                  {d} kun
                 </option>
               ))}
             </RfSelect>

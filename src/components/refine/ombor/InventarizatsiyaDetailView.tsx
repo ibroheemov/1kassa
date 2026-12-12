@@ -393,14 +393,90 @@ export function InventarizatsiyaDetailView({
     XLSX.writeFile(book, `inventarizatsiya-${audit.code}.xlsx`);
   }
 
+  // Prints (or "Save as PDF"s) in its own window with its own clean HTML/CSS, the same way SaleReceipt.tsx
+  // does — calling window.print() on the admin page itself would capture the full dashboard chrome (sidebar,
+  // buttons) and, if a modal was still closing, its full-screen overlay too (what used to make the PDF blank).
+  function printReport(scope: "summary" | "with_items") {
+    const win = window.open("", "_blank", "width=900,height=700");
+    if (!win) return;
+
+    const statusLabel =
+      audit.status === "FINISHED" ? "Yakunlangan" : audit.status === "CANCELED" ? "Bekor qilingan" : "Jarayonda";
+    const typeLabel = audit.type === "FULL" ? "To'liq" : "Qisman";
+    const summaryRows: [string, string][] = [
+      ["Filial", audit.branchName],
+      ["Tur", typeLabel],
+      ["Holat", statusLabel],
+      ["Jami tekshirilgan mahsulotlar", formatNumber(audit.stats.totalCountedQty)],
+      ["Kamomadlar soni", formatNumber(audit.stats.shortageQty)],
+      ["Ortiqchalar soni", formatNumber(audit.stats.surplusQty)],
+      ["Tan narx bo'yicha kamomadlar", formatSom(audit.stats.shortageCost)],
+      ["Sotuv narxi bo'yicha kamomadlar", formatSom(audit.stats.shortageSale)],
+      ["Tan narx bo'yicha ortiqchalar", formatSom(audit.stats.surplusCost)],
+      ["Sotuv narxi bo'yicha ortiqchalar", formatSom(audit.stats.surplusSale)],
+    ];
+
+    const itemsTable =
+      scope === "with_items"
+        ? `<table>
+      <thead><tr>
+        <th>Nomi</th><th>Shtrix-kod</th><th>Kategoriya</th>
+        <th class="num">E'lon qilingan</th><th class="num">Skanerlangan</th><th class="num">Farq</th>
+        <th class="num">Tan narx</th><th class="num">Sotuv narxi</th><th class="num">Farq summasi</th><th>Holati</th>
+      </tr></thead>
+      <tbody>${audit.items
+        .map((item) => {
+          const diff = item.countedQty - item.expectedQty;
+          const holati = item.isNew ? "Yangi" : diff < 0 ? "Kamomad" : diff > 0 ? "Ortiqcha" : "Mos";
+          return `<tr>
+            <td>${escapeHtml(item.productName)}</td>
+            <td>${escapeHtml(item.sku)}</td>
+            <td>${escapeHtml(item.categoryName ?? "")}</td>
+            <td class="num">${formatNumber(item.expectedQty)}</td>
+            <td class="num">${formatNumber(item.countedQty)}</td>
+            <td class="num">${diff}</td>
+            <td class="num">${formatSom(item.costPrice)}</td>
+            <td class="num">${formatSom(item.salePrice)}</td>
+            <td class="num">${formatSom(diff * item.costPrice)}</td>
+            <td>${escapeHtml(holati)}</td>
+          </tr>`;
+        })
+        .join("")}</tbody>
+    </table>`
+        : "";
+
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>${escapeHtml(audit.name)}</title>
+<style>
+  body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: #111; padding: 28px; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  p.sub { margin: 0 0 20px; color: #666; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+  th, td { border: 1px solid #ddd; padding: 6px 10px; font-size: 12px; text-align: left; vertical-align: top; }
+  th { background: #f6f6f6; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .summary td:first-child { color: #555; width: 55%; }
+  .summary td:last-child { font-weight: 600; }
+  @media print { body { padding: 0; } }
+</style></head><body>
+<h1>${escapeHtml(audit.name)}</h1>
+<p class="sub">${escapeHtml(audit.code)} &middot; ${escapeHtml(formatDate(new Date()))}</p>
+<table class="summary"><tbody>${summaryRows
+      .map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`)
+      .join("")}</tbody></table>
+${itemsTable}
+<script>window.onload = () => { window.print(); };</script>
+</body></html>`);
+    win.document.close();
+  }
+
   async function handleGenerateReport() {
     if (reportFormat === "excel") {
       await exportExcel(reportScope);
       setReportOpen(false);
       toast.success("Excel hisobot yuklab olindi");
     } else {
+      printReport(reportScope);
       setReportOpen(false);
-      window.print();
     }
   }
 
@@ -1228,4 +1304,8 @@ export function InventarizatsiyaDetailView({
       )}
     </div>
   );
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

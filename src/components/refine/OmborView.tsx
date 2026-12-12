@@ -47,6 +47,7 @@ import { OmborGoodsReceiptModal } from "./ombor/OmborGoodsReceiptModal";
 import { OmborTransferModal, type TransferBranch } from "./ombor/OmborTransferModal";
 import { OmborImportModal } from "./ombor/OmborImportModal";
 import { OmborDiscountModal } from "./ombor/OmborDiscountModal";
+import { OmborValueDrawer } from "./ombor/OmborValueDrawer";
 import { LegacyScope } from "./LegacyScope";
 import "./sotuvlar.css";
 import "./ombor.css";
@@ -163,6 +164,7 @@ export function OmborView({
 
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
+  const [valueDrawer, setValueDrawer] = useState<"cost" | "sale" | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProductWithCategory | null>(null);
   const [discountTarget, setDiscountTarget] = useState<ProductWithCategory | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -344,18 +346,46 @@ export function OmborView({
             <span className="kpi-foot">{categories.length} ta kategoriya</span>
           </div>
         </div>
-        <div className="card kpi sv-kpi sv-hero sv-hero-primary">
+        <div
+          role="button"
+          tabIndex={0}
+          className="card card-interactive kpi sv-kpi sv-hero sv-hero-primary"
+          onClick={() => setValueDrawer("cost")}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setValueDrawer("cost");
+            }
+          }}
+        >
           <div className="sv-kpi-body">
-            <span className="kpi-label">Jami tan narx</span>
+            <span className="kpi-label" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              Jami tan narx
+              <ChevronRight size={14} aria-hidden="true" />
+            </span>
             <span className="kpi-val">{formatCompact(totalCostValue)}<small>UZS</small></span>
             <span className="kpi-foot" title={usdSub ? usdSub.replace(/^ · /, "") : undefined}>
               {usdRateInfo ? `≈ ${formatUsd(totalCostValue, usdRateInfo.rate)}` : "Barcha mahsulotlar bo‘yicha"}
             </span>
           </div>
         </div>
-        <div className="card kpi sv-kpi sv-hero sv-hero-secondary">
+        <div
+          role="button"
+          tabIndex={0}
+          className="card card-interactive kpi sv-kpi sv-hero sv-hero-secondary"
+          onClick={() => setValueDrawer("sale")}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setValueDrawer("sale");
+            }
+          }}
+        >
           <div className="sv-kpi-body">
-            <span className="kpi-label">Sotuv qiymati</span>
+            <span className="kpi-label" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              Sotuv qiymati
+              <ChevronRight size={14} aria-hidden="true" />
+            </span>
             <span className="kpi-val">{formatCompact(totalSaleValue)}<small>UZS</small></span>
             <span className="kpi-foot">Qoldiq × sotuv narxi; tushum emas</span>
           </div>
@@ -371,6 +401,14 @@ export function OmborView({
         </div>
       </HeroRow>
       {usdSub && !cardsHidden && <p className="om-rate">{usdSub.replace(/^ · /, "")}</p>}
+      {valueDrawer && (
+        <OmborValueDrawer
+          kind={valueDrawer}
+          products={initialProducts}
+          total={valueDrawer === "cost" ? totalCostValue : totalSaleValue}
+          onClose={() => setValueDrawer(null)}
+        />
+      )}
 
       <div className="card sv-card om-card-wrap">
         <div className="tbl-bar sv-bar om-bar">

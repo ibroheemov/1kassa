@@ -34,6 +34,7 @@ const BOOL_FIELDS = [
   "notifyNewOrders",
   "soundAlert",
   "deliveryReminders",
+  "debtReminders",
   "autoPrintReceipt",
 ] as const;
 
@@ -53,6 +54,10 @@ export async function PATCH(req: NextRequest) {
   if (body.deliveryReminderMinutes !== undefined) {
     const minutes = Math.round(Number(body.deliveryReminderMinutes));
     if (Number.isFinite(minutes)) data.deliveryReminderMinutes = Math.min(1440, Math.max(20, minutes));
+  }
+  if (body.debtReminderDays !== undefined) {
+    const days = Math.round(Number(body.debtReminderDays));
+    if (Number.isFinite(days)) data.debtReminderDays = Math.min(14, Math.max(1, days));
   }
   if (body.usdRate !== undefined) {
     data.usdRate = body.usdRate === null || body.usdRate === "" ? null : Number(body.usdRate);
