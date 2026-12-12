@@ -1,0 +1,161 @@
+/* Yangi sotuv on a phone ("Yangi sotuv — mobil (PWA) dizayn"): one column, the cart as cards, payment on its own
+   screen. Motion follows the rest of the app: views slide 32px in the direction of travel (rf-view-in / -back). */
+
+/* Elements that exist only on the phone. */
+.figma-pos .m-head,
+.figma-pos .m-cards,
+.figma-pos .m-next-button { display: none; }
+
+@media (max-width: 700px) {
+  /* The screen is exactly the window (under the billing banner, when there is one); only the lists scroll. */
+  body:has(.figma-pos) { height: 100dvh; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+
+  .refine-ds.rf-root .rf-shell.is-bleed .figma-pos {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .refine-ds .figma-pos { -webkit-tap-highlight-color: transparent; }
+  .refine-ds .figma-pos button { touch-action: manipulation; }
+  .refine-ds .figma-pos .figma-main { display: flex; width: 100%; height: 100%; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; }
+  .refine-ds .figma-pos .figma-kbd,
+  .refine-ds .figma-pos .figma-toolbar-tooltip { display: none; }
+  /* 16px keeps iOS from zooming the page when a field takes the focus. */
+  .refine-ds .figma-pos input:not([type="checkbox"]),
+  .refine-ds .figma-pos select,
+  .refine-ds .figma-pos textarea { font-size: 16px; }
+
+  /* Header: search, scanner, postponed sales. */
+  .refine-ds .figma-pos .figma-topbar { position: relative; z-index: 10; min-height: 0; flex: none; flex-wrap: nowrap; padding: max(16px, env(safe-area-inset-top)) 20px 16px; border-bottom: 0; box-shadow: none; }
+  .refine-ds .figma-pos .figma-toolbar { width: 100%; grid-template-columns: minmax(0, 1fr) 44px 44px; gap: 10px; }
+  .refine-ds .figma-pos .figma-toolbar-button { width: 44px; height: 48px; }
+  .refine-ds .figma-pos .figma-search.control { height: 48px; }
+  .refine-ds .figma-pos .figma-search input { min-width: 0; }
+  .refine-ds .figma-pos .figma-search-wrap { position: static; }
+  .refine-ds .figma-pos .figma-search-results { top: calc(100% - 8px); right: 20px; left: 20px; z-index: 20; width: auto; max-height: min(60dvh, 420px); overflow-y: auto; animation: m-drop-in var(--dur) var(--ease-out); }
+  .refine-ds .figma-pos .figma-search-results > button { min-height: 64px; }
+  .refine-ds .figma-pos .figma-search-result-info strong { font-size: 16px; }
+  .refine-ds .figma-pos .figma-search-result-info small { font-size: 13px; }
+  .refine-ds .figma-pos .figma-search-result-icon { overflow: hidden; background: var(--field); color: var(--text-placeholder); }
+  .refine-ds .figma-pos .figma-search-result-icon img { width: 100%; height: 100%; object-fit: cover; }
+
+  .refine-ds .figma-pos .figma-work-area { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 0; overflow: hidden; padding: 0; }
+  .refine-ds .figma-pos .figma-cart-workspace { display: flex; min-height: 0; flex: 1; flex-direction: column; padding: 0; background: var(--surface); }
+  .refine-ds .figma-pos .figma-cart-panel { position: relative; display: flex; min-height: 0; flex: 1; flex-direction: column; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .refine-ds .figma-pos .figma-table-scroll { min-height: 0; flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+  .refine-ds .figma-pos .figma-checkout { width: 100%; min-width: 0; height: auto; min-height: 0; flex: none; border: 0; box-shadow: none; }
+
+  /* Keyboard hints have no use here; only the shift status stays, on the empty screen. */
+  .refine-ds .figma-pos .figma-shortcuts-slot { display: none; }
+  .refine-ds .figma-pos.is-empty-cart .figma-shortcuts-slot:has(.sh-status) { display: block; flex: none; }
+  .refine-ds .figma-pos .figma-shortcuts-bar > :not(.sh-status),
+  .refine-ds .figma-pos .figma-shortcuts-more { display: none; }
+  .refine-ds .figma-pos .figma-shortcuts-bar { min-height: 56px; padding: 8px 20px; }
+  .refine-ds .figma-pos .figma-shortcuts-bar .sh-status { flex-wrap: wrap; justify-content: center; }
+
+  /* Empty cart. */
+  .refine-ds .figma-pos.is-empty-cart .figma-checkout { display: none; }
+  .refine-ds .figma-pos.is-empty-cart .figma-cart-workspace { padding: 0 20px 20px; }
+  .refine-ds .figma-pos.is-empty-cart .figma-empty-state { height: 100%; min-height: 0; }
+  .refine-ds .figma-pos .figma-empty-state p { padding: 0 24px; text-align: center; }
+
+  /* Cart header: seller, counts, basket number. */
+  .refine-ds .figma-pos .figma-cart-header { min-height: 56px; height: auto; flex: none; padding: 0 20px; border: 0; background: var(--surface); }
+  .refine-ds .figma-pos .figma-cart-summary { width: 100%; flex-wrap: nowrap; gap: 8px; white-space: nowrap; }
+  .refine-ds .figma-pos .figma-cart-summary strong { overflow: hidden; min-width: 0; font-size: 13px; text-overflow: ellipsis; }
+  .refine-ds .figma-pos .figma-seller-select { width: auto; max-width: 150px; flex: none; }
+  .refine-ds .figma-pos .figma-seller-select .addon { display: none; }
+  .refine-ds .figma-pos .figma-receipt-id { margin-left: auto; padding: 0 8px; font-size: 13px; }
+  .refine-ds .figma-pos .figma-clear-cart { position: absolute; z-index: 3; right: 20px; bottom: 14px; top: auto; height: 44px; margin: 0; padding: 0 16px; border-radius: 14px; font-size: 14px; }
+
+  /* Cart lines as cards, two in a row. */
+  .refine-ds .figma-pos .figma-cart-table { display: none; }
+  .refine-ds .figma-pos .m-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 12px 20px 72px; }
+  .refine-ds .figma-pos .m-slot { position: relative; min-width: 0; border-radius: 20px; animation: m-card-in var(--dur-slow) var(--ease-out) backwards; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
+  .refine-ds .figma-pos .m-slot.is-slid { overflow: hidden; background: var(--danger); }
+  .refine-ds .figma-pos .m-slot.is-leaving { opacity: 0; transform: scale(0.85); pointer-events: none; }
+  .refine-ds .figma-pos .m-del { position: absolute; top: 0; right: 0; bottom: 0; width: 80px; padding: 0; border: 0; background: transparent; color: #fff; font: 700 13px var(--font-sans); visibility: hidden; }
+  .refine-ds .figma-pos .m-slot.is-slid .m-del { visibility: visible; }
+  .refine-ds .figma-pos .m-card { position: relative; display: flex; height: 100%; min-width: 0; flex-direction: column; padding: 8px 8px 10px; border-radius: 20px; background: var(--surface-raised); box-shadow: 0 4px 24px rgba(15, 23, 41, 0.08); touch-action: pan-y; transition: transform var(--dur-slow) var(--ease-out); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .refine-ds .figma-pos .m-card.is-dragging { transition: none; }
+  .refine-ds .figma-pos .m-img { position: relative; display: grid; width: 100%; aspect-ratio: 1 / 1; place-items: center; overflow: hidden; border-radius: 14px; background: var(--field); color: var(--text-placeholder); }
+  .refine-ds .figma-pos .m-img img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+  .refine-ds .figma-pos .m-name { position: absolute; right: 6px; bottom: 6px; left: 6px; overflow: hidden; padding: 2px 6px; border-radius: 8px; color: var(--text-strong); font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .refine-ds .figma-pos .m-img img + .m-name { background: color-mix(in srgb, var(--surface) 86%, transparent); }
+  .refine-ds .figma-pos .m-pill { position: absolute; z-index: 2; top: 18px; left: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: var(--success-soft); color: var(--success-text); font-size: 13px; font-weight: 500; }
+  .refine-ds .figma-pos .m-pill::before { width: 6px; height: 6px; border-radius: 99px; background: currentColor; content: ""; }
+  .refine-ds .figma-pos .m-remove { position: absolute; z-index: 2; top: 14px; right: 14px; display: grid; width: 34px; height: 34px; place-items: center; padding: 0; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--text-3); }
+  .refine-ds .figma-pos .m-meta { overflow: hidden; margin-top: 10px; padding: 0 4px; color: var(--text-3); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+  .refine-ds .figma-pos .m-card .figma-line-total { display: block; width: auto; min-height: 22px; align-self: flex-start; margin: 12px 0 0; padding: 0 4px; color: var(--text-strong); font-size: 15px; font-weight: 700; text-align: left; }
+  .refine-ds .figma-pos .m-card button.figma-line-total::after { content: " so‘m"; }
+  .refine-ds .figma-pos .m-card .figma-line-total-input { width: 100%; height: 34px; margin-top: 8px; }
+  .refine-ds .figma-pos .m-card .figma-quantity-stepper { display: flex; width: 100%; height: 40px; align-items: center; gap: 0; margin-top: 12px; padding: 2px; border: 0; border-radius: 12px; background: var(--field); box-shadow: none; }
+  .refine-ds .figma-pos .m-card .figma-quantity-stepper .spin { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border: 0; border-radius: 10px; background: var(--surface-raised); box-shadow: 0 1px 3px rgba(15, 23, 41, 0.1); color: var(--text); transition: transform var(--dur-fast) var(--ease); }
+  .refine-ds .figma-pos .m-card .figma-quantity-stepper input { width: 36px; min-width: 0; flex: 1; background: none; font: 700 16px var(--font-sans); text-align: center; }
+
+  /* Dark: card and field share a colour, so the wells sit darker and the step buttons lighter. */
+  .refine-ds.theme-dark .figma-pos .m-img,
+  .refine-ds.theme-dark .figma-pos .m-card .figma-quantity-stepper { background: var(--bg-subtle); }
+  .refine-ds.theme-dark .figma-pos .m-card .figma-quantity-stepper .spin { background: var(--field-hover); }
+
+  /* Footer: on the cart only the total and the way to payment. */
+  .refine-ds .figma-pos .figma-checkout-footer { padding: 12px 20px max(20px, env(safe-area-inset-bottom)); box-shadow: none; }
+  .refine-ds .figma-pos .figma-checkout-footer .figma-summary-row:not(.is-change) { display: none; }
+  .refine-ds .figma-pos .figma-checkout-footer .figma-pay-button { height: 58px; }
+  .refine-ds .figma-pos:not(.is-pay-step) .figma-checkout-body,
+  .refine-ds .figma-pos:not(.is-pay-step) .figma-postpone-button,
+  .refine-ds .figma-pos:not(.is-pay-step) .figma-pay-button:not(.m-next-button) { display: none; }
+  .refine-ds .figma-pos:not(.is-pay-step) .m-next-button { display: inline-flex; }
+
+  /* Payment: its own screen. */
+  .refine-ds .figma-pos.is-pay-step .figma-topbar,
+  .refine-ds .figma-pos.is-pay-step .figma-cart-workspace,
+  .refine-ds .figma-pos.is-pay-step .figma-payment-slot { display: none; }
+  .refine-ds .figma-pos.is-pay-step .m-head { display: flex; flex: none; align-items: center; gap: 12px; padding: max(16px, env(safe-area-inset-top)) 20px 16px; }
+  .refine-ds .figma-pos .m-head h1 { margin: 0; color: var(--text-strong); font-size: 22px; }
+  .refine-ds .figma-pos.is-pay-step .figma-checkout { display: flex; flex: 1; flex-direction: column; }
+  .refine-ds .figma-pos.is-pay-step .figma-checkout-body { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+  .refine-ds .figma-pos.is-pay-step .figma-checkout-section { padding: 16px 20px; }
+  .refine-ds .figma-pos.is-pay-step .figma-payment-tile { height: 54px; min-height: 54px; }
+  .refine-ds .figma-pos.is-pay-step .figma-checkout-footer { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 8px; padding-top: 14px; padding-bottom: max(24px, env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(15, 23, 41, 0.06); }
+  .refine-ds .figma-pos.is-pay-step .figma-checkout-footer > * { grid-column: 1 / -1; }
+  .refine-ds .figma-pos.is-pay-step .figma-checkout-footer > .figma-postpone-button,
+  .refine-ds .figma-pos.is-pay-step .figma-checkout-footer > .figma-pay-button:not(.m-next-button) { grid-row: 20; height: 58px; margin-top: 12px; }
+  .refine-ds .figma-pos.is-pay-step .figma-checkout-footer > .figma-postpone-button { width: auto; grid-column: 1; padding: 0 14px; font-size: 13px; }
+  .refine-ds .figma-pos.is-pay-step .figma-checkout-footer > .figma-pay-button:not(.m-next-button) { grid-column: 2; }
+
+  /* Sheets: the clear-cart question and the receipt rise from the bottom. */
+  .refine-ds .figma-pos .figma-confirm-overlay { align-items: flex-end; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); animation: m-fade-in var(--dur) var(--ease); }
+  .refine-ds .figma-pos .figma-confirm-overlay .modal { animation: m-sheet-in 320ms var(--ease-out); }
+  .refine-ds .figma-pos .ss-overlay { padding: 0; animation: m-fade-in var(--dur) var(--ease); }
+  .refine-ds .figma-pos .ss-dialog { width: 100%; height: 100%; border: 0; border-radius: 0; animation: m-sheet-in 320ms var(--ease-out); }
+  .refine-ds .figma-pos .ss-head { padding-top: max(24px, env(safe-area-inset-top)); }
+  .refine-ds .figma-pos .ss-check { animation: rf-pay-pop 420ms 160ms cubic-bezier(.34, 1.4, .64, 1) backwards; }
+  .refine-ds .figma-pos .ss-actions { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+
+  /* Travel between cart and payment. "backwards" only: a held transform would trap the fixed dialogs inside. */
+  .refine-ds .figma-pos.is-pay-step .m-head,
+  .refine-ds .figma-pos.is-pay-step .figma-checkout { animation: rf-view-in 320ms var(--ease-out) backwards; }
+  .refine-ds .figma-pos.is-back .figma-topbar,
+  .refine-ds .figma-pos.is-back .figma-cart-workspace { animation: rf-view-back 320ms var(--ease-out) backwards; }
+
+  /* A press is felt at once. */
+  .refine-ds .figma-pos .figma-pay-button:active:not(:disabled),
+  .refine-ds .figma-pos .figma-toolbar-button:active,
+  .refine-ds .figma-pos .figma-payment-tile:active:not(:disabled),
+  .refine-ds .figma-pos .m-card .spin:active { transform: scale(0.96); }
+}
+
+@keyframes m-card-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes m-drop-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes m-fade-in { from { opacity: 0; } }
+@keyframes m-sheet-in { from { transform: translateY(100%); } }
+
+@media (max-width: 700px) and (prefers-reduced-motion: reduce) {
+  .refine-ds .figma-pos *,
+  .refine-ds .figma-pos { animation: none !important; transition: none !important; }
+}

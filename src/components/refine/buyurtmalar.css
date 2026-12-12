@@ -12,7 +12,7 @@
   gap: var(--sp-4);
 }
 
-.refine-ds .bo-kpi {
+.refine-ds .kpi.bo-kpi {
   flex-direction: row;
   align-items: center;
   gap: 14px;

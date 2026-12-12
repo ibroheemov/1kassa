@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import { openSubscription, useBillingLock } from "@/components/refine/billingLock";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Customer } from "@prisma/client";
-import { Banknote, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Clock, CreditCard, MapPin, Minus, Plus, ScanLine, Search, Settings, Tag, Trash2, Wallet, X, NotebookPen } from "lucide-react";
+import { Banknote, CalendarClock, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Clock, CreditCard, MapPin, Minus, Plus, ScanLine, Search, Settings, Tag, Trash2, Wallet, X, NotebookPen, Lock, ArrowLeft, ImageIcon } from "lucide-react";
 import { printDraftSlip, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
 import { formatDraftNumber, type SaleDraftDto } from "@/lib/saleDrafts";
 import type { CartLine, PaymentMethod, PriceAdjustment, ProductWithCategory } from "./PosView";
@@ -24,7 +25,10 @@ import { orderPaymentMethods } from "@/lib/paymentMethods";
 import type { Features } from "@/lib/features";
 import { isValidUzPhone } from "@/lib/phone";
 import { ShiftStatus } from "../shift/ShiftGate";
+import { SwipeCard } from "./SwipeCard";
+import { useIsPhone } from "./useIsPhone";
 import "./FigmaPosView.css";
+import "./pos-mobile.css";
 
 const iconFiles = [
   "bd74c.svg",
@@ -369,6 +373,8 @@ function customerInitials(name: string) {
 
 export function FigmaPosView(props: FigmaPosViewProps) {
   const router = useRouter();
+  // Subscription ran out: the server refuses sales, so say so here instead of failing on "To'lash".
+  const billingLock = useBillingLock();
   const searchRef = useRef<HTMLInputElement>(null);
   const customerRef = useRef<HTMLInputElement>(null);
   const discountRef = useRef<HTMLInputElement>(null);
@@ -397,6 +403,30 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+
+  // On a phone the cart and the payment are two screens. "back" is the cart reached from payment, which slides in.
+  const isPhone = useIsPhone();
+  const [step, setStep] = useState<"cart" | "pay" | "back">("cart");
+  if (step === "pay" && !props.cart.length) setStep("back");
+  const payStep = isPhone && step === "pay" && props.cart.length > 0;
+
+  // The phone's back button or back swipe returns from payment to the cart instead of leaving the page.
+  useEffect(() => {
+    if (!payStep) return;
+    const at = window.location.pathname;
+    let popped = false;
+    window.history.pushState(null, "", window.location.href);
+    function onPop() {
+      popped = true;
+      setStep("back");
+    }
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      // Left the payment screen some other way (sale done, cart cleared): drop the entry it added.
+      if (!popped && window.location.pathname === at) window.history.back();
+    };
+  }, [payStep]);
 
   useEffect(() => {
     if (!clearConfirmOpen) return;
@@ -518,9 +548,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
       } else if (event.key === "F6" || event.key === "F8") {
         event.preventDefault();
         openDrafts();
-      } else if (event.key === "F7") {
-        event.preventDefault();
-        router.push("/admin/moliya");
       } else if (!isEditing && props.cart.length) {
         if (event.key === "ArrowDown") {
           event.preventDefault();
@@ -700,7 +727,8 @@ export function FigmaPosView(props: FigmaPosViewProps) {
 
   function handlePaymentOption(method: string) {
     if (visiblePaymentMethods.includes(method)) return;
-    addedPaymentRef.current = method;
+    // On a phone the only method takes the whole total, so no keyboard is opened over it.
+    if (!isPhone || props.debtOn || props.paymentChosen) addedPaymentRef.current = method;
     // On debt a method starts empty: the cashier types what is paid now, the rest stays owed.
     if (props.debtOn) {
       const keep = props.enableMixedPayment ? visiblePaymentMethods : [];
@@ -731,8 +759,61 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     addPaymentMethod(method);
   }
 
+  function quantityStepper(line: CartLine) {
+    return (
+      <div className="control control-lg figma-quantity-stepper">
+        <button
+          type="button"
+          className="spin"
+          onClick={() => props.changeQty(line.product.id, -1)}
+          aria-label={`${line.product.name} miqdorini kamaytirish`}
+        >
+          <Minus className="ic" size={16} aria-hidden="true" />
+        </button>
+        <QuantityInput
+          name={line.product.name}
+          qty={line.qty}
+          stock={line.product.stock}
+          onQty={(qty) => props.changeQty(line.product.id, qty - line.qty)}
+          onOverStock={() => {
+            setFeedback(`${line.product.name}: omborda ${line.product.stock} dona bor`);
+            setTimeout(() => setFeedback(""), 4000);
+          }}
+        />
+        <button
+          type="button"
+          className="spin"
+          onClick={() => props.changeQty(line.product.id, 1)}
+          aria-label={`${line.product.name} miqdorini oshirish`}
+        >
+          <Plus className="ic" size={16} aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
+  function lineTotal(line: CartLine) {
+    return (
+      <LineTotal
+        name={line.product.name}
+        qty={line.qty}
+        unitPrice={props.unitPrice(line)}
+        listPrice={line.product.onSale && line.product.salePrice ? line.product.salePrice : line.product.price}
+        adjusted={Boolean(line.adjustment)}
+        onPrice={(price) =>
+          props.updatePriceAdjustment(
+            line.product.id,
+            price === null ? null : { direction: "set", unit: "amount", value: price }
+          )
+        }
+      />
+    );
+  }
+
   return (
-    <div className="figma-pos">
+    <div
+      className={`figma-pos${props.cart.length ? "" : " is-empty-cart"}${payStep ? " is-pay-step" : step === "back" && props.cart.length ? " is-back" : ""}`}
+    >
       <Toaster
         position="top-center"
         toastOptions={{
@@ -751,6 +832,12 @@ export function FigmaPosView(props: FigmaPosViewProps) {
         }}
       />
       <div className="figma-main">
+        <div className="m-head">
+          <button type="button" className="figma-toolbar-button figma-icon-button" onClick={() => setStep("back")} aria-label="Savatga qaytish">
+            <ArrowLeft size={24} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+          <h1>To‘lov</h1>
+        </div>
         <header className="figma-topbar">
           <div className="figma-topbar-left">
             <div className="figma-toolbar">
@@ -767,7 +854,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                         props.onSearchSubmit(props.query.trim());
                       }
                     }}
-                    placeholder="Shtrix-kod yoki nom kiriting"
+                    placeholder={isPhone ? "Shtrix-kod yoki nom" : "Shtrix-kod yoki nom kiriting"}
                     aria-label="Mahsulot qidirish"
                   />
                   <Shortcut>/</Shortcut>
@@ -788,7 +875,14 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                           }}
                         >
                           <span className="figma-search-result-icon">
-                            <FigmaIcon index={productIconIndex(product)} size={22} />
+                            {!isPhone ? (
+                              <FigmaIcon index={productIconIndex(product)} size={22} />
+                            ) : product.imageUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={product.imageUrl} alt="" />
+                            ) : (
+                              <ImageIcon size={22} strokeWidth={1.6} aria-hidden="true" />
+                            )}
                           </span>
                           <span className="figma-search-result-info">
                             <strong>{product.name}</strong>
@@ -830,15 +924,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 <Clock size={24} strokeWidth={1.6} aria-hidden="true" />
                 {waitingDrafts > 0 && <b>{waitingDrafts}</b>}
                 <span className="figma-toolbar-tooltip">Qoralamalar / Kechiktirilganlar<Shortcut>F6</Shortcut></span>
-              </button>
-              <button
-                type="button"
-                className="figma-toolbar-button figma-icon-button figma-return-button"
-                onClick={() => router.push("/admin/moliya")}
-                aria-label="Qaytarish"
-              >
-                <FigmaIcon index={14} size={24} />
-                <span className="figma-toolbar-tooltip">Qaytarish<Shortcut>F7</Shortcut></span>
               </button>
             </div>
           </div>
@@ -929,7 +1014,13 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                         <KassaWordmark size={48} />
                       </span>
                     </div>
-                    <p>Tovarlarni qidirish uchun <Shortcut>/</Shortcut> tugmasini bosing yoki tovarlarni skanerlang</p>
+                    <p>
+                      {isPhone ? (
+                        "Shtrix-kodni skanerlang yoki mahsulot nomini yozing"
+                      ) : (
+                        <>Tovarlarni qidirish uchun <Shortcut>/</Shortcut> tugmasini bosing yoki tovarlarni skanerlang</>
+                      )}
+                    </p>
                   </div>
                 ) : (
                 <>
@@ -943,7 +1034,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                     <span />
                   </div>
                   {props.cart.map((line, index) => {
-                    const unitPrice = props.unitPrice(line);
                     return (
                       <div
                         key={line.product.id}
@@ -971,47 +1061,8 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                           <strong>{line.product.sku || "—"}</strong>
                           <small>{line.product.sku || "—"}</small>
                         </span>
-                        <div className="control control-lg figma-quantity-stepper">
-                          <button
-                            type="button"
-                            className="spin"
-                            onClick={() => props.changeQty(line.product.id, -1)}
-                            aria-label={`${line.product.name} miqdorini kamaytirish`}
-                          >
-                            <Minus className="ic" size={16} aria-hidden="true" />
-                          </button>
-                          <QuantityInput
-                            name={line.product.name}
-                            qty={line.qty}
-                            stock={line.product.stock}
-                            onQty={(qty) => props.changeQty(line.product.id, qty - line.qty)}
-                            onOverStock={() => {
-                              setFeedback(`${line.product.name}: omborda ${line.product.stock} dona bor`);
-                              setTimeout(() => setFeedback(""), 4000);
-                            }}
-                          />
-                          <button
-                            type="button"
-                            className="spin"
-                            onClick={() => props.changeQty(line.product.id, 1)}
-                            aria-label={`${line.product.name} miqdorini oshirish`}
-                          >
-                            <Plus className="ic" size={16} aria-hidden="true" />
-                          </button>
-                        </div>
-                        <LineTotal
-                          name={line.product.name}
-                          qty={line.qty}
-                          unitPrice={unitPrice}
-                          listPrice={line.product.onSale && line.product.salePrice ? line.product.salePrice : line.product.price}
-                          adjusted={Boolean(line.adjustment)}
-                          onPrice={(price) =>
-                            props.updatePriceAdjustment(
-                              line.product.id,
-                              price === null ? null : { direction: "set", unit: "amount", value: price }
-                            )
-                          }
-                        />
+                        {quantityStepper(line)}
+                        {lineTotal(line)}
                         <button
                           type="button"
                           className="figma-remove-line"
@@ -1024,6 +1075,38 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                     );
                   })}
                 </div>
+                {isPhone && (
+                  <div className="m-cards">
+                    {props.cart.map((line) => (
+                      <SwipeCard key={line.product.id} onRemove={() => props.removeLine(line.product.id)}>
+                        {(remove) => (
+                          <>
+                            <span className="m-pill">
+                              {line.product.unit.toLowerCase() === "xizmat" ? "Xizmat" : `${line.product.stock} dona`}
+                            </span>
+                            <div className="m-img">
+                              {line.product.imageUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={line.product.imageUrl} alt="" />
+                              ) : (
+                                <ImageIcon size={48} strokeWidth={1.2} aria-hidden="true" />
+                              )}
+                              <div className="m-name">{line.product.name}</div>
+                            </div>
+                            <button type="button" className="m-remove" onClick={remove} aria-label={`${line.product.name}ni o‘chirish`}>
+                              <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />
+                            </button>
+                            <div className="m-meta">
+                              {formatFigmaAmount(props.unitPrice(line))} so‘m · {selectedEmployeeName}
+                            </div>
+                            {lineTotal(line)}
+                            {quantityStepper(line)}
+                          </>
+                        )}
+                      </SwipeCard>
+                    ))}
+                  </div>
+                )}
                 </>
                 )}
               </div>
@@ -1244,6 +1327,19 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                       {props.debtOn ? <Check className="figma-payment-status" size={18} /> : <Plus className="figma-payment-status" size={18} />}
                     </button>
                   )}
+                  {props.features.installments && (
+                    <button
+                      type="button"
+                      className="figma-payment-tile"
+                      onClick={props.onInstallment}
+                      disabled={billingLock.readOnly || props.submitting || props.cart.length === 0 || props.total <= 0}
+                      aria-haspopup="dialog"
+                    >
+                      <span className="figma-payment-icon"><CalendarClock size={24} strokeWidth={1.6} /></span>
+                      <span>Nasiya</span>
+                      <ChevronRight className="figma-payment-status" size={18} aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
                 <div className="figma-payment-lines">
                   {Array.from({ length: Math.max(paymentOptions.length, visiblePaymentMethods.length) }, (_, index) => {
@@ -1422,21 +1518,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 </div>
               </section>
 
-              {props.features.installments && (
-              <section className="figma-checkout-section figma-toggle-section">
-                <button
-                  type="button"
-                  className="figma-open-row"
-                  onClick={props.onInstallment}
-                  disabled={props.submitting || props.cart.length === 0 || props.total <= 0}
-                  aria-haspopup="dialog"
-                >
-                  <span className="figma-toggle-title">Nasiya</span>
-                  <ChevronRight size={20} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" />
-                </button>
-              </section>
-              )}
-
               {props.features.wholesale && (
               <section className="figma-checkout-section figma-toggle-section">
                 <label className="check figma-toggle-row">
@@ -1578,11 +1659,41 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               )}
               {props.error && <p className="figma-checkout-error" role="alert">{props.error}</p>}
               {feedback && <p className="figma-checkout-feedback" role="status">{feedback}</p>}
+              {billingLock.readOnly && (
+                <div className="figma-readonly" role="alert">
+                  <span className="figma-readonly-ic" aria-hidden="true">
+                    <Lock size={18} strokeWidth={2} />
+                  </span>
+                  <span className="figma-readonly-text">
+                    <b>Sotuv to‘xtatilgan</b>
+                    <small>
+                      {billingLock.isOwner
+                        ? "Obuna to‘lanmagan. To‘lov qilinsa, darhol qayta ishlaydi."
+                        : "Obuna to‘lanmagan. Do‘kon egasiga xabar bering."}
+                    </small>
+                  </span>
+                  {billingLock.isOwner && (
+                    <button type="button" className="figma-readonly-pay" onClick={openSubscription}>
+                      To‘lash
+                    </button>
+                  )}
+                </div>
+              )}
+              {/* Phone, on the cart: the way to the payment screen. */}
+              <button
+                type="button"
+                className="figma-pay-button m-next-button"
+                onClick={() => setStep("pay")}
+                disabled={billingLock.readOnly || props.cart.length === 0 || props.total <= 0}
+              >
+                <span>To‘lovga o‘tish</span>
+              </button>
               <button
                 type="button"
                 className="figma-pay-button"
                 onClick={props.checkout}
                 disabled={
+                  billingLock.readOnly ||
                   props.submitting ||
                   (!props.paymentChosen && !props.debtOn) ||
                   props.cart.length === 0 ||
@@ -1598,7 +1709,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 type="button"
                 className="figma-postpone-button"
                 onClick={openPostpone}
-                disabled={props.submitting || props.cart.length === 0}
+                disabled={billingLock.readOnly || props.submitting || props.cart.length === 0}
               >
                 <span>Kechiktirish</span>
               </button>

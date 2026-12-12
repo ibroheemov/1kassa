@@ -644,6 +644,9 @@
   transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 
+/* Dark: --text-strong is near-white there, so use Nocturne's tooltip surface (surface-4) with light text. */
+.refine-ds.theme-dark .xd-tool-tip { background: #363B48; color: var(--text-strong); }
+
 .refine-ds .xd-tool-btn:hover .xd-tool-tip,
 .refine-ds .xd-tool-btn:focus-visible .xd-tool-tip {
   opacity: 1;

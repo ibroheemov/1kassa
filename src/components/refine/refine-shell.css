@@ -19,10 +19,262 @@
   overflow-y: auto;
 }
 
-/* Dark: the sidebar (#22252D) is only one step above the page (#1B1D23), so a 1px Nocturne border
-   marks its edge, the way the top bar's bottom border does. */
+/* Dark: a 1px border marks the sidebar's edge against the page, the way the top bar's bottom border does. */
 .refine-ds.theme-dark .rf-shell > .sb {
   border-right: 1px solid var(--line);
+}
+
+/* Sidebar sections (Savdo, Boshqaruv, Ombor) read as separate blocks: a hairline and room above each one after
+   the first, and a brighter heading with more space under it. */
+.refine-ds .rf-shell > .sb .sb-nav > .sb-group[role="group"] + .sb-group[role="group"] {
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--sb-line);
+}
+
+.refine-ds .rf-shell > .sb .sb-label {
+  padding-bottom: 10px;
+  color: var(--sb-text);
+  letter-spacing: 0.1em;
+}
+
+/* Collapsed: the headings already turn into short lines, so drop the hairline to avoid doubling them. */
+.refine-ds .rf-shell > .sb.is-collapsed .sb-nav > .sb-group[role="group"] + .sb-group[role="group"] {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.refine-ds .rf-shell > .sb.is-collapsed .sb-label {
+  padding-bottom: 0;
+  color: transparent;
+}
+
+/* Sidebar footer: subscription status card (owners of a paying store). The sidebar is navy in both themes, so the
+   status tints are fixed light-on-navy colours. Opens Sozlamalar -> Obuna. */
+.refine-ds .rf-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--sb-line);
+  border-radius: var(--r-lg);
+  background: var(--bg-sidebar-2);
+  color: var(--sb-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease);
+}
+.refine-ds .rf-sub:hover { border-color: rgba(255, 255, 255, 0.18); text-decoration: none; }
+.refine-ds .rf-sub:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--sb-accent); }
+.refine-ds .rf-sub-top { display: flex; align-items: center; gap: 8px; color: var(--sb-text-strong); font-size: var(--fs-sm); }
+.refine-ds .rf-sub-top .ic { color: var(--sb-text); }
+.refine-ds .rf-sub-badge { margin-left: auto; padding: 3px 8px; border-radius: var(--r-full); font-size: var(--fs-2xs); font-weight: var(--fw-bold); line-height: 1; white-space: nowrap; }
+.refine-ds .rf-sub-line { font-size: var(--fs-xs); }
+.refine-ds .rf-sub-pay { display: flex; height: 32px; margin-top: 4px; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--primary); color: #fff; font-size: var(--fs-xs); font-weight: var(--fw-semibold); }
+.refine-ds .rf-sub-ok .rf-sub-badge { color: #4FD69E; background: rgba(38, 194, 129, 0.16); }
+.refine-ds .rf-sub-warn { border-color: rgba(240, 170, 40, 0.35); }
+.refine-ds .rf-sub-warn .rf-sub-badge { color: #F4BE5C; background: rgba(240, 170, 40, 0.16); }
+.refine-ds .rf-sub-err { border-color: rgba(255, 92, 112, 0.4); }
+.refine-ds .rf-sub-err .rf-sub-badge { color: #FF8494; background: rgba(255, 92, 112, 0.18); }
+
+/* Subscription modal: a calm, single-column bill. One focal point (the paid-until date with a month meter), the
+   price as a receipt-style list, and the one action in a tinted footer bar. No boxes inside boxes. */
+.refine-ds .rf-subm-modal { border: 0; border-radius: 28px; overflow: hidden; }
+.refine-ds .rf-subm-modal .modal-h { padding: 24px 28px 0; align-items: center; }
+.refine-ds .rf-subm-title { display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-xl); font-weight: var(--fw-bold); }
+.refine-ds .rf-subm-pill { padding: 4px 10px; border-radius: var(--r-full); font-size: var(--fs-xs); font-weight: var(--fw-bold); letter-spacing: 0.01em; }
+.refine-ds .rf-subm-pill.is-ok { color: var(--success-text); background: var(--success-soft); }
+.refine-ds .rf-subm-pill.is-warn { color: var(--warning-text); background: var(--warning-soft); }
+.refine-ds .rf-subm-pill.is-err { color: var(--danger-text); background: var(--danger-soft); }
+.refine-ds .rf-subm-modal .modal-b { padding: 20px 28px 26px; }
+.refine-ds .rf-subm { display: flex; flex-direction: column; gap: 24px; color: var(--text); }
+
+/* Hero: the date leads, everything else is quiet */
+.refine-ds .rf-subm-hero { display: flex; flex-direction: column; gap: 8px; }
+.refine-ds .rf-subm-hero-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.refine-ds .rf-subm-soon { color: var(--success-text); font-size: var(--fs-sm); font-weight: var(--fw-semibold); white-space: nowrap; }
+.refine-ds .rf-subm-soon.is-warn { color: var(--warning-text); }
+.refine-ds .rf-subm-eyebrow { color: var(--text-3); font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: 0.08em; text-transform: uppercase; }
+.refine-ds .rf-subm-date { color: var(--text-strong); font-size: 44px; font-weight: var(--fw-bold); line-height: 1.05; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.refine-ds .rf-subm-meter { height: 6px; margin-top: 6px; border-radius: var(--r-full); background: var(--field); overflow: hidden; }
+.refine-ds.theme-dark .rf-subm-meter { background: var(--field-hover); }
+.refine-ds .rf-subm-meter i { display: block; height: 100%; min-width: 6px; border-radius: inherit; background: var(--success); }
+.refine-ds .rf-subm-meter.is-warn i { background: var(--warning); }
+.refine-ds .rf-subm-meta { color: var(--text-2); font-size: var(--fs-md); }
+
+/* Bill: a receipt, rows split by dashed hairlines */
+/* The bill is its own section: a hairline above it separates it from the date. */
+.refine-ds .rf-subm-bill { display: flex; flex-direction: column; gap: 4px; padding-top: 20px; border-top: 1px solid var(--line-soft); }
+.refine-ds .rf-subm-bill dl { margin: 0; }
+.refine-ds .rf-subm-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); padding: 11px 0; }
+.refine-ds .rf-subm-row + .rf-subm-row { border-top: 1px dashed var(--line); }
+.refine-ds .rf-subm-row dt { min-width: 0; color: var(--text); font-size: var(--fs-md); }
+.refine-ds .rf-subm-row dt small { margin-left: 6px; color: var(--text-3); font-size: var(--fs-sm); }
+.refine-ds .rf-subm-row dd { margin: 0; color: var(--text-strong); font-size: var(--fs-md); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.refine-ds .rf-subm-row.is-total { border-top-style: solid; }
+.refine-ds .rf-subm-row.is-total dt { color: var(--text-strong); font-weight: var(--fw-semibold); }
+.refine-ds .rf-subm-row.is-total dd { font-size: var(--fs-xl); font-weight: var(--fw-bold); }
+/* With a total row, the line items step back so only the total stands out. */
+.refine-ds .rf-subm-bill.has-total .rf-subm-row:not(.is-total) dd { color: var(--text-2); font-weight: var(--fw-regular); }
+
+/* Footer bar: what is due on the left, the one action on the right */
+.refine-ds .rf-subm-modal .modal-f { display: block; padding: 18px 28px 22px; border-top: 0; border-radius: 0; background: var(--field); }
+.refine-ds.theme-dark .rf-subm-modal .modal-f { background: var(--bg-subtle); }
+.refine-ds .rf-subm-act { display: flex; align-items: center; gap: var(--sp-4); }
+.refine-ds .rf-subm-due { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px; }
+.refine-ds .rf-subm-due span { color: var(--text-3); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.refine-ds .rf-subm-due b { color: var(--text-strong); font-size: var(--fs-2xl); font-weight: var(--fw-bold); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.refine-ds .rf-subm-due small { color: var(--text-3); font-size: var(--fs-sm); }
+.refine-ds .rf-subm-pay .btn { height: 52px; min-width: 168px; padding: 0 var(--sp-6); border-radius: 16px; font-size: var(--fs-lg); box-shadow: var(--sh-primary); }
+.refine-ds .rf-subm-error { display: block; margin-top: 6px; color: var(--danger-text); font-size: var(--fs-sm); }
+.refine-ds .rf-subm-spin { animation: rf-spin 0.8s linear infinite; }
+.refine-ds .rf-subm-note { margin: 0; color: var(--text-3); font-size: var(--fs-sm); }
+
+@media (max-width: 520px) {
+  .refine-ds .rf-subm-date { font-size: 36px; }
+  .refine-ds .rf-subm-act { flex-direction: column; align-items: stretch; }
+  .refine-ds .rf-subm-pay .btn { width: 100%; }
+}
+
+/* Summary <-> payment: the views slide in the direction of travel. */
+.refine-ds .rf-view { animation: rf-view-in 320ms var(--ease-out) both; }
+.refine-ds .rf-view.is-back { animation-name: rf-view-back; }
+@keyframes rf-view-in { from { opacity: 0; transform: translateX(32px); } }
+@keyframes rf-view-back { from { opacity: 0; transform: translateX(-32px); } }
+@media (prefers-reduced-motion: reduce) { .refine-ds .rf-view { animation: none; } }
+
+/* Payment screen: one focal panel (what it pays for, the exact amount, the time left), the rule as one quiet line
+   under it, and the card as a plain section below a hairline, like the bill on the summary. */
+.refine-ds .rf-pay { display: flex; flex-direction: column; gap: 14px; color: var(--text); }
+.refine-ds .rf-pay-back { display: grid; width: 36px; height: 36px; margin-left: -8px; place-items: center; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); cursor: pointer; }
+.refine-ds .rf-pay-back:hover { color: var(--text-strong); background: var(--hover); }
+
+.refine-ds .rf-pay-lead { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #2E63F0, #1B45C9); box-shadow: 0 16px 30px -16px rgba(36, 87, 230, 0.7); transition: background 400ms var(--ease); }
+.refine-ds .rf-pay-lead.is-urgent { background: linear-gradient(135deg, #D9405C, #A8203C); box-shadow: 0 16px 30px -16px rgba(172, 34, 62, 0.7); }
+.refine-ds .rf-pay-lead-label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); opacity: 0.88; }
+.refine-ds .rf-pay-amount { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.refine-ds .rf-pay-amount b { font-size: 36px; font-weight: var(--fw-bold); line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.refine-ds .rf-pay-timer { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.22); font-size: var(--fs-md); }
+.refine-ds .rf-pay-timer b { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.refine-ds .rf-pay-timer-bar { height: 6px; margin-left: 6px; border-radius: var(--r-full); background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+.refine-ds .rf-pay-timer-bar i { display: block; height: 100%; border-radius: inherit; background: #fff; transition: width 1s linear; }
+
+.refine-ds .rf-pay-copy { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--field); color: var(--text-2); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semibold); white-space: nowrap; cursor: pointer; }
+.refine-ds .rf-pay-copy:hover { color: var(--text-strong); background: var(--field-hover); }
+.refine-ds .rf-pay-copy.is-light { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.refine-ds .rf-pay-copy.is-light:hover { background: rgba(255, 255, 255, 0.28); }
+
+/* The rule, tied to the panel above it: one quiet line, not a box */
+.refine-ds .rf-pay-rule { display: flex; align-items: flex-start; gap: 8px; margin: -2px 4px 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.45; }
+.refine-ds .rf-pay-rule svg { flex: none; margin-top: 2px; color: var(--warning-text); }
+
+.refine-ds .rf-pay-card { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
+.refine-ds .rf-pay-card-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.refine-ds .rf-pay-card-row b { color: var(--text-strong); font-family: var(--font-mono); font-size: 20px; font-weight: var(--fw-semibold); letter-spacing: 0.04em; }
+.refine-ds .rf-pay-card small { color: var(--text-3); font-size: var(--fs-sm); }
+
+/* Footer while waiting: a blue strip with a sweeping bar on its top edge and a pulsing dot, so "waiting" is
+   unmistakable at a glance. */
+.refine-ds .rf-subm-modal .modal-f:has(.rf-pay-wait) { position: relative; overflow: hidden; background: var(--primary-soft); }
+.refine-ds .rf-subm-modal .modal-f:has(.rf-pay-wait)::before { content: ""; position: absolute; top: 0; left: 0; width: 35%; height: 3px; border-radius: 0 3px 3px 0; background: var(--primary); animation: rf-indet 1.4s var(--ease) infinite; }
+.refine-ds .rf-pay-wait { display: flex; align-items: center; gap: 14px; }
+.refine-ds .rf-pay-wait-ic { position: relative; display: grid; flex: none; width: 36px; height: 36px; place-items: center; }
+.refine-ds .rf-pay-wait-ic::before,
+.refine-ds .rf-pay-wait-ic::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--primary); animation: rf-pay-ping 1.6s ease-out infinite; }
+.refine-ds .rf-pay-wait-ic::after { animation-delay: 0.8s; }
+.refine-ds .rf-pay-wait-ic i { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 3px var(--surface); }
+.refine-ds .rf-pay-wait-text { display: flex; flex-direction: column; gap: 1px; }
+.refine-ds .rf-pay-wait-text b { color: var(--text-strong); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.refine-ds .rf-pay-wait-text small { color: var(--text-2); font-size: var(--fs-sm); }
+@keyframes rf-pay-ping { from { opacity: 0.45; transform: scale(0.4); } to { opacity: 0; transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) {
+  .refine-ds .rf-subm-modal .modal-f:has(.rf-pay-wait)::before,
+  .refine-ds .rf-pay-wait-ic::before,
+  .refine-ds .rf-pay-wait-ic::after { animation: none; }
+  .refine-ds .rf-pay-wait-ic::before { opacity: 0.2; }
+}
+
+/* Result: paid / time ran out */
+.refine-ds .rf-pay-result { align-items: center; gap: 10px; padding: 12px 8px 6px; text-align: center; }
+.refine-ds .rf-pay-result > b { color: var(--text-strong); font-size: var(--fs-2xl); font-weight: var(--fw-bold); }
+.refine-ds .rf-pay-result > p { max-width: 360px; margin: 0; color: var(--text-2); font-size: var(--fs-md); line-height: 1.5; }
+.refine-ds .rf-pay-result-ic { display: grid; width: 76px; height: 76px; margin-bottom: 4px; place-items: center; border-radius: 50%; animation: rf-pay-pop 420ms cubic-bezier(.34, 1.4, .64, 1) both; }
+.refine-ds .rf-pay-result-ic.is-ok { color: var(--success-text); background: var(--success-soft); }
+.refine-ds .rf-pay-result-ic.is-warn { color: var(--warning-text); background: var(--warning-soft); }
+.refine-ds .rf-pay-again { height: 48px; margin-top: 8px; padding: 0 var(--sp-6); border-radius: 14px; }
+@keyframes rf-pay-pop { from { opacity: 0; transform: scale(0.6); } }
+
+/* Success, in sequence (about 1.3s): the ring pops in and draws (0-0.6s), the check draws (0.5-0.9s), a burst of
+   dots flies out (0.6-1.3s), then the lines of text rise in one after another (0.75-1.15s). */
+.refine-ds .rf-done { padding-top: 4px; }
+.refine-ds .rf-done-mark { position: relative; width: 96px; height: 96px; margin-bottom: 6px; }
+.refine-ds .rf-done-mark svg { position: relative; display: block; width: 96px; height: 96px; overflow: visible; animation: rf-pay-pop 480ms cubic-bezier(.34, 1.4, .64, 1) both; }
+.refine-ds .rf-done-ring { fill: var(--success-soft); stroke: var(--success); stroke-width: 4; stroke-dasharray: 277; stroke-dashoffset: 277; transform: rotate(-90deg); transform-origin: 48px 48px; animation: rf-done-draw 600ms var(--ease-out) forwards; }
+.refine-ds .rf-done-check { fill: none; stroke: var(--success); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; animation: rf-done-draw 380ms 500ms var(--ease-out) forwards; }
+.refine-ds .rf-done-burst i { position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--success); opacity: 0; animation: rf-done-burst 700ms 600ms var(--ease-out) forwards; }
+.refine-ds .rf-done-burst i:nth-child(3n + 2) { background: var(--primary); }
+.refine-ds .rf-done-burst i:nth-child(3n) { width: 6px; height: 6px; margin: -3px; background: var(--warning); }
+.refine-ds .rf-done-up { opacity: 0; animation: rf-done-up 400ms var(--ease-out) forwards; }
+.refine-ds .rf-done > b.rf-done-up { animation-delay: 750ms; }
+.refine-ds .rf-done > p.rf-done-up { animation-delay: 850ms; }
+.refine-ds .rf-done > .rf-done-until.rf-done-up { animation-delay: 950ms; }
+.refine-ds .rf-done > .btn.rf-done-up { animation-delay: 1050ms; }
+.refine-ds .rf-done-until { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; margin-top: 6px; padding: 14px; border-radius: 18px; background: var(--field); }
+.refine-ds.theme-dark .rf-done-until { background: var(--field-hover); }
+.refine-ds .rf-done-until b { color: var(--text-strong); font-size: var(--fs-2xl); font-weight: var(--fw-bold); letter-spacing: -0.02em; }
+@keyframes rf-done-draw { to { stroke-dashoffset: 0; } }
+@keyframes rf-done-burst {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(-34px) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-74px) scale(0.4); }
+}
+@keyframes rf-done-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .refine-ds .rf-done-mark svg,
+  .refine-ds .rf-done-ring,
+  .refine-ds .rf-done-check,
+  .refine-ds .rf-done-up { animation: none; opacity: 1; stroke-dashoffset: 0; }
+  .refine-ds .rf-done-burst { display: none; }
+}
+
+/* Cancel, at the right end of the waiting strip */
+.refine-ds .rf-pay-cancel { margin-left: auto; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semibold); white-space: nowrap; cursor: pointer; }
+.refine-ds .rf-pay-cancel:hover { color: var(--danger-text); background: var(--danger-soft); }
+.refine-ds .rf-pay-wait-text { min-width: 0; }
+
+/* A payment in progress while the modal is closed: a floating card at the bottom-right of every /admin page.
+   Below the modal layer (45), above page content. */
+.refine-ds .rf-float { position: fixed; right: 20px; bottom: 20px; z-index: 44; display: flex; align-items: center; gap: 4px; width: 340px; max-width: calc(100vw - 24px); padding: 6px 6px 6px 8px; border-radius: 20px; background: var(--surface-raised); box-shadow: var(--sh-xl), 0 0 0 1px var(--line); animation: rf-float-in 360ms cubic-bezier(.34, 1.3, .64, 1) both; }
+.refine-ds .rf-float-main { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; padding: 8px; border: 0; border-radius: 14px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.refine-ds .rf-float-main:hover { background: var(--hover); }
+.refine-ds .rf-float-ic { position: relative; display: grid; flex: none; width: 36px; height: 36px; place-items: center; border-radius: 50%; color: #fff; }
+.refine-ds .rf-float-text { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.refine-ds .rf-float-text b { color: var(--text-strong); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.refine-ds .rf-float-text small { overflow: hidden; color: var(--text-2); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.refine-ds .rf-float-time { color: var(--text-strong); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+.refine-ds .rf-float-cancel { flex: none; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--field); color: var(--text-2); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semibold); cursor: pointer; }
+.refine-ds .rf-float-cancel:hover { color: var(--danger-text); background: var(--danger-soft); }
+.refine-ds .rf-float-x { display: grid; flex: none; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--text-3); cursor: pointer; }
+.refine-ds .rf-float-x:hover { color: var(--text-strong); background: var(--hover); }
+/* Waiting: the pulsing dot from the waiting strip */
+.refine-ds .rf-float.is-wait .rf-float-ic::before,
+.refine-ds .rf-float.is-urgent .rf-float-ic::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--primary); animation: rf-pay-ping 1.6s ease-out infinite; }
+.refine-ds .rf-float.is-urgent .rf-float-ic::before { background: var(--danger); }
+.refine-ds .rf-float-ic i { position: relative; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); }
+.refine-ds .rf-float.is-urgent .rf-float-ic i { background: var(--danger); }
+.refine-ds .rf-float.is-urgent .rf-float-time { color: var(--danger-text); }
+.refine-ds .rf-float.is-ok .rf-float-ic { background: var(--success); animation: rf-pay-pop 420ms cubic-bezier(.34, 1.4, .64, 1) both; }
+.refine-ds .rf-float.is-warn .rf-float-ic { color: var(--warning-text); background: var(--warning-soft); }
+@keyframes rf-float-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+@media (max-width: 520px) {
+  .refine-ds .rf-float { right: 12px; bottom: 12px; left: 12px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .refine-ds .rf-float,
+  .refine-ds .rf-float-ic::before { animation: none; }
 }
 
 /* Short windows: drop the "Bosqichma-bosqich o'tish" info card so the footer (theme, Chiqish, user) stays in view. */

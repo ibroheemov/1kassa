@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { readOnlyMessage, storeIsReadOnly } from "@/lib/billing";
 import { setTelegramWebhook } from "@/lib/telegram";
 import { newWebhookSecret, webhookUrl } from "@/lib/telegramWebhook";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  // /api/telegram is outside the proxy's read-only guard (Telegram's own webhook must keep working), but registering
+  // the webhook is the owner changing settings, so it follows the same rule.
+  if (await storeIsReadOnly(session.storeId)) {
+    return NextResponse.json({ error: readOnlyMessage(session.role === "ADMIN"), billing: "readOnly" }, { status: 402 });
+  }
 
   const store = await prisma.store.findUnique({ where: { id: session.storeId } });
   if (!store?.telegramBotToken) {
