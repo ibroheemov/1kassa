@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2 } from "lucide-react";
-import { KassaLogo } from "@/components/refine/KassaMark";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
+import { KassaMark, KassaWordmark } from "@/components/refine/KassaMark";
 import { RfField } from "@/components/refine/RfModal";
 import { formatUzLocalInput } from "@/lib/phone";
 import { useSavedDarkTheme } from "@/lib/useSavedTheme";
@@ -27,6 +27,7 @@ export function LoginForm({ store }: Props) {
   const [storeSlug, setStoreSlug] = useState(store?.slug ?? "");
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const dark = useSavedDarkTheme();
@@ -61,18 +62,16 @@ export function LoginForm({ store }: Props) {
   return (
     <div className={`refine-ds lg-root${dark ? " theme-dark" : ""}`}>
       <div className="lg-wrap">
-        <div className="lg-brand">
-          <KassaLogo size={36} />
+        {/* Same logo as the dashboard sidebar (RefineShell .sb-brand): mark and wordmark at 44, set close. */}
+        <div className="lg-brand" role="img" aria-label="1kassa">
+          <span className="lg-mark" aria-hidden="true">
+            <KassaMark size={54} />
+          </span>
+          <span className="lg-word" aria-hidden="true">
+            <KassaWordmark size={44} />
+          </span>
         </div>
-        <form className="card lg-card" onSubmit={onSubmit}>
-          <div className="lg-head">
-            <h1>Kabinetga kirish</h1>
-            <p>
-              {mode === "store"
-                ? "Do‘kon kodi, login va parolingizni kiriting"
-                : "Telefon raqamingiz va parolingizni kiriting"}
-            </p>
-          </div>
+        <form className="lg-card" onSubmit={onSubmit} aria-label="Kabinetga kirish">
           <div className="seg" role="tablist" aria-label="Kim sifatida kirish">
             <button
               type="button"
@@ -144,11 +143,21 @@ export function LoginForm({ store }: Props) {
             <RfField label="Parol" required>
               <span className="control">
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-icon lg-eye"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Parolni yashirish" : "Parolni ko‘rsatish"}
+                  aria-pressed={showPassword}
+                  title={showPassword ? "Parolni yashirish" : "Parolni ko‘rsatish"}
+                >
+                  {showPassword ? <EyeOff className="ic" size={20} /> : <Eye className="ic" size={20} />}
+                </button>
               </span>
             </RfField>
           </div>

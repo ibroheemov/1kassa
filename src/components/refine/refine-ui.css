@@ -79,7 +79,7 @@
 .refine-ds.theme-dark .btn-danger-soft.is-hover,
 .refine-ds .theme-dark .btn-danger-soft.is-hover,
 .refine-ds.theme-dark .btn-danger-soft:active ,
-.refine-ds .theme-dark .btn-danger-soft:active {color: #FFA3AE; background: rgba(255, 92, 112, .22);}
+.refine-ds .theme-dark .btn-danger-soft:active {color: #FF7099; background: rgba(255, 46, 108, .22);}
 .refine-ds .btn-link {height: auto; padding: 0; color: var(--primary-text); background: none; border: 0; font-weight: var(--fw-semibold);}
 .refine-ds .btn-link:hover {text-decoration: underline;}
 .refine-ds .btn-sm {height: var(--h-sm); padding: 0 var(--sp-3); font-size: var(--fs-sm); border-radius: var(--r-sm); gap: 6px;}

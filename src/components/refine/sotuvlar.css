@@ -304,6 +304,8 @@
 
 /* Flat white work surface instead of white cards on a grey page. */
 .refine-ds .main:has(.sv-page) { background: var(--surface); }
+/* Dark: the work area uses the page background, so it stays apart from the sidebar. */
+.refine-ds.theme-dark .main:has(.sv-page) { background: var(--bg-app); }
 .refine-ds .sv-page { display: flex; flex-direction: column; gap: var(--sp-6); }
 
 /* Quieter header */
