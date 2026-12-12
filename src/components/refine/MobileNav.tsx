@@ -17,9 +17,11 @@ const ICONS = {
   ),
   sale: (
     <>
-      <path fill="none" stroke="var(--c2)" strokeWidth="2.2" strokeLinecap="round" d="M5 7V5a3 3 0 0 1 3-3h1M15 2h1a3 3 0 0 1 3 3v2M5 17v2a3 3 0 0 0 3 3h1M15 22h1a3 3 0 0 0 3-3v-2" />
-      <rect x="6.5" y="6" width="11" height="12" rx="3" fill="var(--c1)" />
-      <rect x="1" y="10.8" width="22" height="2.4" rx="1.2" fill="var(--c1)" stroke="var(--surface)" strokeWidth="1.2" />
+      {/* Upper half light, lower half solid, split by the scan line. */}
+      <path fill="none" stroke="var(--c2)" strokeWidth="1.7" strokeLinecap="round" d="M3.2 8.7V6a2.7 2.7 0 0 1 2.7-2.7h2.6M15.5 3.3h2.6A2.7 2.7 0 0 1 20.8 6v2.7" />
+      <path fill="var(--c2)" d="M6.7 9.6a3.2 3.2 0 0 1 3.2-3.2h4.2a3.2 3.2 0 0 1 3.2 3.2v.2a.7.7 0 0 1-.7.7H7.4a.7.7 0 0 1-.7-.7z" />
+      <path fill="var(--c1)" d="M6.7 12.8h10.6V14a3 3 0 0 1-3 3H9.7a3 3 0 0 1-3-3z" />
+      <path fill="none" stroke="var(--c1)" strokeWidth="1.7" strokeLinecap="round" d="M1.4 12.8h21.2M3.2 12.8V18a2.7 2.7 0 0 0 2.7 2.7h2.6M20.8 12.8V18a2.7 2.7 0 0 1-2.7 2.7h-2.6" />
     </>
   ),
   history: (
