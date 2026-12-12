@@ -36,6 +36,10 @@ export const METHOD_LABEL: Record<string, string> = {
   CARD: "Karta",
   CREDIT: "Nasiya",
   MIXED: "Aralash",
+  /** A payout the owner made from his own pocket or another account (src/lib/payout.ts). */
+  EXTERNAL: "Boshqa manba",
+  /** Not stored on a sale: how the sales list shows one made on debt into Qarz daftari. */
+  DEBT: "Qarzga",
 };
 
 // A sale paid entirely through one store-defined custom payment method is

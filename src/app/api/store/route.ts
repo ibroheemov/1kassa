@@ -67,7 +67,7 @@ export async function PATCH(req: NextRequest) {
     data.locationLng = body.locationLng === null || body.locationLng === "" ? null : Number(body.locationLng);
   }
   if (body.customPaymentMethods !== undefined) {
-    // A method named like a debt would count the money as received; credit is "Bo‘lib to‘lash".
+    // A method named like a debt would count the money as received; credit is "Nasiya".
     const names: unknown[] = Array.isArray(body.customPaymentMethods) ? body.customPaymentMethods : [];
     if (names.some((name) => typeof name === "string" && /^(qarz|nasiya)$/i.test(name.trim()))) {
       return NextResponse.json({ error: "“Qarz” va “Nasiya” nomi bilan to‘lov usuli qo‘shib bo‘lmaydi" }, { status: 400 });

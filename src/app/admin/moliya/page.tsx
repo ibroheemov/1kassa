@@ -6,5 +6,5 @@ import { MoliyaKassaView } from "@/components/refine/moliya/MoliyaKassaView";
 export default async function NewDesignMoliyaKassaPage() {
   const session = await getSession();
   if (!session) redirect("/login");
-  return <MoliyaKassaView />;
+  return <MoliyaKassaView canAdjust={session.role === "ADMIN"} />;
 }

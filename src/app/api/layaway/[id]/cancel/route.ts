@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id
   const card = payments.find((p) => p.method === "CARD")?._sum.amount ?? 0;
   const refund = { card, cash: order.paidAmount - card };
   if (order.paidAmount > 0) {
-    const short = await refundShort(session.storeId, order.branchId, work.drawerId, refund.cash);
+    const short = await refundShort(session.storeId, order.branchId, work.drawerId, refund.cash, refund.card);
     if (short) return NextResponse.json({ error: short }, { status: 409 });
   }
 

@@ -28,6 +28,8 @@ export type DebtRow = {
   dueDate: string;
   note: string | null;
   status: DebtStatus;
+  /** YYYY-MM-DD: the day the debt was given (written in or sold on debt). */
+  createdDate: string;
   /** The receipt number when the debt is a sale made on debt; null for one written in by hand. */
   receipt: string | null;
   payments: DebtPaymentRow[];
@@ -78,6 +80,7 @@ type EntryWithPayments = StatusInput & {
   phone: string | null;
   item: string;
   note: string | null;
+  createdAt: Date;
   payments: { id: string; amount: number; note: string | null; createdAt: Date }[];
 };
 
@@ -93,6 +96,7 @@ export function toDebtRow(entry: EntryWithPayments, today: string): DebtRow {
     dueDate: ymd(entry.dueDate),
     note: entry.note,
     status: debtStatus(entry, today),
+    createdDate: ymd(entry.createdAt),
     receipt: entry.saleId ? receiptNumber(entry.saleId) : null,
     payments: entry.payments.map((p) => ({ id: p.id, amount: p.amount, note: p.note, date: ymd(p.createdAt) })),
   };

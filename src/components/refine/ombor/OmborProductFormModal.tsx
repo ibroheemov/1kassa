@@ -37,7 +37,7 @@ export function OmborProductFormModal({
   product,
   installments = false,
 }: {
-  /** "Bo‘lib to‘lash" is on: the product's markups can be set. */
+  /** "Nasiya" is on: the product's markups can be set. */
   installments?: boolean;
   open: boolean;
   onClose: () => void;
@@ -455,7 +455,7 @@ function ProductForm({
       </div>
 
       {installments && (
-        <RfField label="Bo‘lib to‘lash ustamasi (%)" help="Bo‘lib sotilganda narx shu foizga oshadi. Bo‘sh qolsa, ustama yo‘q." group>
+        <RfField label="Nasiya ustamasi (%)" help="Nasiyaga sotilganda narx shu foizga oshadi. Bo‘sh qolsa, ustama yo‘q." group>
           <div className="rfm-grid-3">
             {INSTALLMENT_MONTHS.map((months) => (
               <span className="control" key={months}>

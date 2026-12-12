@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { isLoginTaken } from "@/lib/loginUnique";
 import { ALL_WEEKDAYS, normalizeWorkDays } from "@/lib/workDays";
+import { canSeePay } from "@/lib/payroll";
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/employees/[id]">) {
   const scope = await getScope();
@@ -34,9 +35,11 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/employees/
       position: body.position !== undefined ? body.position || null : employee.position,
       branchId: body.branchId !== undefined ? body.branchId || null : employee.branchId,
       phone: body.phone || null,
-      salary: Number(body.salary ?? employee.salary),
-      salaryType:
-        body.salaryType === "DAILY"
+      // Pay is changed only by those who may see it (see canSeePay); anyone else's edit leaves it as it was.
+      salary: canSeePay(scope) ? Number(body.salary ?? employee.salary) : employee.salary,
+      salaryType: !canSeePay(scope)
+        ? employee.salaryType
+        : body.salaryType === "DAILY"
           ? "DAILY"
           : body.salaryType === "HOURLY"
             ? "HOURLY"
@@ -79,7 +82,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/employees/
       active: body.active ?? employee.active,
     },
   });
-  return NextResponse.json({ employee: updated });
+  return NextResponse.json({ employee: { id: updated.id, name: updated.name } });
 }
 
 export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/employees/[id]">) {

@@ -270,7 +270,7 @@ async function losses(at: Where, range: DateRange) {
 
 async function installments(at: Where, range: DateRange) {
   const period = rangeInstants(range);
-  // Installments are the store's: customers pay at any branch (as on the Bo‘lib to‘lash page).
+  // Installments are the store's: customers pay at any branch (as on the Nasiya page).
   const [payments, down, { contracts }] = await Promise.all([
     prisma.creditPayment.aggregate({ where: { ledger: { storeId: at.storeId, plan: { isNot: null } }, createdAt: period }, _sum: { amount: true }, _count: true }),
     prisma.installmentPlan.aggregate({ where: { ledger: { storeId: at.storeId }, createdAt: period }, _sum: { downPayment: true }, _count: true }),

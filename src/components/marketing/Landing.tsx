@@ -22,13 +22,13 @@ const TELEGRAM_DISPLAY = "@BirKassaSupport";
 const TELEGRAM_HREF = "https://t.me/BirKassaSupport";
 
 // The platform's own top-level sections (src/components/refine/RefineShell.tsx nav), not invented
-// module names — e.g. there is no standalone "Nasiya" page (it's "Bo‘lib to‘lash" under Savdo),
+// module names — e.g. the "Nasiya" page (installments) sits under Savdo,
 // and "Buyurtmalar" is a feature a store switches on in Sozlamalar, not a default-on headline.
 const FEATURES = [
   {
     icon: ScanLine,
     title: "Savdo",
-    body: "Yangi sotuv, sotuvlar tarixi, kassa hisobi va bo‘lib to‘lash shartnomalari.",
+    body: "Yangi sotuv, sotuvlar tarixi, kassa hisobi va nasiya shartnomalari.",
   },
   {
     icon: Users,

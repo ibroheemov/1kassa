@@ -125,7 +125,7 @@ export type SupplierOrderDetail = {
     qty: number;
     totalCost: number;
     paidAmount: number;
-    paymentMethod: "CASH" | "CARD" | "CREDIT" | "MIXED" | "CUSTOM";
+    paymentMethod: "CASH" | "CARD" | "CREDIT" | "MIXED" | "CUSTOM" | "EXTERNAL";
     createdAt: string;
   }[];
 };

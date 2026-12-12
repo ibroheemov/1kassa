@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ShortOfMoney, assertPayout, orShort } from "@/lib/payout";
 import { prisma } from "@/lib/prisma";
 import { actingDrawerId } from "@/lib/shift";
 import { getScope } from "@/lib/scope";
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
     return NextResponse.json({ error: "Qabul qilinadigan miqdorni kiriting" }, { status: 400 });
   }
 
-  await prisma.$transaction(async (tx) => {
+  const done = await orShort(prisma.$transaction(async (tx) => {
     let totalReceivedSom = 0;
 
     for (const line of toReceive) {
@@ -118,11 +119,19 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
     }
 
     if (paymentMethod !== "CREDIT" && totalReceivedSom > 0) {
+      const drawerId = await actingDrawerId(scope.session, order.branchId);
+      await assertPayout(tx, {
+        storeId: scope.storeId,
+        branchId: order.branchId,
+        drawerId,
+        method: paymentMethod,
+        amount: totalReceivedSom,
+      });
       await tx.ledgerEntry.create({
         data: {
           storeId: scope.storeId,
           branchId: order.branchId,
-          drawerId: await actingDrawerId(scope.session, order.branchId),
+          drawerId,
           direction: "OUT",
           amount: totalReceivedSom,
           method: paymentMethod,
@@ -160,7 +169,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
         receivedAt: new Date(),
       },
     });
-  });
+  }));
+  if (done instanceof ShortOfMoney) return NextResponse.json({ error: done.message }, { status: 400 });
 
   return NextResponse.json({ order: await getSupplierOrderDetail(scope.storeId, order.id) });
 }

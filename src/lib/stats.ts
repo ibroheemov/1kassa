@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import type { DateRange } from "./dateRange";
 import { FIRST_COUNT_FROM } from "./cashHandover";
+import { BALANCE_FIX_CATEGORY } from "./balanceFix";
 
 // Ledger entries tagged with this category are cash movements for buying
 // inventory from suppliers. They reduce the cash balance like any other
@@ -27,6 +28,9 @@ export const SALE_CANCEL_CATEGORY = "Savdo bekor qilish";
 // so this doesn't double-count into profit — it just moves the money into the
 // Kassa cash/card balance once it's truly in hand.
 export const THIRD_PARTY_SETTLEMENT_CATEGORY = "Uchinchi tomon to'lovi";
+
+// Balance corrections (Naqd / Karta set to what is really there): never income, expense or profit.
+export { BALANCE_FIX_CATEGORY };
 
 export function startOfDay(d: Date) {
   const x = new Date(d);
@@ -233,7 +237,8 @@ export async function getFinanceReport(storeId: string, period: string | DateRan
       e.direction === "OUT" &&
       e.category !== SUPPLIER_PAYMENT_CATEGORY &&
       e.category !== SALE_CANCEL_CATEGORY &&
-      e.category !== LAYAWAY_PAYMENT_CATEGORY
+      e.category !== LAYAWAY_PAYMENT_CATEGORY &&
+      e.category !== BALANCE_FIX_CATEGORY
   );
   const expense = expenseEntries.reduce((sum, e) => sum + e.amount, 0);
 

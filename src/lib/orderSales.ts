@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { assertPayout } from "./payout";
 import { SALE_CANCEL_CATEGORY } from "./stats";
 import { changeStock } from "./stock";
 import { getMainBranchId } from "./branches";
@@ -118,6 +119,9 @@ export async function revertSaleForOrder(tx: Prisma.TransactionClient, order: Or
 
   const cashBack = sale.cashAmount + sale.cardAmount;
   if (cashBack > 0) {
+    const method = sale.cardAmount > 0 ? "CARD" : "CASH";
+    // The till and the card can't refund more than they hold (throws ShortOfMoney; see lib/payout.ts).
+    if (drawerId) await assertPayout(tx, { storeId: sale.storeId, branchId, drawerId, method, amount: cashBack });
     await tx.ledgerEntry.create({
       data: {
         storeId: sale.storeId,
@@ -125,7 +129,7 @@ export async function revertSaleForOrder(tx: Prisma.TransactionClient, order: Or
         drawerId,
         direction: "OUT",
         amount: cashBack,
-        method: sale.cardAmount > 0 ? "CARD" : "CASH",
+        method,
         category: SALE_CANCEL_CATEGORY,
         note: `Buyurtma bekor qilindi: ${sale.id}`,
       },

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { actingDrawerId, workDrawer } from "@/lib/shift";
-import { SUPPLIER_PAYMENT_CATEGORY, SALE_CANCEL_CATEGORY } from "@/lib/stats";
+import { BALANCE_FIX_CATEGORY, SUPPLIER_PAYMENT_CATEGORY, SALE_CANCEL_CATEGORY } from "@/lib/stats";
+import { ShortOfMoney, assertPayout, payoutMethod } from "@/lib/payout";
 
 function periodStart(period: string) {
   const now = new Date();
@@ -97,7 +98,13 @@ export async function GET(req: NextRequest) {
       direction: "OUT",
       OR: [
         { category: null },
-        { AND: [{ category: { not: SUPPLIER_PAYMENT_CATEGORY } }, { category: { not: SALE_CANCEL_CATEGORY } }] },
+        {
+          AND: [
+            { category: { not: SUPPLIER_PAYMENT_CATEGORY } },
+            { category: { not: SALE_CANCEL_CATEGORY } },
+            { category: { not: BALANCE_FIX_CATEGORY } },
+          ],
+        },
       ],
     },
     _sum: { amount: true },
@@ -144,10 +151,20 @@ export async function POST(req: NextRequest) {
   if (!amount || amount <= 0) {
     return NextResponse.json({ error: "Summani kiriting" }, { status: 400 });
   }
+  // Corrections are made on the Naqd / Karta cards (/api/ledger/balance), never typed in as a category.
+  if (body.category === BALANCE_FIX_CATEGORY) {
+    return NextResponse.json({ error: "Bu toifa faqat qoldiqni tuzatish uchun" }, { status: 400 });
+  }
 
-  // Taking money out needs an open shift; an income (such as the starting change) may be recorded without one.
+  const out = body.direction === "OUT";
+  // An expense may be paid from the till (Naqd), the card (Karta) or elsewhere ("Boshqa manba", the owner's own
+  // money); an income only comes in as cash or card.
+  const method = out ? payoutMethod(body.method) : body.method === "CARD" ? "CARD" : "CASH";
+
+  // Taking money out of the till or card needs an open shift; an income (such as the starting change) or an expense
+  // paid from elsewhere may be recorded without one.
   let drawerId: string;
-  if (body.direction === "OUT") {
+  if (out && method !== "EXTERNAL") {
     const work = await workDrawer(session, scope.branchId);
     if (!work.ok) return work.response;
     drawerId = work.drawerId;
@@ -155,18 +172,28 @@ export async function POST(req: NextRequest) {
     drawerId = await actingDrawerId(session, scope.branchId);
   }
 
-  const entry = await prisma.ledgerEntry.create({
-    data: {
-      storeId: session.storeId,
-      branchId: scope.branchId,
-      drawerId,
-      direction: body.direction === "OUT" ? "OUT" : "IN",
-      amount,
-      method: body.method === "CARD" ? "CARD" : "CASH",
-      category: body.category || null,
-      note: body.note || null,
-    },
-  });
+  const branchId = scope.branchId;
+  const entry = await prisma
+    .$transaction(async (tx) => {
+      if (out) await assertPayout(tx, { storeId: session.storeId, branchId, drawerId, method, amount, otherSource: true });
+      return tx.ledgerEntry.create({
+        data: {
+          storeId: session.storeId,
+          branchId,
+          drawerId,
+          direction: out ? "OUT" : "IN",
+          amount,
+          method,
+          category: body.category || null,
+          note: body.note || null,
+        },
+      });
+    })
+    .catch((error) => {
+      if (error instanceof ShortOfMoney) return error;
+      throw error;
+    });
+  if (entry instanceof ShortOfMoney) return NextResponse.json({ error: entry.message }, { status: 400 });
 
   return NextResponse.json({ entry }, { status: 201 });
 }

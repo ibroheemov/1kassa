@@ -43,7 +43,7 @@ const shortDate = (date: string) => date.split("-").reverse().join(".");
 
 type Store = { name: string; phone: string | null };
 
-/** Savdo -> Bo‘lib to‘lash: the installment contracts, their schedules and payments. */
+/** Savdo -> Nasiya: the installment contracts, their schedules and payments. */
 export function BolibTolashView({
   contracts,
   summary,
@@ -121,7 +121,7 @@ export function BolibTolashView({
             </svg>
             <CalendarClock className="xd-empty-ic" size={48} strokeWidth={1.75} aria-hidden="true" />
             <h4>Shartnoma yo‘q</h4>
-            <p>“Shartnoma qo‘shish” tugmasi yoki “Yangi sotuv” sahifasidagi “Bo‘lib to‘lash” orqali tuziladi.</p>
+            <p>“Shartnoma qo‘shish” tugmasi yoki “Yangi sotuv” sahifasidagi “Nasiya” orqali tuziladi.</p>
           </div>
         ) : (
           <div className="tbl-wrap">

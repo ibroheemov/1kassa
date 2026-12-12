@@ -9,8 +9,11 @@ import { WEEKDAY_LABELS, WEEKDAY_NAMES } from "@/lib/workDays";
 import { GroupedInput } from "../GroupedInput";
 import { RfCollapse, RfDrawer, RfField, RfSegment, RfSelect } from "../RfModal";
 import type { BranchOption } from "../filiallar/types";
-import { EmployeeAttendance } from "./EmployeeAttendance";
-import type { Period } from "./PayModal";
+import { monthLabel } from "@/lib/month";
+import type { PayrollRow } from "@/lib/payroll";
+import { AttendanceCalendar } from "./AttendanceCalendar";
+import { PayBreakdown } from "./PayBreakdown";
+import type { PayKind } from "./PayModal";
 import { TimeInput, readError, type SalaryType } from "./shared";
 
 function safeParseDescriptor(raw: string): number[] | null {
@@ -39,18 +42,29 @@ const SALARY_HINT: Record<SalaryType, string> = {
 
 
 /** Add / edit an employee (same /api/employees payload as the Old form), in a drawer. */
+export type DrawerTab = "attendance" | "pay" | "info";
+
 export function EmployeeFormDrawer({
   employee,
-  initialTab = "info",
-  period = "month",
+  initialTab = "attendance",
+  month,
+  canSeePay,
+  payReloadKey = 0,
+  onPay,
   branches,
   onClose,
   onSaved,
 }: {
   employee: Employee | null;
-  /** "attendance" opens the person's attendance records first (editing only). */
-  initialTab?: "info" | "attendance";
-  period?: Period;
+  /** The tab an existing employee opens on; a new one always gets the form. */
+  initialTab?: DrawerTab;
+  /** "YYYY-MM": the month the Davomat and Oylik tabs show (the page's month). */
+  month: string;
+  /** Shows the Oylik tab and the pay fields (see canSeePay in lib/payroll). */
+  canSeePay: boolean;
+  /** Bumped by the page after a payment, so the Oylik tab refetches. */
+  payReloadKey?: number;
+  onPay: (row: PayrollRow, kind: PayKind) => void;
   /** The store's branches (filiallar), for the Filial select. */
   branches: BranchOption[];
   onClose: () => void;
@@ -91,7 +105,9 @@ export function EmployeeFormDrawer({
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<"info" | "attendance">(employee ? initialTab : "info");
+  const [tab, setTab] = useState<DrawerTab>(
+    !employee ? "info" : initialTab === "pay" && !canSeePay ? "attendance" : initialTab,
+  );
   const [cameraBusy, setCameraBusy] = useState(false);
 
   const missing = {
@@ -121,8 +137,8 @@ export function EmployeeFormDrawer({
         login: login.trim(),
         password: password || undefined,
         isCourier,
-        salary,
-        salaryType,
+        // Left out when pay is hidden: the server keeps it as it was anyway.
+        ...(canSeePay ? { salary, salaryType } : {}),
         workDays,
         deductLateEarly,
         workStartTime: workStartTime || null,
@@ -147,7 +163,16 @@ export function EmployeeFormDrawer({
       onClose={onClose}
       busy={saving || cameraBusy}
       onSubmit={tab === "info" ? save : undefined}
-      title={employee ? employee.name : "Yangi xodim"}
+      title={
+        employee ? (
+          <>
+            {employee.name}
+            {tab !== "info" && <span className="xd-drawer-month"> · {monthLabel(month)}</span>}
+          </>
+        ) : (
+          "Yangi xodim"
+        )
+      }
       width={640}
       className="rfm-xl"
       footer={
@@ -169,33 +194,31 @@ export function EmployeeFormDrawer({
     >
       {employee && (
         <div className="seg xd-drawer-tabs" role="tablist" aria-label="Bo‘limlar">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "info"}
-            className={tab === "info" ? "is-active" : ""}
-            onClick={() => setTab("info")}
-          >
-            Ma’lumot
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "attendance"}
-            className={tab === "attendance" ? "is-active" : ""}
-            onClick={() => setTab("attendance")}
-          >
-            Davomat
-          </button>
+          {(
+            [
+              ["attendance", "Davomat"],
+              ...(canSeePay ? [["pay", "Oylik"]] : []),
+              ["info", "Ma’lumot"],
+            ] as [DrawerTab, string][]
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              className={tab === key ? "is-active" : ""}
+              onClick={() => setTab(key)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       )}
 
       {tab === "attendance" && employee ? (
-        <EmployeeAttendance
-          employee={{ id: employee.id, name: employee.name }}
-          initialPeriod={period}
-          onChanged={onSaved}
-        />
+        <AttendanceCalendar employee={employee} month={month} onChanged={onSaved} />
+      ) : tab === "pay" && employee ? (
+        <PayBreakdown employeeId={employee.id} month={month} reloadKey={payReloadKey} onPay={onPay} />
       ) : (
         <>
           <div className="xd-top">
@@ -315,6 +338,8 @@ export function EmployeeFormDrawer({
             </RfField>
           </div>
 
+          {canSeePay && (
+            <>
           <RfField label="Maosh turi" group>
             <RfSegment
               value={salaryType}
@@ -334,6 +359,9 @@ export function EmployeeFormDrawer({
               <span className="addon">so‘m</span>
             </span>
           </RfField>
+
+            </>
+          )}
 
           <RfCollapse
             title="Ish vaqti"

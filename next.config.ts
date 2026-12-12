@@ -10,7 +10,6 @@ const nextConfig: NextConfig = {
     return [
       { source: "/admin/yangi-dizayn", destination: "/admin", permanent: true },
       { source: "/admin/yangi-dizayn/:path*", destination: "/admin/:path*", permanent: true },
-      { source: "/admin/nasiya", destination: "/admin/qarz-daftari", permanent: true },
     ];
   },
   turbopack: {

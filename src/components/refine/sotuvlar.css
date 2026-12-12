@@ -473,3 +473,21 @@
 /* The receipt preview: the paper sits on a soft grey backdrop, as in the dialog after a new sale. */
 .refine-ds .sv-receipt .modal-b { padding: 18px var(--sp-6); background: var(--bg-subtle, var(--surface-2)); }
 .refine-ds .sv-receipt .rc-paper { margin-top: 7px; margin-bottom: 7px; filter: drop-shadow(0 4px 14px rgba(28, 41, 69, 0.14)); }
+
+/* A small action in a hero card's top-right corner (Moliya: edit the Naqd / Karta balance). */
+.refine-ds .sv-page .sv-hero-action { position: absolute; top: 14px; right: 14px; z-index: 1; }
+.refine-ds .sv-page .sv-hero-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--hero-ink);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+.refine-ds .sv-page .sv-hero-btn:hover { background: rgba(255, 255, 255, 0.28); }
+.refine-ds .sv-page .sv-hero-btn:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 2px; }

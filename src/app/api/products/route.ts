@@ -1,5 +1,6 @@
 import { productImageOmit, resolveSubmittedImages, withImageUrls } from "@/lib/productImageUrls";
 import { NextRequest, NextResponse } from "next/server";
+import { ShortOfMoney, assertPayout, orShort } from "@/lib/payout";
 import { prisma } from "@/lib/prisma";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { syncUsdPrices } from "@/lib/usdRate";
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest) {
     if (!supplier) return NextResponse.json({ error: "Yetkazib beruvchi topilmadi" }, { status: 404 });
   }
 
-  const product = await prisma.$transaction(async (tx) => {
+  const product = await orShort(prisma.$transaction(async (tx) => {
     const created = await tx.product.create({
       data: {
         storeId: session.storeId,
@@ -146,11 +147,13 @@ export async function POST(req: NextRequest) {
       });
 
       if (paymentMethod !== "CREDIT" && totalCost > 0) {
+        const drawerId = await actingDrawerId(session, branchId);
+        await assertPayout(tx, { storeId: session.storeId, branchId, drawerId, method: paymentMethod, amount: totalCost });
         await tx.ledgerEntry.create({
           data: {
             storeId: session.storeId,
             branchId,
-            drawerId: await actingDrawerId(session, branchId),
+            drawerId,
             direction: "OUT",
             amount: totalCost,
             method: paymentMethod,
@@ -162,7 +165,8 @@ export async function POST(req: NextRequest) {
     }
 
     return created;
-  });
+  }));
+  if (product instanceof ShortOfMoney) return NextResponse.json({ error: product.message }, { status: 400 });
 
   return NextResponse.json({ product }, { status: 201 });
 }

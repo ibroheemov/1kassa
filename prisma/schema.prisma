@@ -18,6 +18,9 @@ enum PaymentMethod {
   CREDIT
   MIXED
   CUSTOM
+  // "Boshqa manba": an expense the owner paid from elsewhere (his own pocket, another account). It is counted as an
+  // expense but never touches the till's cash or the card balance. Only ever on payouts (src/lib/payout.ts).
+  EXTERNAL
 }
 
 enum LedgerDirection {
@@ -980,9 +983,13 @@ model SalaryPayment {
   method        PaymentMethod     @default(CASH)
   note          String?
   ledgerEntryId String?
+  // "YYYY-MM": the month this pay is for (December's salary paid on 3 January is "2026-12"). Empty on payments made
+  // before it existed: those count for the month they were paid in.
+  forMonth      String?
   createdAt     DateTime          @default(now())
 
   @@index([storeId, employeeId, createdAt])
+  @@index([storeId, forMonth])
   @@index([branchId])
 }
 

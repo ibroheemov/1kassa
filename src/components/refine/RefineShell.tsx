@@ -64,7 +64,7 @@ const navEntries: NavEntry[] = [
   { href: "/admin", label: "Yangi sotuv", icon: ScanLine, group: "Savdo" },
   { href: "/admin/sotuvlar", label: "Sotuvlar", icon: Receipt, group: "Savdo" },
   { href: "/admin/kassa", label: "Kassa", icon: Landmark, group: "Savdo" },
-  { href: "/admin/bolib-tolash", label: "Bo‘lib to‘lash", icon: CalendarClock, group: "Savdo" },
+  { href: "/admin/nasiya", label: "Nasiya", icon: CalendarClock, group: "Savdo" },
   {
     href: MIJOZLAR,
     label: "Mijozlar",

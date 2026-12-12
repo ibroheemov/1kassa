@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { drawerRows } from "./drawers";
+import { formatSom } from "./format";
 
 // Records that change a drawer's cash outside sales and expenses. Two kinds:
 // - REMOVAL: cash is taken out; the balance drops by `cashAmount` once an admin approves.
@@ -82,15 +83,38 @@ export async function availableDrawer(db: Prisma.TransactionClient, storeId: str
   return expected - (await transferSums(db, storeId, branchId, drawerId, "PENDING")).in;
 }
 
+/** Card money the branch holds: card income minus card payouts. */
+export async function cardBalance(db: Prisma.TransactionClient, storeId: string, branchId: string) {
+  const where = { storeId, branchId, method: "CARD" as const };
+  const [cardIn, cardOut] = await Promise.all([
+    db.ledgerEntry.aggregate({ where: { ...where, direction: "IN" }, _sum: { amount: true } }),
+    db.ledgerEntry.aggregate({ where: { ...where, direction: "OUT" }, _sum: { amount: true } }),
+  ]);
+  return (cardIn._sum.amount ?? 0) - (cardOut._sum.amount ?? 0);
+}
+
 /**
- * The refusal when a refund would take more cash than a drawer holds, in a branch with several drawers (where
- * refunding from the wrong drawer is the usual cause); null when it is fine. A single-drawer branch is unchanged.
+ * The refusal when a refund would take more cash than the drawer holds, or more card money than the branch has;
+ * null when it is fine. The till's cash and the card balance never go below zero (see lib/payout.ts).
  */
-export async function refundShort(storeId: string, branchId: string, drawerId: string, cash: number) {
-  if (cash <= 0) return null;
-  if ((await prisma.drawer.count({ where: { branchId, active: true } })) < 2) return null;
-  if (cash <= (await availableDrawer(prisma, storeId, branchId, drawerId))) return null;
-  return "Bu kassada qaytarish uchun yetarli naqd pul yo‘q. Savdoni naqd pul tushgan kassadan bekor qiling.";
+export async function refundShort(storeId: string, branchId: string, drawerId: string, cash: number, card = 0) {
+  if (cash > 0) {
+    const held = await availableDrawer(prisma, storeId, branchId, drawerId);
+    if (cash > held) {
+      // With several tills the usual cause is refunding from the wrong one.
+      const several = (await prisma.drawer.count({ where: { branchId, active: true } })) > 1;
+      return several
+        ? "Bu kassada qaytarish uchun yetarli naqd pul yo‘q. Savdoni naqd pul tushgan kassadan bekor qiling."
+        : `Kassada qaytarish uchun yetarli naqd pul yo‘q: ${formatSom(Math.max(0, held))} bor. Avval kassaga kirim qiling.`;
+    }
+  }
+  if (card > 0) {
+    const held = await cardBalance(prisma, storeId, branchId);
+    if (card > held) {
+      return `Kartada qaytarish uchun yetarli pul yo‘q: ${formatSom(Math.max(0, held))} bor. Avval kartaga kirim qiling.`;
+    }
+  }
+  return null;
 }
 
 /** A concurrent request that touched the same rows makes a serializable transaction fail with P2034. */

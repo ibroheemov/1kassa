@@ -130,7 +130,11 @@ function EntryForm({
   lockDirection: boolean;
 }) {
   const [direction, setDirection] = useState<"IN" | "OUT">(entry?.direction ?? defaultDirection);
-  const [method, setMethod] = useState<"CASH" | "CARD">(entry?.method === "CARD" ? "CARD" : "CASH");
+  // "Boshqa manba" (EXTERNAL): an expense the owner paid from his own pocket or another account; it is counted as an
+  // expense but leaves the till's cash and the card balance alone. Only for a Chiqim.
+  const [method, setMethod] = useState<"CASH" | "CARD" | "EXTERNAL">(
+    entry?.method === "CARD" ? "CARD" : entry?.method === "EXTERNAL" ? "EXTERNAL" : "CASH",
+  );
   const [amount, setAmount] = useState(entry ? String(entry.amount) : "");
   const [category, setCategory] = useState(entry?.category ?? "");
   const [categories, setCategories] = useState<string[]>([]);
@@ -216,6 +220,7 @@ function EntryForm({
             onChange={(next) => {
               setDirection(next);
               setCategory("");
+              if (next === "IN" && method === "EXTERNAL") setMethod("CASH");
             }}
             ariaLabel="Turi"
             options={[
@@ -233,15 +238,31 @@ function EntryForm({
         </span>
       </RfField>
 
-      <RfField label="To‘lov turi" group>
+      <RfField
+        label={direction === "OUT" ? "Qayerdan to‘landi" : "To‘lov turi"}
+        group
+        help={
+          method === "EXTERNAL"
+            ? "O‘z cho‘ntagingizdan yoki boshqa hisobdan: xarajat sifatida yoziladi, kassa va karta qoldig‘i o‘zgarmaydi."
+            : undefined
+        }
+      >
         <RfSegment
           value={method}
           onChange={setMethod}
           ariaLabel="To‘lov turi"
-          options={[
-            ["CASH", "Naqd"],
-            ["CARD", "Karta"],
-          ]}
+          options={
+            direction === "OUT"
+              ? [
+                  ["CASH", "Kassadan (naqd)"],
+                  ["CARD", "Kartadan"],
+                  ["EXTERNAL", "Boshqa manba"],
+                ]
+              : [
+                  ["CASH", "Naqd"],
+                  ["CARD", "Karta"],
+                ]
+          }
         />
       </RfField>
 

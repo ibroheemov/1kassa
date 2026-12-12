@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { actingDrawerId } from "@/lib/shift";
 import { getScope } from "@/lib/scope";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
+import { ShortOfMoney, assertPayout, payoutMethod } from "@/lib/payout";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[id]/pay">) {
   const scope = await getScope();
@@ -17,7 +18,9 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[
   if (!supplier) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
 
   const body = await req.json();
-  const method = body.method === "CARD" ? "CARD" : "CASH";
+  // Naqd / Karta come out of the till and card balance; "Boshqa manba" (EXTERNAL) is the owner's own money.
+  const method = payoutMethod(body.method);
+  const drawerId = await actingDrawerId(session, branchId);
   const payCurrency = body.currency === "usd" ? "usd" : "som";
   let amount = Math.max(0, Number(body.amount) || 0);
   if (amount <= 0) return NextResponse.json({ error: "Summani kiriting" }, { status: 400 });
@@ -62,12 +65,13 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[
         remainingUsd -= payUsd;
       }
 
+      await assertPayout(tx, { storeId: session.storeId, branchId, drawerId, method, amount: somTotal, otherSource: true });
       const note = `Ta'minotchiga to'lov: ${supplier.name} ($${amount.toFixed(2)})`;
       await tx.ledgerEntry.create({
         data: {
           storeId: session.storeId,
           branchId,
-          drawerId: await actingDrawerId(session, branchId),
+          drawerId,
           direction: "OUT",
           amount: somTotal,
           method,
@@ -89,7 +93,11 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[
       });
 
       return somTotal;
+    }).catch((error) => {
+      if (error instanceof ShortOfMoney) return error;
+      throw error;
     });
+    if (somEquivalent instanceof ShortOfMoney) return NextResponse.json({ error: somEquivalent.message }, { status: 400 });
 
     return NextResponse.json({ ok: true, somEquivalent });
   }
@@ -106,7 +114,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[
       ? `Ta'minotchiga to'lov: ${supplier.name} ($${paidUsdAmount.toFixed(2)} x ${paidUsdRate})`
       : `Ta'minotchiga to'lov: ${supplier.name}`;
 
-  await prisma.$transaction(async (tx) => {
+  const short = await prisma.$transaction(async (tx) => {
+    await assertPayout(tx, { storeId: session.storeId, branchId, drawerId, method, amount, otherSource: true });
     let remaining = amount;
     const allocations: { receiptId: string; amount: number }[] = [];
     for (const r of payable) {
@@ -122,7 +131,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[
       data: {
         storeId: session.storeId,
         branchId,
-        drawerId: await actingDrawerId(session, branchId),
+        drawerId,
         direction: "OUT",
         amount,
         method,
@@ -141,7 +150,14 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/suppliers/[
         receipts: { create: allocations },
       },
     });
-  });
+  }).then(
+    () => null,
+    (error) => {
+      if (error instanceof ShortOfMoney) return error;
+      throw error;
+    },
+  );
+  if (short) return NextResponse.json({ error: short.message }, { status: 400 });
 
   return NextResponse.json({ ok: true });
 }

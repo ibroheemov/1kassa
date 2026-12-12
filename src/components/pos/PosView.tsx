@@ -410,7 +410,7 @@ export function PosView({
       items: data.items,
       total: data.total,
       discountAmount,
-      method: `Bo‘lib to‘lash · ${terms.months} oy`,
+      method: `Nasiya · ${terms.months} oy`,
       customerName: name,
       createdAt: new Date(),
       number: receiptNumber(data.saleId),

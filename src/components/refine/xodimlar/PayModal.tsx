@@ -5,49 +5,36 @@ import { Banknote, Gift } from "lucide-react";
 import { formatSom } from "@/lib/format";
 import { GroupedInput } from "../GroupedInput";
 import { RfField, RfModal, RfSegment } from "../RfModal";
+import { monthLabel } from "@/lib/month";
 import { readError } from "./shared";
 
-export type Period = "today" | "week" | "month";
-export const PERIOD_LABELS: Record<Period, string> = { today: "Bugun", week: "Shu hafta", month: "Shu oy" };
 
-export type PayrollRow = {
-  id: string;
-  name: string;
-  salaryType: "MONTHLY" | "DAILY" | "HOURLY";
-  totalHours?: number;
-  salary: number;
-  presentDays: number;
-  absentDays: number;
-  deduction: number;
-  partialDays: number;
-  partialDeduction: number;
-  pay: number;
-  paid: number;
-  remaining: number;
-  bonus: number;
-  salesCount: number;
-  salesTotal: number;
-  salesProfit: number;
-};
+export type { PayrollRow } from "@/lib/payroll";
+import type { PayrollRow } from "@/lib/payroll";
 
 export type PayKind = "SALARY" | "BONUS";
 
 export function PayModal({
   row,
   kind,
-  periodLabel,
+  month,
+  nested = false,
   onClose,
   onPaid,
 }: {
   row: PayrollRow;
   kind: PayKind;
-  periodLabel: string;
+  /** "YYYY-MM": the month the pay is for. */
+  month: string;
+  /** Opened from the employee drawer: shown above it. */
+  nested?: boolean;
   onClose: () => void;
   onPaid: () => void;
 }) {
   const bonus = kind === "BONUS";
   const [amount, setAmount] = useState(!bonus && row.remaining > 0 ? String(row.remaining) : "");
-  const [method, setMethod] = useState<"CASH" | "CARD">("CASH");
+  // "Boshqa manba": paid from the owner's own pocket; counted as an expense but the till and card stay as they are.
+  const [method, setMethod] = useState<"CASH" | "CARD" | "EXTERNAL">("CASH");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [amountError, setAmountError] = useState("");
@@ -70,7 +57,7 @@ export function PayModal({
     const res = await fetch("/api/payroll/pay", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ employeeId: row.id, amount: Number(amount), method, note, kind }),
+      body: JSON.stringify({ employeeId: row.id, amount: Number(amount), method, note, kind, month }),
     });
     setSaving(false);
     if (!res.ok) {
@@ -83,13 +70,14 @@ export function PayModal({
   return (
     <RfModal
       open
+      nested={nested}
       onClose={onClose}
       busy={saving}
       onSubmit={pay}
       width={520}
       className="rfm-xl"
       title={bonus ? "Mukofot berish" : "Oylik to‘lash"}
-      description={`${row.name} · ${periodLabel.toLowerCase()}`}
+      description={`${row.name} · ${monthLabel(month)}`}
       icon={bonus ? <Gift className="ic" size={20} /> : <Banknote className="ic" size={20} />}
       footer={
         <>
@@ -126,7 +114,7 @@ export function PayModal({
             </div>
           </div>
           <p className="xd-note">
-            Mukofot hisoblangan oylikka qo‘shimcha to‘lov hisoblanadi va oylik qoldig‘ini kamaytirmaydi. Shu davrda
+            Mukofot hisoblangan oylikka qo‘shimcha to‘lov hisoblanadi va oylik qoldig‘ini kamaytirmaydi. Shu oy uchun
             berilgan mukofotlar: <b>{formatSom(row.bonus)}</b>
           </p>
         </>
@@ -141,7 +129,7 @@ export function PayModal({
             <b>{formatSom(row.paid)}</b>
           </div>
           <div>
-            <span>Qoldiq</span>
+            <span>To‘lanishi kerak</span>
             <b className="xd-pos">{formatSom(row.remaining)}</b>
           </div>
         </div>
@@ -154,14 +142,23 @@ export function PayModal({
         </span>
       </RfField>
 
-      <RfField label="To‘lov turi" group>
+      <RfField
+        label="Qayerdan to‘landi"
+        group
+        help={
+          method === "EXTERNAL"
+            ? "O‘z cho‘ntagingizdan yoki boshqa hisobdan: xarajat sifatida yoziladi, kassa va karta qoldig‘i o‘zgarmaydi."
+            : undefined
+        }
+      >
         <RfSegment
           value={method}
           onChange={setMethod}
-          ariaLabel="To‘lov turi"
+          ariaLabel="Qayerdan to‘landi"
           options={[
-            ["CASH", "Naqd"],
-            ["CARD", "Karta"],
+            ["CASH", "Kassadan (naqd)"],
+            ["CARD", "Kartadan"],
+            ["EXTERNAL", "Boshqa manba"],
           ]}
         />
       </RfField>

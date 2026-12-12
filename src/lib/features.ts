@@ -21,8 +21,8 @@ export const FEATURES: FeatureDefinition[] = [
   },
   {
     key: "installments",
-    label: "Bo‘lib to‘lash",
-    description: "Kassada va “Bo‘lib to‘lash” sahifasida yangi shartnoma tuzish mumkin. O‘chirilsa, mavjud shartnomalar sahifada qoladi.",
+    label: "Nasiya",
+    description: "Kassada va “Nasiya” sahifasida yangi shartnoma tuzish mumkin. O‘chirilsa, mavjud shartnomalar sahifada qoladi.",
     area: "Savdo",
     default: true,
   },

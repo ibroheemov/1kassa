@@ -38,7 +38,7 @@ export function payCredit(p: {
       where: { id: ledger.id },
       data: { paidAmount: { increment: p.amount }, ...(next ? { dueDate: new Date(next.date) } : {}) },
     });
-    const label = ledger.plan ? "Bo‘lib to‘lash to‘lovi" : "Nasiya to'lovi";
+    const label = "Nasiya to‘lovi";
     await tx.ledgerEntry.create({
       data: {
         storeId: p.storeId,

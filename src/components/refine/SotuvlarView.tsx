@@ -41,6 +41,7 @@ const METHODS: [SalesMethodFilter, string][] = [
   ["CASH", "Naqd"],
   ["CARD", "Karta"],
   ["CREDIT", "Nasiya"],
+  ["DEBT", "Qarzga"],
   ["MIXED", "Aralash"],
   ["CUSTOM", "Boshqa"],
 ];
@@ -59,6 +60,8 @@ function methodTone(method: string) {
       return "badge-info";
     case "CREDIT":
       return "badge-warning";
+    case "DEBT":
+      return "badge-danger";
     case "MIXED":
       return "badge-accent";
     default:

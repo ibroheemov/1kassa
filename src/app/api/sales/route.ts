@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const items: CartItem[] = body.items ?? [];
   let paymentMethod: "CASH" | "CARD" | "CREDIT" | "MIXED" | "CUSTOM" = body.paymentMethod;
-  // "Bo'lib to'lash": the cash and card parts are the down payment, the rest becomes a nasiya with a monthly
+  // "Nasiya" (installments): the cash and card parts are the down payment, the rest becomes a nasiya with a monthly
   // schedule. The server prices it from the products' markups, or the one the seller typed for this sale
   // (`markupPercent`), so the client sends no total.
   const installment: { months: InstallmentMonths; firstDueDate: string; markupPercent?: number | null } | null = body.installment ?? null;
@@ -60,12 +60,12 @@ export async function POST(req: NextRequest) {
   });
   // Credit is given either as an installment contract or as a debt in Qarz daftari.
   if (!installment && !debt && (paymentMethod === "CREDIT" || creditAmount > 0)) {
-    return NextResponse.json({ error: "Qarzga savdo uchun “Qarzga” yoki “Bo‘lib to‘lash”ni tanlang" }, { status: 400 });
+    return NextResponse.json({ error: "Qarzga savdo uchun “Qarzga” yoki “Nasiya”ni tanlang" }, { status: 400 });
   }
   if (debt) {
     const today = todayYmd();
     const refuse = (error: string) => NextResponse.json({ error }, { status: 400 });
-    if (installment) return refuse("“Qarzga” va “Bo‘lib to‘lash” birga bo‘lmaydi");
+    if (installment) return refuse("“Qarzga” va “Nasiya” birga bo‘lmaydi");
     if (!resolveFeatures(store?.features).debtBook) return refuse("Qarz daftari yoqilmagan");
     if (!isYmd(debt.dueDate) || debt.dueDate < today || debt.dueDate > addMonths(today, 12)) {
       return refuse("Qarz muddati bugundan bir yilgacha bo‘lishi kerak");
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
   if (installment) {
     const today = todayYmd();
     const refuse = (error: string) => NextResponse.json({ error }, { status: 400 });
-    if (!resolveFeatures(store?.features).installments) return refuse("Bo‘lib to‘lash yoqilmagan");
+    if (!resolveFeatures(store?.features).installments) return refuse("Nasiya yoqilmagan");
     if (!INSTALLMENT_MONTHS.includes(installment.months)) return refuse("Muddatni tanlang");
     if (!isYmd(installment.firstDueDate) || installment.firstDueDate < today || installment.firstDueDate > addMonths(today, 2)) {
       return refuse("Birinchi to‘lov sanasi bugundan ikki oygacha bo‘lishi kerak");
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
     if (markup != null && !(typeof markup === "number" && markup >= 0 && markup <= MAX_MARKUP_PERCENT)) {
       return refuse(`Ustama 0 dan ${MAX_MARKUP_PERCENT} foizgacha bo‘lishi kerak`);
     }
-    if (!customerId) return refuse("Bo‘lib to‘lash uchun mijoz tanlang");
+    if (!customerId) return refuse("Nasiya uchun mijoz tanlang");
     if (Object.keys(customAmounts).length) return refuse("Boshlang‘ich to‘lov faqat naqd yoki karta bo‘ladi");
   }
   const deferredConfig: Record<string, boolean> =

@@ -5,6 +5,7 @@ import { branchWhere, getScope } from "@/lib/scope";
 import { isLoginTaken } from "@/lib/loginUnique";
 import { ensureMainBranch } from "@/lib/branches";
 import { normalizeWorkDays } from "@/lib/workDays";
+import { canSeePay } from "@/lib/payroll";
 
 export async function GET() {
   const scope = await getScope();
@@ -51,8 +52,13 @@ export async function POST(req: NextRequest) {
       login,
       passwordHash,
       isCourier: Boolean(body.isCourier),
-      salary: Number(body.salary ?? 0),
-      salaryType: body.salaryType === "DAILY" ? "DAILY" : body.salaryType === "HOURLY" ? "HOURLY" : "MONTHLY",
+      // Pay is set only by those who may see it (see canSeePay).
+      ...(canSeePay(scope)
+        ? {
+            salary: Number(body.salary ?? 0),
+            salaryType: body.salaryType === "DAILY" ? "DAILY" : body.salaryType === "HOURLY" ? "HOURLY" : "MONTHLY",
+          }
+        : {}),
       // Left out (for example by the Old design form): the database default, every day.
       ...(normalizeWorkDays(body.workDays) ? { workDays: normalizeWorkDays(body.workDays)! } : {}),
       deductLateEarly: Boolean(body.deductLateEarly),
@@ -67,5 +73,5 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  return NextResponse.json({ employee }, { status: 201 });
+  return NextResponse.json({ employee: { id: employee.id, name: employee.name } }, { status: 201 });
 }

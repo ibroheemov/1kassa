@@ -1468,7 +1468,8 @@ function PayForm({
   const [debt, setDebt] = useState<DebtBreakdown | null>(null);
   const [unit, setUnit] = useState<"som" | "usd">("som");
   const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState<"CASH" | "CARD">("CASH");
+  // "Boshqa manba": paid from the owner's own pocket; counted as an expense but the till and card stay as they are.
+  const [method, setMethod] = useState<"CASH" | "CARD" | "EXTERNAL">("CASH");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const idsKey = receiptIds?.join(",") ?? "";
@@ -1604,16 +1605,32 @@ function PayForm({
         </div>
 
         <div className="field">
-          <span className="label">To‘lov usuli</span>
-          <div className="seg yb-tabs" role="tablist" aria-label="To‘lov usuli">
-            <button type="button" role="tab" aria-selected={method === "CASH"} className={method === "CASH" ? "is-active" : ""} onClick={() => setMethod("CASH")}>
-              Naqd
-            </button>
-            <button type="button" role="tab" aria-selected={method === "CARD"} className={method === "CARD" ? "is-active" : ""} onClick={() => setMethod("CARD")}>
-              Karta
-            </button>
+          <span className="label">Qayerdan to‘landi</span>
+          <div className="seg yb-tabs" role="tablist" aria-label="Qayerdan to‘landi">
+            {(
+              [
+                ["CASH", "Kassadan (naqd)"],
+                ["CARD", "Kartadan"],
+                ["EXTERNAL", "Boshqa manba"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={method === value}
+                className={method === value ? "is-active" : ""}
+                onClick={() => setMethod(value)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <span className="help">To‘lov Moliya daftariga chiqim sifatida yoziladi.</span>
+          <span className="help">
+            {method === "EXTERNAL"
+              ? "O‘z cho‘ntagingizdan yoki boshqa hisobdan: xarajat sifatida yoziladi, kassa va karta qoldig‘i o‘zgarmaydi."
+              : "To‘lov Moliya daftariga chiqim sifatida yoziladi."}
+          </span>
         </div>
 
         {error && <div className="alert alert-danger">{error}</div>}
