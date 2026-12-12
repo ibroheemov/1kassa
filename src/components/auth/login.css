@@ -1,15 +1,38 @@
-/* /login in the New design: a single centered card on the app background, built from the Refine classes
-   (.card, .seg, .field, .control, .btn) so it reads as part of the /admin dashboard. */
+/* /login in the New design: the form sits straight on a white page (no card), in the soft style: large text,
+   filled fields without borders. Built from the Refine classes (.seg, .field, .control, .btn) so it reads
+   as part of the /admin dashboard. */
 
-.refine-ds.lg-root {min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--sp-4);}
-.refine-ds .lg-wrap {width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: var(--sp-6);}
-.refine-ds .lg-brand {display: flex; justify-content: center; color: var(--text-strong);}
-.refine-ds .lg-card {padding: var(--sp-8) var(--sp-6) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-5);}
-.refine-ds .lg-head h1 {font-size: var(--fs-2xl); font-weight: var(--fw-bold); line-height: var(--lh-snug); letter-spacing: var(--tr-tight); color: var(--text-strong);}
-.refine-ds .lg-head p {margin-top: 4px; font-size: var(--fs-sm); color: var(--text-3);}
-.refine-ds .lg-card .seg {display: flex;}
-.refine-ds .lg-card .seg button {flex: 1; justify-content: center;}
-.refine-ds .lg-fields {display: flex; flex-direction: column; gap: var(--sp-4);}
-.refine-ds .lg-card .alert {padding: 10px var(--sp-3); font-size: var(--fs-sm); color: var(--danger-text);}
+.refine-ds.lg-root {min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--sp-6) var(--sp-4); background: var(--surface);}
+.refine-ds .lg-wrap {width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: var(--sp-10);}
+/* Logo: same sizes and spacing as the sidebar's (.sb-brand + .brand-mark + .rf-brand-word). */
+.refine-ds .lg-brand {display: flex; justify-content: center; align-items: center; gap: 12px; color: var(--text-strong);}
+.refine-ds .lg-mark {width: 48px; height: 54px; flex: 0 0 48px; display: grid; place-items: center;} /* mark a little larger than the sidebar's */
+.refine-ds .lg-word {margin-left: -7px; padding-top: 5px;}
+.refine-ds .lg-card {display: flex; flex-direction: column; gap: var(--sp-6);}
+
+/* Who is signing in: a large segmented switch */
+.refine-ds .lg-card .seg {display: flex; padding: 5px; border-radius: 16px; background: var(--field);}
+.refine-ds .lg-card .seg button {flex: 1; justify-content: center; height: 46px; border-radius: 12px; font-size: var(--fs-lg);}
+
+/* Large, filled fields */
+.refine-ds .lg-fields {display: flex; flex-direction: column; gap: var(--sp-5);}
+.refine-ds .lg-card .label {font-size: 15px;}
+.refine-ds .lg-card .field {gap: 8px;}
+.refine-ds .lg-card .control {height: 56px; padding: 0 var(--sp-4); border-color: transparent; border-radius: 14px; background: var(--field); box-shadow: none; font-size: var(--fs-lg);}
+.refine-ds .lg-card .control:hover {border-color: transparent; background: var(--field-hover);}
+.refine-ds .lg-card .control:focus-within {border-color: var(--primary); background: var(--surface); box-shadow: var(--ring);}
+.refine-ds .lg-card .control input {font-size: var(--fs-lg);}
+.refine-ds .lg-card .control .addon {font-size: var(--fs-lg);}
+.refine-ds .lg-card .help {font-size: var(--fs-sm);}
+/* Show/hide password: sits at the field's right edge */
+.refine-ds .lg-card .lg-eye {width: 40px; height: 40px; margin-right: -8px; flex: 0 0 40px; border-radius: 10px; color: var(--text-3);}
+.refine-ds .lg-card .lg-eye:hover {color: var(--text-strong);}
+
+/* Browser autofill paints its own pale-blue box inside the field; keep the field's colour instead. */
+.refine-ds .lg-card .control input:-webkit-autofill {-webkit-box-shadow: 0 0 0 100px var(--field) inset; -webkit-text-fill-color: var(--text-strong); caret-color: var(--text-strong);}
+.refine-ds .lg-card .control:focus-within input:-webkit-autofill {-webkit-box-shadow: 0 0 0 100px var(--surface) inset;}
+
+.refine-ds .lg-card .btn-lg {height: 56px; border-radius: 14px; font-size: var(--fs-lg); margin-top: var(--sp-2);}
+.refine-ds .lg-card .alert {padding: 12px var(--sp-4); border-radius: 14px; font-size: var(--fs-md); color: var(--danger-text);}
 .refine-ds .lg-spin {animation: lg-spin 1s linear infinite;}
 @keyframes lg-spin {to {transform: rotate(360deg);}}

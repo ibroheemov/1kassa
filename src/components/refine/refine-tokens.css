@@ -12,8 +12,8 @@
   /* ---------- Color: surfaces ---------- */
   --bg-app: #F4F6FA;          /* primary background (page) */
   --bg-subtle: #EDF0F5;       /* secondary background (wells, track) */
-  --bg-sidebar: #0F1830;      /* navigation rail / sidebar */
-  --bg-sidebar-2: #16213D;    /* sidebar raised (search, footer card) */
+  --bg-sidebar: #22252D;      /* navigation rail / sidebar: same as the dark theme's (Nocturne surface-2) */
+  --bg-sidebar-2: #2A2E38;    /* sidebar raised (search, footer card): Nocturne surface-3 */
   --bg-header: #FFFFFF;       /* top bar */
   --surface: #FFFFFF;         /* cards */
   --surface-2: #F8F9FC;       /* nested panels inside cards */
@@ -112,31 +112,36 @@
 .refine-legacy.theme-dark,
 .theme-dark .figma-pos,
 .theme-dark .refine-legacy {
-  --bg-app: #0A0F1D; --bg-subtle: #0F1628; --bg-sidebar: #070B16; --bg-sidebar-2: #111A30;
-  --bg-header: #0D1324; --surface: #111A2D; --surface-2: #162036; --surface-raised: #18223A;
-  --field: #172137; --field-hover: #1C2741; --overlay: rgba(2, 5, 12, .66);
-  --primary: #3567F0; --primary-hover: #2A58D9; --primary-active: #2550CC;  /* white text ≥ 4.8:1 */
-  --primary-soft: rgba(76, 125, 255, .14); --primary-soft-2: rgba(76, 125, 255, .22);
-  --primary-border: rgba(102, 144, 255, .5); --primary-text: #8CAEFF; --on-primary: #FFFFFF;
-  --accent: #FF9A45; --accent-soft: rgba(255, 154, 69, .14); --accent-text: #FFB077;
-  --success-soft: rgba(38, 194, 129, .13); --success-border: rgba(38, 194, 129, .35); --success-text: #4FD69E;
-  --warning-soft: rgba(240, 170, 40, .13); --warning-border: rgba(240, 170, 40, .35); --warning-text: #F4BE5C;
-  --danger-soft: rgba(255, 92, 112, .13); --danger-border: rgba(255, 92, 112, .38); --danger-text: #FF8494;
-  --info-soft: rgba(64, 160, 255, .13); --info-border: rgba(64, 160, 255, .35); --info-text: #6DB6FF;
-  --neutral-soft: rgba(255,255,255,.07); --neutral-text: #B3BDD0;
-  --text-strong: #F3F6FC; --text: #D6DCE8; --text-2: #A5B0C4; --text-3: #8892A8;
-  --text-placeholder: #7F8BA6; --text-disabled: #6C7893;
-  --text-faint: #4D576D;
-  --icon-idle: #7C88A4;
-  --line: #222C45; --line-soft: #1A2339; --line-strong: #2F3A57;
+  /* Surfaces & backgrounds: "Nocturne UI — Dashboard Design System" (bg → surface-4):
+     bg #111216 · bg-2 #15161B · surface #1B1D23 · surface-2 #22252D · surface-3 #2A2E38 · surface-4 #363B48 */
+  --bg-app: #1B1D23; --bg-subtle: #15161B; --bg-sidebar: #22252D; --bg-sidebar-2: #2A2E38;
+  --bg-header: #1B1D23; --surface: #1B1D23; --surface-2: #22252D; --surface-raised: #22252D;
+  --field: #22252D; --field-hover: #2A2E38; --overlay: rgba(6, 7, 9, .66);
+  /* Accents & status: Nocturne (solid · text-on-dark · soft fill). --accent is the secondary accent = --n-secondary. */
+  --primary: #246BFD; --primary-hover: #3B7BFF; --primary-active: #1C58D6;
+  --primary-soft: rgba(36, 107, 253, .15); --primary-soft-2: rgba(36, 107, 253, .24);
+  --primary-border: rgba(36, 107, 253, .5); --primary-text: #7AA3FF; --on-primary: #FFFFFF;
+  --accent: #A06EFF; --accent-soft: rgba(160, 110, 255, .15); --accent-text: #BC98FF;
+  --success: #2EE2A0; --success-soft: rgba(46, 226, 160, .13); --success-border: rgba(46, 226, 160, .28); --success-text: #45E0A9;
+  --warning: #FFB547; --warning-soft: rgba(255, 181, 71, .14); --warning-border: rgba(255, 181, 71, .3); --warning-text: #FFC266;
+  --danger: #FF2E6C; --danger-soft: rgba(255, 46, 108, .14); --danger-border: rgba(255, 46, 108, .32); --danger-text: #FF7099; --danger-hover: #FF4B81;
+  --info: #38B6FF; --info-soft: rgba(56, 182, 255, .14); --info-border: rgba(56, 182, 255, .3); --info-text: #6CC8FF;
+  --neutral-soft: rgba(255,255,255,.07); --neutral-text: #B6BACB;
+  /* Text: Nocturne --n-text #F1F2F6 · --n-text-2 #B6BACB · --n-text-3 #8C91A8 · --n-text-disabled #5A5F73 */
+  --text-strong: #F1F2F6; --text: #F1F2F6; --text-2: #B6BACB; --text-3: #8C91A8;
+  --text-placeholder: #8C91A8; --text-disabled: #5A5F73;
+  --text-faint: #464A57;
+  --icon-idle: #8C91A8;
+  /* Lines: Nocturne --n-border / --n-divider / --n-border-strong */
+  --line: #2B2E38; --line-soft: rgba(255, 255, 255, .06); --line-strong: #3B404D;
   --hover: rgba(255, 255, 255, .045); --active: rgba(255, 255, 255, .08);
-  --ring: 0 0 0 3px rgba(76, 125, 255, .38);
-  --ring-danger-btn: 0 0 0 3px rgba(255, 92, 112, .38);
+  --ring: 0 0 0 3px rgba(36, 107, 253, .38);
+  --ring-danger-btn: 0 0 0 3px rgba(255, 46, 108, .38);
   --c1: #4C7DFF; --c2: #FF9A45; --c3: #2EC4A8; --c4: #A58BFF; --c5: #56627C;
-  --c1-soft: rgba(76,125,255,.25); --c2-soft: rgba(255,154,69,.25); --grid: #1B2439;
+  --c1-soft: rgba(76,125,255,.25); --c2-soft: rgba(255,154,69,.25); --grid: rgba(255, 255, 255, .06);
   --sh-xs: 0 1px 2px rgba(0,0,0,.3); --sh-sm: 0 1px 2px rgba(0,0,0,.3), 0 0 0 1px rgba(255,255,255,.03);
   --sh-md: 0 8px 20px -6px rgba(0,0,0,.5); --sh-lg: 0 20px 44px -12px rgba(0,0,0,.6);
-  --sh-xl: 0 32px 80px -16px rgba(0,0,0,.7); --sh-primary: 0 8px 20px -6px rgba(76,125,255,.55);
+  --sh-xl: 0 32px 80px -16px rgba(0,0,0,.7); --sh-primary: 0 10px 28px -8px rgba(36, 107, 253, .7);
 }
 
 /* Bridge: Old design components (Tailwind) read --accent, --border, --surface-muted ... Map those names to the

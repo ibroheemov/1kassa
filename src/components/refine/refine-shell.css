@@ -19,6 +19,12 @@
   overflow-y: auto;
 }
 
+/* Dark: the sidebar (#22252D) is only one step above the page (#1B1D23), so a 1px Nocturne border
+   marks its edge, the way the top bar's bottom border does. */
+.refine-ds.theme-dark .rf-shell > .sb {
+  border-right: 1px solid var(--line);
+}
+
 /* Short windows: drop the "Bosqichma-bosqich o'tish" info card so the footer (theme, Chiqish, user) stays in view. */
 @media (max-height: 820px) {
   .refine-ds .rf-shell > .sb .sb-card {
@@ -239,6 +245,7 @@
 .refine-ds .rf-attendance-text small { color: var(--sb-text); opacity: .75; font-size: var(--fs-xs); font-weight: var(--fw-regular); }
 .refine-ds .rf-attendance.is-missing .ic { color: var(--warning); }
 .refine-ds .sb-item .count.rf-count-warning { background: var(--warning); }
+.refine-ds.theme-dark .sb-item .count.rf-count-warning { color: #3A2400; } /* Nocturne on-warning: white is unreadable on #FFB547 */
 
 .refine-ds .rf-toasts { position: fixed; right: var(--sp-4); bottom: var(--sp-4); z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); width: min(380px, calc(100vw - 32px)); pointer-events: none; }
 .refine-ds .rf-toast { pointer-events: auto; border-color: var(--warning-border); }
