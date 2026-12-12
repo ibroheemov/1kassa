@@ -8,6 +8,7 @@ import { installmentMarkupsForStorage } from "@/lib/installment";
 import { changeStock, withBranchStock } from "@/lib/stock";
 import { actingDrawerId } from "@/lib/shift";
 import { getScope } from "@/lib/scope";
+import { generateBarcode } from "@/lib/barcode";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -66,12 +67,15 @@ export async function POST(req: NextRequest) {
   const branchId = scope.branchId;
 
   const body = await req.json();
-  if (!body.name || !body.sku || body.price == null) {
-    return NextResponse.json({ error: "Nomi, SKU va narxini kiriting" }, { status: 400 });
+  if (!body.name || body.price == null) {
+    return NextResponse.json({ error: "Nomi va narxini kiriting" }, { status: 400 });
   }
+  // The barcode is optional on the client; a caller that omits it still needs a real, unique code (Kassa and the
+  // barcode scanner look products up by it), so one is generated here rather than rejecting the request.
+  const sku = (typeof body.sku === "string" && body.sku.trim()) || generateBarcode();
 
   const existing = await prisma.product.findFirst({
-    where: { storeId: session.storeId, sku: body.sku },
+    where: { storeId: session.storeId, sku },
   });
   if (existing) {
     return NextResponse.json({ error: "Bu SKU allaqachon mavjud" }, { status: 409 });
@@ -105,7 +109,7 @@ export async function POST(req: NextRequest) {
       data: {
         storeId: session.storeId,
         name: body.name,
-        sku: body.sku,
+        sku,
         price: Number(body.price),
         costPrice,
         stock: 0,
