@@ -61,6 +61,9 @@ model Store {
   notifyNewOrders         Boolean   @default(true)
   deliveryReminders       Boolean   @default(true)
   deliveryReminderMinutes Int       @default(60)
+  // Opt-in: pings the store's Telegram chat (and any linked customer) about debts due soon/overdue. See lib/debtReminders.ts.
+  debtReminders           Boolean   @default(false)
+  debtReminderDays        Int       @default(1)
   soundAlert              Boolean   @default(true)
   autoPrintReceipt        Boolean   @default(false)
   receiptFooter           String?
@@ -423,6 +426,8 @@ model CreditLedger {
   paidAmount  Int             @default(0)
   dueDate     DateTime
   createdAt   DateTime        @default(now())
+  // Last time a Telegram debt reminder (lib/debtReminders.ts) went out for this debt; debounces to once a day.
+  lastReminderAt DateTime?
   payments    CreditPayment[]
   // Set when the nasiya is paid in monthly parts ("Bo'lib to'lash").
   plan        InstallmentPlan?
@@ -1012,6 +1017,8 @@ model DebtEntry {
   note        String?
   canceledAt  DateTime?
   createdAt   DateTime  @default(now())
+  // Last time a Telegram debt reminder (lib/debtReminders.ts) went out for this debt; debounces to once a day.
+  lastReminderAt DateTime?
 
   payments DebtPayment[]
 
