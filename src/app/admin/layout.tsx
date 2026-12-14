@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { RefineShell } from "@/components/refine/RefineShell";
 import { BillingBanner } from "@/components/billing/BillingBanner";
 import { monthlyAmount, storeBilling } from "@/lib/billing";
-import { resolveFeatures } from "@/lib/features";
+import { resolveFeatures, storeFeatures } from "@/lib/features";
+import { hasPendingSettlements } from "@/lib/thirdParty";
 import { getScope } from "@/lib/scope";
 import { checkInPlace } from "@/lib/branchLocation";
 import { startOfDay } from "@/lib/stats";
@@ -71,7 +72,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <RefineShell
         storeName={store.name}
         userName={user.name}
-        features={resolveFeatures(store.features)}
+        features={storeFeatures(store.features, store.deferredPaymentMethods, await hasPendingSettlements(store.id))}
         branchSwitcher={branchSwitcher}
         kassaOnly={isEmployee}
         billingLock={{ readOnly: billing.state === "readOnly", isOwner: session.role === "ADMIN" }}

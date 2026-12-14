@@ -10,7 +10,7 @@ import { sessionName } from "@/lib/shift";
 import { resolveFeatures } from "@/lib/features";
 import { INSTALLMENT_MONTHS, installmentUnitPrice, type InstallmentMonths, MAX_MARKUP_PERCENT } from "@/lib/installment";
 import { addMonths, buildSchedule, isYmd } from "@/lib/installmentPlan";
-import { dueDateFromYmd, todayYmd } from "@/lib/debtBook";
+import { dueDateFromYmd, isValidYmd, todayYmd } from "@/lib/debtBook";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -100,6 +100,9 @@ export async function POST(req: NextRequest) {
   const settlementNote: string = typeof body.settlementNote === "string" ? body.settlementNote.trim() : "";
   if (deferredEntries.length > 0 && !settlementDate) {
     return NextResponse.json({ error: "Pul kelish sanasini tanlang" }, { status: 400 });
+  }
+  if (deferredEntries.length > 0 && (!isValidYmd(settlementDate) || settlementDate < todayYmd())) {
+    return NextResponse.json({ error: "Pul kelish sanasi bugundan oldin bo‘lmasligi kerak" }, { status: 400 });
   }
 
   const needsDelivery: boolean = Boolean(body.needsDelivery);

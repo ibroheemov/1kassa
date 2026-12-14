@@ -20,6 +20,7 @@ import { addDays } from "@/lib/dateRange";
 import { addMonths } from "@/lib/installmentPlan";
 import { todayYmd } from "@/lib/debtBook";
 import { Toaster } from "react-hot-toast";
+import { DatePicker } from "./DatePicker";
 import { PaymentMethodsDrawer, type PaymentMethodsState } from "./PaymentMethodsDrawer";
 import { orderPaymentMethods } from "@/lib/paymentMethods";
 import type { Features } from "@/lib/features";
@@ -676,7 +677,8 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   const allPaymentMethods = orderPaymentMethods(props.customPaymentMethods, props.paymentMethodOrder);
   const paymentOptions = allPaymentMethods.map((label) => ({
     label,
-    Icon: label === "Naqd" ? Banknote : label === "Karta" ? CreditCard : Wallet,
+    // A method whose money arrives later gets the clock.
+    Icon: label === "Naqd" ? Banknote : label === "Karta" ? CreditCard : label in props.deferredPaymentMethods ? Clock : Wallet,
   }));
   const visiblePaymentMethods = !props.paymentChosen
     ? []
@@ -1316,7 +1318,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                         disabled={!active && !props.enableMixedPayment && props.method === "MIXED"}
                       >
                         <span className="figma-payment-icon"><Icon size={24} strokeWidth={1.6} /></span>
-                        <span>{label}{isDeferred && <Clock className="figma-payment-deferred" size={12} />}</span>
+                        <span>{label}</span>
                         {active ? <Check className="figma-payment-status" size={18} /> : <Plus className="figma-payment-status" size={18} />}
                       </button>
                     );
@@ -1415,18 +1417,27 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   </div>
                 )}
                 {props.hasDeferredSelection && (
-                  <div className="figma-settlement">
-                    <p>To&apos;lov keyinroq tushadi. Kutilayotgan sanani tanlang.</p>
-                    <input
-                      type="date"
-                      value={props.settlementDate}
-                      onChange={(event) => props.setSettlementDate(event.target.value)}
-                    />
-                    <input
-                      value={props.settlementNote}
-                      onChange={(event) => props.setSettlementNote(event.target.value)}
-                      placeholder="Izoh (ixtiyoriy)"
-                    />
+                  <div className="figma-settlement nc-form">
+                    <p>To‘lov keyinroq tushadi.</p>
+                    <div className="field">
+                      <label className="label" htmlFor="settlement-date">
+                        Kutilayotgan sana <span className="req">*</span>
+                      </label>
+                      <DatePicker floating id="settlement-date" value={props.settlementDate} onChange={props.setSettlementDate} min={todayYmd()} />
+                    </div>
+                    <div className="field">
+                      <label className="label" htmlFor="settlement-note">
+                        Izoh
+                      </label>
+                      <input
+                        id="settlement-note"
+                        className="control control-soft control-lg nc-input"
+                        value={props.settlementNote}
+                        onChange={(event) => props.setSettlementNote(event.target.value)}
+                        placeholder="Ixtiyoriy"
+                        autoComplete="off"
+                      />
+                    </div>
                   </div>
                 )}
               </section>

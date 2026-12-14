@@ -58,7 +58,7 @@
   text-align: left; cursor: pointer; font: inherit; color: inherit;
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-.refine-ds .sz-tile:hover { border-color: var(--primary-border); box-shadow: var(--sh-md); transform: translateY(-1px); }
+.refine-ds .sz-tile:hover { border-color: var(--primary-border); box-shadow: var(--sh-md); }
 .refine-ds .sz-tile:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .refine-ds .sz-tile .ic-tile { flex: none; }
 .refine-ds .sz-tile-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }

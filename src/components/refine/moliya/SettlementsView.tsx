@@ -118,7 +118,7 @@ export function SettlementsView() {
               Kutilmoqda {pending.length > 0 && <span className="count">{pending.length}</span>}
             </button>
             <button type="button" role="tab" aria-selected={tab === "received"} className={tab === "received" ? "is-active" : ""} onClick={() => setTab("received")}>
-              Qabul qilingan {received.length > 0 && <span className="count">{received.length}</span>}
+              Qabul qilingan
             </button>
           </div>
           {tab === "received" && <PeriodSwitch value={period} onChange={setPeriod} options={LEDGER_PERIODS} ariaLabel="Davr" />}
@@ -230,16 +230,20 @@ export function SettlementsView() {
 /** Records that the company paid: the money joins the cash book of the branch that made the sale. */
 function ReceiveModal({ row, onClose, onSaved }: { row: Pending; onClose: () => void; onSaved: () => void }) {
   const [method, setMethod] = useState<"CASH" | "CARD">("CARD");
+  const [amount, setAmount] = useState(String(row.amount));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  const rest = Number(amount) > 0 ? row.amount - Number(amount) : 0;
+
   async function save() {
+    if (!Number(amount)) return setError("Summani kiriting");
     setSaving(true);
     setError("");
     const res = await fetch(`/api/finance/settlements/${row.id}/receive`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ method }),
+      body: JSON.stringify({ method, amount: Number(amount) }),
     });
     setSaving(false);
     if (!res.ok) return setError(await readError(res));
@@ -271,7 +275,7 @@ function ReceiveModal({ row, onClose, onSaved }: { row: Pending; onClose: () => 
     >
       <div className="mo-handover-sum">
         <div>
-          <span>Summa</span>
+          <span>Kutilgan summa</span>
           <b className="mono">{formatSom(row.amount)}</b>
         </div>
         <div>
@@ -279,13 +283,27 @@ function ReceiveModal({ row, onClose, onSaved }: { row: Pending; onClose: () => 
           <b className="mono">{formatDate(row.expectedDate)}</b>
         </div>
       </div>
+      <RfField label="Tushgan summa">
+        <span className="control">
+          <input
+            className="mono"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="0"
+            value={amount && formatNumber(Number(amount))}
+            onChange={(event) => setAmount(event.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 10))}
+          />
+        </span>
+      </RfField>
+      {rest > 0 && <p className="t-caption">Qoldiq {formatSom(rest)} keyin to‘lanadi.</p>}
       <RfField label="Pul qayerga tushdi" group>
         <RfSegment
           value={method}
           onChange={setMethod}
           ariaLabel="Pul qayerga tushdi"
           options={[
-            ["CARD", "Karta / hisob"],
+            ["CARD", "Karta"],
             ["CASH", "Naqd"],
           ]}
         />

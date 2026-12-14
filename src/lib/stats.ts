@@ -2,6 +2,7 @@ import { prisma } from "./prisma";
 import type { DateRange } from "./dateRange";
 import { FIRST_COUNT_FROM } from "./cashHandover";
 import { BALANCE_FIX_CATEGORY } from "./balanceFix";
+import { todayYmd, ymd } from "./debtBook";
 
 // Ledger entries tagged with this category are cash movements for buying
 // inventory from suppliers. They reduce the cash balance like any other
@@ -406,7 +407,8 @@ export async function getSettlements(storeId: string, period: string, branchId: 
     }),
   ]);
 
-  const now = new Date();
+  // Overdue from the day after the expected one, by the store's calendar.
+  const today = todayYmd();
   const pendingRows = pending.map((s) => ({
     id: s.id,
     saleId: s.saleId,
@@ -415,7 +417,7 @@ export async function getSettlements(storeId: string, period: string, branchId: 
     amount: s.amount,
     expectedDate: s.expectedDate,
     note: s.note,
-    overdue: s.expectedDate < now,
+    overdue: ymd(s.expectedDate) < today,
     createdAt: s.createdAt,
   }));
   const receivedRows = received.map((s) => ({
@@ -423,7 +425,7 @@ export async function getSettlements(storeId: string, period: string, branchId: 
     saleId: s.saleId,
     customerName: s.sale.customer?.name ?? null,
     methodName: s.methodName,
-    amount: s.amount,
+    amount: s.receivedAmount ?? s.amount,
     note: s.note,
     receivedAt: s.receivedAt,
     receivedMethod: s.receivedMethod,

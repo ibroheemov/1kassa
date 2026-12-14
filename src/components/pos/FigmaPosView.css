@@ -1014,23 +1014,13 @@
 .figma-pos .figma-settlement {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-  color: var(--text-3);
-  font-size: var(--fs-2xs);
+  margin-top: var(--sp-4);
 }
 
 .figma-pos .figma-settlement p {
   margin: 0;
-}
-
-.figma-pos .figma-settlement input {
-  height: 34px;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xs);
-  background: var(--surface);
-  font-size: var(--fs-xs);
+  color: var(--text-3);
+  font-size: var(--fs-md);
 }
 
 .figma-pos .figma-checkout-footer {
@@ -1435,7 +1425,6 @@
 
 .figma-pos .figma-customer-clear:hover { background: var(--hover); color: var(--danger); }
 
-.figma-pos .figma-payment-deferred { margin-left: var(--sp-1); vertical-align: -1px; color: var(--warning-text); }
 
 .figma-pos .figma-toggle-section { border-bottom: 1px solid var(--line-soft); }
 

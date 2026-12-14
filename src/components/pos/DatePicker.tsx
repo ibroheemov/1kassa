@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import "./date-picker.css";
 
 // Refine Design System "DatePicker": a field with a calendar icon and a mono date, opening a
-// single-date calendar (prev/next month, Mo–Su, ringed today, "Today" and "Select" in the footer).
+// single-date calendar (prev/next month, Mo–Su, ringed today, "Today" in the footer). Clicking a day sets it.
 
 const MONTHS = [
   "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun",
@@ -40,17 +40,19 @@ type DatePickerProps = {
   min?: string;
   placeholder?: string;
   className?: string;
+  /** For a field inside a scrolling panel: the calendar floats over the page instead of being clipped by the panel. */
+  floating?: boolean;
 };
 
-export function DatePicker({ id, value, onChange, min, placeholder = "Sanani tanlang", className = "" }: DatePickerProps) {
+export function DatePicker({ id, value, onChange, min, placeholder = "Sanani tanlang", className = "", floating = false }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
 
-  // Month on screen and the day picked inside the calendar (applied by "Tanlash").
+  // Month on screen.
   const initial = parseYmd(value) ?? new Date();
   const [viewYear, setViewYear] = useState(initial.getFullYear());
   const [viewMonth, setViewMonth] = useState(initial.getMonth());
-  const [pending, setPending] = useState(value);
 
   const todayYmd = toYmd(new Date());
 
@@ -59,7 +61,6 @@ export function DatePicker({ id, value, onChange, min, placeholder = "Sanani tan
       const base = parseYmd(value) ?? new Date();
       setViewYear(base.getFullYear());
       setViewMonth(base.getMonth());
-      setPending(value);
     }
     setOpen(!open);
   }
@@ -83,6 +84,29 @@ export function DatePicker({ id, value, onChange, min, placeholder = "Sanani tan
     };
   }, [open]);
 
+  // A floating calendar is placed against the field: below it, or above when there is no room, and it follows scrolling.
+  useLayoutEffect(() => {
+    if (!open || !floating) return;
+    function place() {
+      const field = rootRef.current?.getBoundingClientRect();
+      const pop = popRef.current;
+      if (!field || !pop) return;
+      const gap = 8;
+      const height = pop.offsetHeight;
+      const below = field.bottom + gap;
+      const top = below + height <= window.innerHeight - gap ? below : Math.max(gap, field.top - gap - height);
+      pop.style.top = `${top}px`;
+      pop.style.left = `${Math.max(gap, Math.min(field.left, window.innerWidth - pop.offsetWidth - gap))}px`;
+    }
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, floating, viewMonth]);
+
   // 6 weeks starting on the Monday on or before the 1st, like the design.
   const cells = useMemo(() => {
     const first = new Date(viewYear, viewMonth, 1);
@@ -99,16 +123,9 @@ export function DatePicker({ id, value, onChange, min, placeholder = "Sanani tan
     setViewMonth(next.getMonth());
   }
 
-  function pickToday() {
-    const now = new Date();
-    setViewYear(now.getFullYear());
-    setViewMonth(now.getMonth());
-    if (!min || todayYmd >= min) setPending(todayYmd);
-  }
-
-  function apply() {
-    if (!pending) return;
-    onChange(pending);
+  // A click on a day is the choice: it is set and the calendar closes.
+  function pick(day: string) {
+    onChange(day);
     setOpen(false);
   }
 
@@ -127,7 +144,7 @@ export function DatePicker({ id, value, onChange, min, placeholder = "Sanani tan
       </button>
 
       {open && (
-        <div className="cal dp-pop" role="dialog" aria-label="Sanani tanlang">
+        <div ref={popRef} className={`cal dp-pop${floating ? " is-floating" : ""}`} role="dialog" aria-label="Sanani tanlang">
           <div className="cal-h">
             <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label="Oldingi oy" onClick={() => shiftMonth(-1)}>
               <ChevronLeft className="ic" size={16} />
@@ -150,8 +167,8 @@ export function DatePicker({ id, value, onChange, min, placeholder = "Sanani tan
               const disabled = outside || (!!min && ymd < min);
               const classes = [
                 outside ? "out" : "",
-                !outside && ymd === todayYmd && ymd !== pending ? "today" : "",
-                !outside && ymd === pending ? "sel" : "",
+                !outside && ymd === todayYmd && ymd !== value ? "today" : "",
+                !outside && ymd === value ? "sel" : "",
               ]
                 .filter(Boolean)
                 .join(" ");
@@ -161,9 +178,9 @@ export function DatePicker({ id, value, onChange, min, placeholder = "Sanani tan
                   key={ymd}
                   className={classes}
                   disabled={disabled}
-                  aria-pressed={ymd === pending}
+                  aria-pressed={ymd === value}
                   aria-label={formatLabel(ymd)}
-                  onClick={() => setPending(ymd)}
+                  onClick={() => pick(ymd)}
                 >
                   {date.getDate()}
                 </button>
@@ -172,11 +189,8 @@ export function DatePicker({ id, value, onChange, min, placeholder = "Sanani tan
           </div>
 
           <div className="dp-foot">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={pickToday}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => pick(todayYmd)} disabled={!!min && todayYmd < min}>
               Bugun
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={apply} disabled={!pending}>
-              Tanlash
             </button>
           </div>
         </div>

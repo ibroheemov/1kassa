@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { resolveFeatures, sanitizeFeatures } from "@/lib/features";
+import { needsThirdParty, resolveFeatures, sanitizeFeatures } from "@/lib/features";
+import { hasPendingSettlements } from "@/lib/thirdParty";
 
 export async function GET() {
   const session = await getSession();
@@ -86,8 +87,18 @@ export async function PATCH(req: NextRequest) {
     if (session.role !== "ADMIN") {
       return NextResponse.json({ error: "Funksiyalarni faqat administrator o'zgartira oladi" }, { status: 403 });
     }
-    const current = await prisma.store.findUnique({ where: { id: session.storeId }, select: { features: true } });
-    data.features = { ...resolveFeatures(current?.features), ...sanitizeFeatures(body.features) };
+    const current = await prisma.store.findUnique({
+      where: { id: session.storeId },
+      select: { features: true, deferredPaymentMethods: true },
+    });
+    const changes = sanitizeFeatures(body.features);
+    if (changes.thirdParty === false && needsThirdParty(current?.deferredPaymentMethods, await hasPendingSettlements(session.storeId))) {
+      return NextResponse.json(
+        { error: "O‘chirib bo‘lmaydi: avval “Kechiktirilgan” to‘lov usullarini olib tashlang va kutilayotgan to‘lovlarni qabul qiling" },
+        { status: 400 }
+      );
+    }
+    data.features = { ...resolveFeatures(current?.features), ...changes };
   }
   if (body.paymentMethodOrder !== undefined) {
     if (!Array.isArray(body.paymentMethodOrder) || body.paymentMethodOrder.some((item: unknown) => typeof item !== "string")) {
