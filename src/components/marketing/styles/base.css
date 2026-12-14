@@ -85,9 +85,10 @@
   font-size: 1rem;
   white-space: nowrap;
   text-decoration: none;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transition: box-shadow 0.18s ease;
 }
-.lp .lp-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 14px 22px -14px rgba(31, 39, 51, 0.6); }
+/* Shadow only: a button that lifts slips from under a cursor at its edge, and the pointer flickers. */
+.lp .lp-btn:hover:not(:disabled) { box-shadow: 0 14px 22px -14px rgba(31, 39, 51, 0.6); }
 .lp .lp-btn:disabled { opacity: 0.45; }
 .lp .lp-btn-sm { min-height: 42px; padding: 0 20px; border-radius: 10px; font-size: 0.95rem; }
 .lp .lp-btn-ink { background: var(--ink); color: #fff; }

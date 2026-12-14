@@ -108,6 +108,13 @@ function PaymentMethodsBody({ onClose, methods, deferred: initialDeferred, onSav
     commit(next, deferred);
   }
 
+  function toggleDeferred(target: string, on: boolean) {
+    const nextDeferred = { ...deferred };
+    if (on) nextDeferred[target] = true;
+    else delete nextDeferred[target];
+    commit(items, nextDeferred);
+  }
+
   function remove(target: string) {
     onRemoved(target);
     const nextDeferred = { ...deferred };
@@ -227,6 +234,15 @@ function PaymentMethodsBody({ onClose, methods, deferred: initialDeferred, onSav
                   <div className="pm-info">
                     <b className="rf-ellipsis">{item}</b>
                     {builtIn && <span className="badge badge-sm badge-outline">Standart</span>}
+                    {!builtIn && (
+                      <label className="check pm-deferred" title="Pulni do‘konga keyinroq boshqa tashkilot to‘laydi">
+                        <input type="checkbox" checked={item in deferred} onChange={(event) => toggleDeferred(item, event.target.checked)} />
+                        <span className="box">
+                          <Check className="ic" size={14} strokeWidth={3} />
+                        </span>
+                        Kechiktirilgan (uchinchi tomon)
+                      </label>
+                    )}
                   </div>
                   <div className="pm-actions">
                     <button

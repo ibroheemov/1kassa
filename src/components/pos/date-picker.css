@@ -23,6 +23,9 @@
   left: 0;
 }
 
+/* Placed by DatePicker against its field, over everything around it. */
+.figma-pos .dp-pop.is-floating { position: fixed; z-index: 60; }
+
 .figma-pos .dp-pop .cal-g button:disabled { color: var(--text-faint); opacity: 0.45; cursor: not-allowed; }
 .figma-pos .dp-pop .cal-g button:disabled:hover { background: transparent; }
 

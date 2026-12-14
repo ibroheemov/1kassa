@@ -119,7 +119,7 @@ a.btn:focus-visible:where(.refine-ds *) {box-shadow: var(--ring);}
 .refine-ds .split .btn:last-child {width: 40px; padding: 0; border-radius: 0 var(--r-md) var(--r-md) 0; border-left: 1px solid rgba(255,255,255,.22);}
 .refine-ds .split .btn-outline:last-child {border-left-color: var(--line-strong); margin-left: -1px;}
 .refine-ds .fab {width: 56px; height: 56px; display: grid; place-items: center; border: 0; border-radius: var(--r-xl); color: #fff; background: var(--primary); box-shadow: var(--sh-lg), var(--sh-primary); transition: transform var(--dur) var(--ease-out), background var(--dur) var(--ease);}
-.refine-ds .fab:hover {background: var(--primary-hover); transform: translateY(-2px);}
+.refine-ds .fab:hover {background: var(--primary-hover);}
 .refine-ds .fab-ext {width: auto; padding: 0 var(--sp-5) 0 var(--sp-4); gap: var(--sp-2); display: inline-flex; align-items: center; font-weight: var(--fw-semibold);}
 @keyframes rf-spin { to { transform: rotate(360deg); } }
 .refine-ds .badge {height: 24px; padding: 0 9px; display: inline-flex; align-items: center; gap: 6px; border-radius: var(--r-full); font-size: var(--fs-xs); font-weight: var(--fw-semibold); line-height: 1; white-space: nowrap; color: var(--neutral-text); background: var(--neutral-soft);}
@@ -403,7 +403,7 @@ a.btn:focus-visible:where(.refine-ds *) {box-shadow: var(--ring);}
 .refine-ds .card-f {padding: var(--sp-3) var(--sp-6); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); border-top: 1px solid var(--line-soft); font-size: var(--fs-sm); color: var(--text-3);}
 .refine-ds .card-interactive {transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease-out); cursor: pointer; text-align: left; display: block; width: 100%; color: inherit; font: inherit; text-decoration: none;}
 .refine-ds a.card-interactive:hover {text-decoration: none;}
-.refine-ds .card-interactive:hover {border-color: var(--primary-border); box-shadow: var(--sh-md); transform: translateY(-2px);}
+.refine-ds .card-interactive:hover {border-color: var(--primary-border); box-shadow: var(--sh-md);}
 .refine-ds .card-interactive.is-selected {border-color: var(--primary); box-shadow: var(--ring);}
 .refine-ds .card-flat {box-shadow: none;}
 .refine-ds .card-elevated {border-color: transparent; box-shadow: var(--sh-lg);}

@@ -59,7 +59,7 @@ export const FEATURES: FeatureDefinition[] = [
     label: "Qarz daftari",
     description: "Yon menyuda “Qarz daftari” sahifasi ochiladi, kassada esa “Qarzga” sotish mumkin bo‘ladi.",
     area: "Savdo",
-    default: false,
+    default: true,
   },
   {
     key: "xaqdorlar",
@@ -92,6 +92,21 @@ export function resolveFeatures(raw: unknown): Features {
   return Object.fromEntries(
     FEATURES.map((feature) => [feature.key, typeof stored[feature.key] === "boolean" ? stored[feature.key] : feature.default])
   ) as Features;
+}
+
+/**
+ * True while the store can still be owed money by a third party: a payment method is marked “Kechiktirilgan”, or a
+ * payment is still waiting. Its page must then stay reachable, whatever the switch says.
+ */
+export function needsThirdParty(deferredPaymentMethods: unknown, hasPending: boolean) {
+  const methods = deferredPaymentMethods && typeof deferredPaymentMethods === "object" ? Object.keys(deferredPaymentMethods) : [];
+  return hasPending || methods.length > 0;
+}
+
+/** The features a store's screens show: the saved switches, with “Uchinchi tomon to‘lovlari” on while it is needed. */
+export function storeFeatures(raw: unknown, deferredPaymentMethods: unknown, hasPending: boolean): Features {
+  const features = resolveFeatures(raw);
+  return { ...features, thirdParty: features.thirdParty || needsThirdParty(deferredPaymentMethods, hasPending) };
 }
 
 /** Keeps only known keys with boolean values, for saving. */

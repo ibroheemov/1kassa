@@ -396,6 +396,8 @@ model ThirdPartySettlement {
   received       Boolean        @default(false)
   receivedAt     DateTime?
   receivedMethod PaymentMethod?
+  // What actually came in; null on rows received before it could be edited (then it was `amount`).
+  receivedAmount Int?
   createdAt      DateTime       @default(now())
 
   @@index([storeId, received])
