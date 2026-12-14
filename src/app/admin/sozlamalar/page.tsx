@@ -43,6 +43,7 @@ export default async function NewDesignSozlamalarPage() {
         deliveryReminderMinutes: store.deliveryReminderMinutes,
         debtReminders: store.debtReminders,
         debtReminderDays: store.debtReminderDays,
+        dailySummaryReports: store.dailySummaryReports,
         autoPrintReceipt: store.autoPrintReceipt,
         receiptFooter: store.receiptFooter,
         telegramUsername: store.telegramUsername,

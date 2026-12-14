@@ -142,12 +142,17 @@ export async function setTelegramWebhook(token: string, url: string, secretToken
 }
 
 /** Sends an HTML-formatted message and reports whether Telegram accepted it. */
-export async function sendTelegramHtml(token: string, chatId: string | number, text: string) {
+export async function sendTelegramHtml(token: string, chatId: string | number, text: string, inlineKeyboard?: InlineKeyboard) {
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" }),
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: "HTML",
+        reply_markup: inlineKeyboard ? { inline_keyboard: inlineKeyboard } : undefined,
+      }),
     });
     return res.ok;
   } catch {

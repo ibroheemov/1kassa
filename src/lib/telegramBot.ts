@@ -12,6 +12,7 @@ import {
 import type { Store } from "@prisma/client";
 import { syncUsdPrices } from "./usdRate";
 import { routeOrderItems } from "./orderRouting";
+import { handleOwnerUpdate } from "./ownerBot";
 
 type TgUser = { id: number; first_name: string; last_name?: string };
 type TgChat = { id: number };
@@ -368,6 +369,13 @@ export async function handleTelegramUpdate(storeId: string, update: TgUpdate) {
   const chat = update.message?.chat ?? update.callback_query?.message?.chat;
   if (!chat) return;
   const chatId = String(chat.id);
+
+  // The store's own chat (Sozlamalar -> Telegram bot's "Chat ID", the same one notifications already go to) is
+  // always the owner/staff side, never a customer — see lib/ownerBot.ts.
+  if (store.telegramChatId && chatId === store.telegramChatId) {
+    await handleOwnerUpdate(store, update);
+    return;
+  }
 
   const session = await prisma.telegramSession.upsert({
     where: { storeId_chatId: { storeId: store.id, chatId } },

@@ -36,6 +36,7 @@ const BOOL_FIELDS = [
   "soundAlert",
   "deliveryReminders",
   "debtReminders",
+  "dailySummaryReports",
   "autoPrintReceipt",
 ] as const;
 

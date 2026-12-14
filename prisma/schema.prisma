@@ -67,6 +67,8 @@ model Store {
   // Opt-in: pings the store's Telegram chat (and any linked customer) about debts due soon/overdue. See lib/debtReminders.ts.
   debtReminders           Boolean   @default(false)
   debtReminderDays        Int       @default(1)
+  // Opt-in: a once-a-day Telegram digest (sales, stock, debts) to the store's chat. See lib/dailySummary.ts.
+  dailySummaryReports     Boolean   @default(false)
   soundAlert              Boolean   @default(true)
   autoPrintReceipt        Boolean   @default(false)
   receiptFooter           String?

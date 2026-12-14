@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { createCashHandover } from "@/lib/cashHandover";
 import { removalDrawer } from "@/lib/shift";
+import { notifyPendingHandover } from "@/lib/ownerBot";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -42,5 +43,6 @@ export async function POST(req: NextRequest) {
   if (!work.ok) return work.response;
   const result = await createCashHandover(scope.storeId, scope.branchId, work.drawerId, body);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  notifyPendingHandover(scope.storeId, result.handover).catch(() => {});
   return NextResponse.json({ handover: result.handover }, { status: 201 });
 }

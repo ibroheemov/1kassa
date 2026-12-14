@@ -32,9 +32,11 @@ fi
 rm -f /tmp/1kassa.nginx
 
 cat > /etc/cron.d/1kassa <<'CRON'
-# Delivery reminders every 5 minutes, debt reminders once a day at 09:00 Tashkent time (04:00 UTC), database backup every night.
+# Delivery reminders every 5 minutes, debt reminders once a day at 09:00 Tashkent time (04:00 UTC),
+# the owner's daily summary at 21:30 Tashkent time (16:30 UTC), database backup every night.
 */5 * * * * root . /opt/apps/1kassa/.env && printf 'header = "Authorization: Bearer \%s"\n' "$CRON_SECRET" | curl -fsS -m 60 -K - http://127.0.0.1:3200/api/cron/delivery-reminders >/dev/null
 0 4 * * * root . /opt/apps/1kassa/.env && printf 'header = "Authorization: Bearer \%s"\n' "$CRON_SECRET" | curl -fsS -m 60 -K - http://127.0.0.1:3200/api/cron/debt-reminders >/dev/null
+30 16 * * * root . /opt/apps/1kassa/.env && printf 'header = "Authorization: Bearer \%s"\n' "$CRON_SECRET" | curl -fsS -m 60 -K - http://127.0.0.1:3200/api/cron/daily-summary >/dev/null
 30 21 * * * root /opt/apps/1kassa/backup.sh nightly
 CRON
 chmod 644 /etc/cron.d/1kassa

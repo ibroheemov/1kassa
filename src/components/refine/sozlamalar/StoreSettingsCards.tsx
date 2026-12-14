@@ -44,6 +44,7 @@ export type StoreSettings = {
   deliveryReminderMinutes: number;
   debtReminders: boolean;
   debtReminderDays: number;
+  dailySummaryReports: boolean;
   autoPrintReceipt: boolean;
   receiptFooter: string | null;
   telegramUsername: string | null;
@@ -659,6 +660,7 @@ export function NotificationsCard({ store }: { store: StoreSettings }) {
   const [lead, setLead] = useState(store.deliveryReminderMinutes);
   const [debtReminders, setDebtReminders] = useState(store.debtReminders);
   const [debtDays, setDebtDays] = useState(store.debtReminderDays);
+  const [dailySummary, setDailySummary] = useState(store.dailySummaryReports);
   const save = useSaveState();
 
   async function update(next: Record<string, unknown>) {
@@ -761,6 +763,17 @@ export function NotificationsCard({ store }: { store: StoreSettings }) {
             </RfSelect>
           </li>
         )}
+        <li>
+          <SwitchRow
+            label="Kunlik hisobot"
+            description="Har kuni kechqurun savdo, ombor va qarzlar bo‘yicha qisqa hisobotni Telegramga yuboradi."
+            checked={dailySummary}
+            onChange={(on) => {
+              setDailySummary(on);
+              void update({ dailySummaryReports: on });
+            }}
+          />
+        </li>
       </ul>
       <ErrorAlert message={save.error} />
     </SzCard>
@@ -913,15 +926,19 @@ export function TelegramBotCard({ store }: { store: StoreSettings }) {
       <SzCard
         icon={<Send className="ic" size={20} />}
         title="Telegram bot"
-        description="Yangi buyurtmalar haqida xabar olish va mijozlar botdan xarid qilishi uchun botingizni ulang."
+        description="Yangi buyurtmalar haqida xabar olish, do‘konni Telegramdan boshqarish va mijozlar botdan xarid qilishi uchun botingizni ulang."
         status={<SzStatus done={save.done} />}
       >
         <div className="rfm-grid-2">
           <RfField label="Bot token">
             <TextInput value={token} onChange={setToken} placeholder="@BotFather dan olingan token" autoComplete="off" />
           </RfField>
-          <RfField label="Chat ID" optional help="Buyurtma xabarlari yuboriladigan guruh yoki kanal ID raqami">
-            <TextInput value={chatId} onChange={setChatId} placeholder="-100…" />
+          <RfField
+            label="Chat ID"
+            optional
+            help="Sizning (yoki xodimlar guruhingizning) chat ID raqami — shu yerga buyurtma/eslatma xabarlari keladi va shu yerdan /sotuv, /ombor, /qarz, /moliya buyruqlarini yuborib bo‘ladi."
+          >
+            <TextInput value={chatId} onChange={setChatId} placeholder="-100… yoki shaxsiy chat ID" />
           </RfField>
         </div>
         <ErrorAlert message={save.error} />
@@ -935,7 +952,9 @@ export function TelegramBotCard({ store }: { store: StoreSettings }) {
         <div className="sz-group">
           <p className="sz-note">
             Mijozlar botga <code>/start</code> yuborib katalogni ko‘rish, savatchaga qo‘shish va buyurtma berishi uchun botni
-            serverga ulang (token saqlangandan keyin bir marta bosing).
+            serverga ulang (token saqlangandan keyin bir marta bosing). Chat ID’ga yozilgan xabarlar esa — xuddi shu
+            bot orqali — sizga <code>/sotuv</code>, <code>/ombor</code>, <code>/qarz</code>, <code>/moliya</code> buyruqlariga javob beradi va
+            kassa topshirishni Tasdiqlash/Rad etish tugmalarini yuboradi.
           </p>
           <div className="sz-actions">
             <button type="button" className="btn btn-outline" onClick={registerWebhook} disabled={registering || !store.telegramBotToken}>
