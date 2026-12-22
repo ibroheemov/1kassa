@@ -1398,14 +1398,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                           {label}
                         </button>
                       ))}
-                      <input
-                        type="date"
-                        value={props.debtDue}
-                        min={todayYmd()}
-                        max={addMonths(todayYmd(), 12)}
-                        onChange={(event) => props.setDebtDue(event.target.value)}
-                        aria-label="Qaytarish sanasi"
-                      />
+                      <DatePicker floating value={props.debtDue} onChange={props.setDebtDue} min={todayYmd()} max={addMonths(todayYmd(), 12)} />
                     </div>
                     {/* Why "To‘lash" is off, said where the cashier is looking. */}
                     {!(props.customerMode === "existing" ? props.selectedCustomer : props.newCustomerName.trim()) && (

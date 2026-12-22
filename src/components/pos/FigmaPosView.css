@@ -1527,10 +1527,11 @@
 .figma-pos .figma-debt-sum strong { color: var(--text-strong); font-family: var(--font-mono); font-size: var(--fs-2xl); }
 .figma-pos .figma-debt-sum small { font-size: var(--fs-sm); }
 .figma-pos .figma-debt-due { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.figma-pos .figma-debt-due button, .figma-pos .figma-debt-due input { height: var(--h-md); border: 0; border-radius: var(--r-md); background: var(--surface); color: var(--text-strong); font: inherit; font-size: var(--fs-md); }
-.figma-pos .figma-debt-due button { flex: 1; min-width: 80px; cursor: pointer; }
-.figma-pos .figma-debt-due button.is-current { background: var(--primary); color: #fff; }
-.figma-pos .figma-debt-due input { flex: 1 1 100%; padding: 0 var(--sp-3); }
+.figma-pos .figma-debt-due > button { height: var(--h-md); border: 0; border-radius: var(--r-md); background: var(--surface); color: var(--text-strong); font: inherit; font-size: var(--fs-md); }
+.figma-pos .figma-debt-due > button { flex: 1; min-width: 80px; cursor: pointer; }
+.figma-pos .figma-debt-due > button.is-current { background: var(--primary); color: #fff; }
+.figma-pos .figma-debt-due .dp { flex: 1 1 100%; }
+.figma-pos .figma-debt-due .dp-control { background: var(--surface); }
 .figma-pos .figma-debt-warn { margin: 0; padding: var(--sp-3); border-radius: var(--r-md); background: var(--warning-soft); color: var(--warning-text); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
 
 /* Read-only (subscription ran out): said right above "To'lash", which is disabled; the owner can pay from here. */

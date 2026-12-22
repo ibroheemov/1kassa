@@ -362,8 +362,8 @@
 .refine-ds .om-page .om-sku { flex: 0 1 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .refine-ds .om-page .om-cat { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .refine-ds .om-page .om-sku + .om-cat::before { content: "·"; margin: 0 6px; }
-/* Status badges sit on the photo, top-left; right side stays clear for the "⋮" menu. */
-.refine-ds .om-page .om-badges {
+/* Status badges sit on the photo, top-left; right side stays clear for the "⋮" menu. Cards only: the detail drawer's badges stay in its body. */
+.refine-ds .om-page .om-grid .om-badges {
   position: absolute;
   z-index: 2;
   top: var(--sp-4);
@@ -371,8 +371,8 @@
   max-width: calc(100% - 72px);
   padding: 0;
 }
-.refine-ds .om-page .om-badges .badge { backdrop-filter: blur(8px); box-shadow: var(--sh-xs); }
-.refine-ds .om-page .om-badges .badge { height: 26px; padding: 0 11px; font-size: 13.5px; font-weight: var(--fw-medium); }
+.refine-ds .om-page .om-grid .om-badges .badge { backdrop-filter: blur(8px); box-shadow: var(--sh-xs); }
+.refine-ds .om-page .om-grid .om-badges .badge { height: 26px; padding: 0 11px; font-size: 13.5px; font-weight: var(--fw-medium); }
 .refine-ds .om-page .om-price { margin-top: auto; padding: var(--sp-2) var(--sp-4) 0; font-size: var(--fs-xl, 20px); }
 .refine-ds .om-page .om-price .strong { font-weight: var(--fw-semibold); color: var(--text-strong); }
 .refine-ds .om-page .om-price-old { font-size: 13.5px; }

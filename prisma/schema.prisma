@@ -210,6 +210,8 @@ model User {
   // Cashier accounts work in one branch (the main one when empty). Admins switch branches instead.
   branchId  String?
   branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  // This person's own sidebar arrangement (src/lib/menuLayout.ts); null = the built-in menu.
+  menuLayout Json?
   createdAt DateTime @default(now())
 
   @@unique([storeId, login])

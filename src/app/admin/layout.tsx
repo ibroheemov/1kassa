@@ -9,6 +9,7 @@ import { resolveFeatures, storeFeatures } from "@/lib/features";
 import { hasPendingSettlements } from "@/lib/thirdParty";
 import { getScope } from "@/lib/scope";
 import { checkInPlace } from "@/lib/branchLocation";
+import { parseMenuLayout } from "@/lib/menuLayout";
 import { startOfDay } from "@/lib/stats";
 
 // "cover" lets the phone's bottom bar read the safe-area insets (home indicator) when installed as an app.
@@ -72,6 +73,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <RefineShell
         storeName={store.name}
         userName={user.name}
+        menuLayout={"menuLayout" in user ? parseMenuLayout(user.menuLayout) : null}
         features={storeFeatures(store.features, store.deferredPaymentMethods, await hasPendingSettlements(store.id))}
         branchSwitcher={branchSwitcher}
         kassaOnly={isEmployee}

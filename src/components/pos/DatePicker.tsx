@@ -38,13 +38,15 @@ type DatePickerProps = {
   onChange: (value: string) => void;
   /** Earliest selectable day (YYYY-MM-DD); earlier days are shown but disabled. */
   min?: string;
+  /** Latest selectable day (YYYY-MM-DD). */
+  max?: string;
   placeholder?: string;
   className?: string;
   /** For a field inside a scrolling panel: the calendar floats over the page instead of being clipped by the panel. */
   floating?: boolean;
 };
 
-export function DatePicker({ id, value, onChange, min, placeholder = "Sanani tanlang", className = "", floating = false }: DatePickerProps) {
+export function DatePicker({ id, value, onChange, min, max, placeholder = "Sanani tanlang", className = "", floating = false }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -164,7 +166,7 @@ export function DatePicker({ id, value, onChange, min, placeholder = "Sanani tan
               </span>
             ))}
             {cells.map(({ date, ymd, outside }) => {
-              const disabled = outside || (!!min && ymd < min);
+              const disabled = outside || (!!min && ymd < min) || (!!max && ymd > max);
               const classes = [
                 outside ? "out" : "",
                 !outside && ymd === todayYmd && ymd !== value ? "today" : "",
