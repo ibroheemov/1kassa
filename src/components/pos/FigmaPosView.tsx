@@ -877,9 +877,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                           }}
                         >
                           <span className="figma-search-result-icon">
-                            {!isPhone ? (
-                              <FigmaIcon index={productIconIndex(product)} size={22} />
-                            ) : product.imageUrl ? (
+                            {product.imageUrl ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={product.imageUrl} alt="" />
                             ) : (

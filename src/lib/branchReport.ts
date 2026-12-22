@@ -50,6 +50,7 @@ export async function getBranchReport(storeId: string, start: Date, end: Date): 
       where: {
         storeId,
         direction: "OUT",
+        isPrincipal: false,
         createdAt: period,
         OR: [
           { category: null },

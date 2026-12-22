@@ -222,7 +222,13 @@ model Category {
   storeId  String
   store    Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name     String
-  products Product[]
+  // How the category looks and where it sits in lists: pinned first, then sortOrder, then name (src/lib/categories.ts).
+  // icon is a key of CATEGORY_ICONS and color a key of CATEGORY_COLORS; null = the default tag.
+  icon      String?
+  color     String?
+  sortOrder Int       @default(0)
+  isPinned  Boolean   @default(false)
+  products  Product[]
 
   @@unique([storeId, name])
 }
@@ -240,10 +246,18 @@ model Product {
   // Store-wide total: always the sum of BranchStock.qty for this product. Each branch's own count is in BranchStock.
   stock              Int       @default(0)
   lowStockAt         Int       @default(3)
+  // Kept only so old receipts have a product to point at (e.g. one deleted in a system we imported from). Left out of
+  // the catalog, the till, the storefront and every picker.
+  hidden             Boolean   @default(false)
   imageUrl           String?
   images             Json?
   unit               String    @default("dona")
   barcodePrice       Int?
+  // "Ulgurji narx": kept and shown with the product; the till doesn't apply it.
+  wholesalePrice     Int?
+  // Who the product is bought from: the supplier of its latest goods receipt, or picked by hand.
+  supplierId         String?
+  supplier           Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   onSale             Boolean   @default(false)
   salePrice          Int?
   // Set for products priced in dollars: the USD/UZS rate their so'm prices
@@ -255,6 +269,7 @@ model Product {
   priceUsd           Float?
   salePriceUsd       Float?
   barcodePriceUsd    Float?
+  wholesalePriceUsd  Float?
   // Installment markup per length, in percent: {"3": 30, "6": 45, "12": 70}. See lib/installment.ts.
   installmentMarkups Json?
   createdAt          DateTime  @default(now())
@@ -272,6 +287,7 @@ model Product {
 
   @@unique([storeId, sku])
   @@index([storeId, name])
+  @@index([supplierId])
 }
 
 model Customer {
@@ -501,6 +517,9 @@ model LedgerEntry {
   drawerId  String?
   drawer    Drawer?         @relation(fields: [drawerId], references: [id], onDelete: NoAction)
   category  String?
+  // Money paid back on a loan or returned to the owner's capital. It leaves the till or card like any payment out but
+  // is not an expense: left out of Xarajat / Chiqim and of profit.
+  isPrincipal Boolean       @default(false)
   note      String?
   createdAt DateTime        @default(now())
 
@@ -671,6 +690,7 @@ model Supplier {
   documents     Json?
 
   receipts GoodsReceipt[]
+  products Product[]
   payments SupplierPayment[]
   orders   SupplierOrder[]
 

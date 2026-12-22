@@ -15,7 +15,11 @@ import { discountPercent, effectivePrice } from "@/lib/productPrice";
 import { productImages } from "@/lib/productImages";
 import { cn } from "@/lib/cn";
 
-type ProductWithCategory = Product & { category: Category | null };
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
+
+type ProductWithCategory = Omit<Product, "costPrice" | "wholesalePrice" | "wholesalePriceUsd" | "supplierId"> & {
+  category: Category | null;
+};
 type CartLine = { product: ProductWithCategory; qty: number };
 
 export function StorefrontView({
@@ -116,6 +120,11 @@ export function StorefrontView({
               categoryId === c.id && "border-accent bg-accent-soft text-accent"
             )}
           >
+            {(c.icon || c.color) && (
+              <span className="mr-1 inline-flex align-[-2px]">
+                <CategoryIcon icon={c.icon} color={c.color} size={13} />
+              </span>
+            )}
             {c.name}
           </button>
         ))}

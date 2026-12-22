@@ -6,9 +6,14 @@ import { useRouter } from "next/navigation";
 import {
   ArrowDown10,
   ArrowDownAZ,
+  ArrowUp,
+  ArrowDown,
   ArrowUpDown,
+  ListOrdered,
   PackageX,
   Pencil,
+  Pin,
+  PinOff,
   Plus,
   Tag,
   Trash2,
@@ -17,12 +22,23 @@ import {
 import { Hero } from "./xodimlar/shared";
 import { CardsToggle, EmptyState, HeroRow, RowMenu, ToolMenu, ToolSearch, useCardsHidden } from "./ombor/OmborChrome";
 import "./kategoriyalar.css";
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
+import { CATEGORY_COLORS, CATEGORY_ICON_KEYS, compareCategories, type CategoryColor, type CategoryIconKey } from "@/lib/categories";
 
-export type CategoryRow = { id: string; name: string; productCount: number };
+export type CategoryRow = {
+  id: string;
+  name: string;
+  productCount: number;
+  icon: string | null;
+  color: string | null;
+  sortOrder: number;
+  isPinned: boolean;
+};
 
-type SortKey = "name-asc" | "name-desc" | "count-desc" | "count-asc";
+type SortKey = "manual" | "name-asc" | "name-desc" | "count-desc" | "count-asc";
 
 const SORT_OPTIONS: [SortKey, string][] = [
+  ["manual", "O‘zim tartiblagan"],
   ["name-asc", "Nomi: A → Z"],
   ["name-desc", "Nomi: Z → A"],
   ["count-desc", "Mahsulotlar: ko‘pdan kamga"],
@@ -45,13 +61,16 @@ export function KategoriyalarView({
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [sortKey, setSortKey] = useState<SortKey>("name-asc");
+  const [sortKey, setSortKey] = useState<SortKey>("manual");
   const [cardsHidden, toggleCards] = useCardsHidden("kategoriyalar");
 
   // Add / rename modal: `editing` null means "add".
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CategoryRow | null>(null);
   const [name, setName] = useState("");
+  const [icon, setIcon] = useState<CategoryIconKey>("tag");
+  const [color, setColor] = useState<CategoryColor | null>(null);
+  const [actionError, setActionError] = useState("");
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -70,8 +89,10 @@ export function KategoriyalarView({
           return b.productCount - a.productCount || a.name.localeCompare(b.name);
         case "count-asc":
           return a.productCount - b.productCount || a.name.localeCompare(b.name);
-        default:
+        case "name-asc":
           return a.name.localeCompare(b.name);
+        default:
+          return compareCategories(a, b);
       }
     });
     return list;
@@ -80,9 +101,33 @@ export function KategoriyalarView({
   const emptyCount = initialCategories.filter((c) => c.productCount === 0).length;
   const maxCount = Math.max(1, ...initialCategories.map((c) => c.productCount));
 
+  // The till's and storefront's order. Rows move within their own group: pinned ones always stay on top.
+  const ordered = useMemo(() => [...initialCategories].sort(compareCategories), [initialCategories]);
+  const canMove = sortKey === "manual" && !query.trim();
+  const neighbour = (c: CategoryRow, step: -1 | 1) => {
+    const other = ordered[ordered.findIndex((x) => x.id === c.id) + step];
+    return other && other.isPinned === c.isPinned ? other : null;
+  };
+
+  async function send(url: string, method: string, body: unknown) {
+    setActionError("");
+    const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) setActionError(await readError(res));
+    router.refresh();
+  }
+
+  function move(category: CategoryRow, step: -1 | 1) {
+    const other = neighbour(category, step);
+    if (!other) return;
+    const ids = ordered.map((c) => (c.id === category.id ? other.id : c.id === other.id ? category.id : c.id));
+    void send("/api/categories/reorder", "POST", { ids });
+  }
+
   function openAdd() {
     setEditing(null);
     setName("");
+    setIcon("tag");
+    setColor(null);
     setFormError("");
     setFormOpen(true);
   }
@@ -90,6 +135,8 @@ export function KategoriyalarView({
   function openEdit(category: CategoryRow) {
     setEditing(category);
     setName(category.name);
+    setIcon((category.icon as CategoryIconKey | null) ?? "tag");
+    setColor(category.color as CategoryColor | null);
     setFormError("");
     setFormOpen(true);
   }
@@ -101,16 +148,12 @@ export function KategoriyalarView({
       setFormError("Nomini kiriting");
       return;
     }
-    if (editing && trimmed === editing.name) {
-      setFormOpen(false);
-      return;
-    }
     setSaving(true);
     setFormError("");
     const res = await fetch(editing ? `/api/categories/${editing.id}` : "/api/categories", {
       method: editing ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: trimmed }),
+      body: JSON.stringify({ name: trimmed, icon, color }),
     });
     setSaving(false);
     if (!res.ok) {
@@ -157,7 +200,7 @@ export function KategoriyalarView({
             icon={<ArrowUpDown size={22} strokeWidth={1.8} />}
             items={SORT_OPTIONS.map(([value, label]) => ({
               label: value === sortKey ? `${label} ✓` : label,
-              icon: value.startsWith("name") ? ArrowDownAZ : ArrowDown10,
+              icon: value === "manual" ? ListOrdered : value.startsWith("name") ? ArrowDownAZ : ArrowDown10,
               onClick: () => setSortKey(value),
             }))}
           />
@@ -167,6 +210,12 @@ export function KategoriyalarView({
             Kategoriya qo‘shish
           </button>
         </div>
+
+        {actionError && (
+          <div className="alert alert-danger kt-alert" role="alert">
+            <p>{actionError}</p>
+          </div>
+        )}
 
         {visible.length === 0 ? (
           <EmptyState
@@ -197,10 +246,13 @@ export function KategoriyalarView({
                     <td>
                       <div className="prod">
                         <span className={`ic-tile sm${c.productCount === 0 ? " neutral" : ""}`}>
-                          <Tag className="ic" size={16} />
+                          <CategoryIcon icon={c.icon} color={c.color} />
                         </span>
                         <div style={{ minWidth: 0 }}>
-                          <b className="rf-ellipsis">{c.name}</b>
+                          <b className="rf-ellipsis">
+                            {c.name}
+                            {c.isPinned && <Pin className="ic kt-pin" size={13} aria-label="Qadalgan" />}
+                          </b>
                           <span>{c.productCount === 0 ? "Bo‘sh" : `${c.productCount} ta mahsulot`}</span>
                         </div>
                       </div>
@@ -222,6 +274,13 @@ export function KategoriyalarView({
                         label={`${c.name}: amallar`}
                         items={[
                           { label: "Tahrirlash", icon: Pencil, onClick: () => openEdit(c) },
+                          {
+                            label: c.isPinned ? "Qadashni bekor qilish" : "Yuqoriga qadash",
+                            icon: c.isPinned ? PinOff : Pin,
+                            onClick: () => void send(`/api/categories/${c.id}`, "PATCH", { isPinned: !c.isPinned }),
+                          },
+                          canMove && neighbour(c, -1) && { label: "Yuqoriga surish", icon: ArrowUp, onClick: () => move(c, -1) },
+                          canMove && neighbour(c, 1) && { label: "Pastga surish", icon: ArrowDown, onClick: () => move(c, 1) },
                           {
                             label: "O‘chirish",
                             icon: Trash2,
@@ -274,7 +333,7 @@ export function KategoriyalarView({
               </span>
               <div>
                 <h3 id="kt-form-title">{editing ? "Kategoriyani tahrirlash" : "Yangi kategoriya"}</h3>
-                <p>{editing ? `«${editing.name}» nomini o‘zgartiring.` : "Mahsulotlarni guruhlash uchun nom kiriting."}</p>
+                <p>{editing ? `«${editing.name}» nomi, belgisi va rangi.` : "Mahsulotlarni guruhlash uchun nom kiriting."}</p>
               </div>
               <button type="button" className="x-btn" onClick={() => setFormOpen(false)} aria-label="Yopish">
                 <X className="ic" size={18} />
@@ -303,6 +362,43 @@ export function KategoriyalarView({
                   </span>
                 )}
               </label>
+              <div className="field" role="group" aria-label="Belgi">
+                <span className="label">Belgi</span>
+                <div className="kt-picks">
+                  {CATEGORY_ICON_KEYS.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className="kt-pick"
+                      aria-pressed={icon === key}
+                      aria-label={key}
+                      onClick={() => setIcon(key)}
+                    >
+                      <CategoryIcon icon={key} color={color} size={18} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="field" role="group" aria-label="Rang">
+                <span className="label">Rang</span>
+                <div className="kt-picks">
+                  <button type="button" className="kt-pick" aria-pressed={color === null} onClick={() => setColor(null)}>
+                    <X className="ic" size={16} aria-label="Rangsiz" />
+                  </button>
+                  {(Object.keys(CATEGORY_COLORS) as CategoryColor[]).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className="kt-pick"
+                      aria-pressed={color === key}
+                      aria-label={key}
+                      onClick={() => setColor(key)}
+                    >
+                      <span className="kt-dot" style={{ background: CATEGORY_COLORS[key] }} />
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
             <div className="modal-f">
               <button type="button" className="btn btn-outline" onClick={() => setFormOpen(false)} disabled={saving}>

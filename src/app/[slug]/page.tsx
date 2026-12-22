@@ -1,6 +1,7 @@
 import { productImageOmit, withImageUrls } from "@/lib/productImageUrls";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { CATEGORY_ORDER } from "@/lib/categories";
 import { findStoreBySlug } from "@/lib/storefront";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { StorefrontView } from "@/components/storefront/StorefrontView";
@@ -20,12 +21,13 @@ export default async function StorefrontPage(props: PageProps<"/[slug]">) {
 
   const [products, categories] = await Promise.all([
     prisma.product.findMany({
-      where: { storeId: store.id, stock: { gt: 0 } },
+      where: { storeId: store.id, stock: { gt: 0 }, hidden: false },
       orderBy: { name: "asc" },
       include: { category: true },
-      omit: productImageOmit,
+      // Shoppers can read everything sent here, so buying data stays on the server.
+      omit: { ...productImageOmit, costPrice: true, wholesalePrice: true, wholesalePriceUsd: true, supplierId: true },
     }).then(withImageUrls),
-    prisma.category.findMany({ where: { storeId: store.id }, orderBy: { name: "asc" } }),
+    prisma.category.findMany({ where: { storeId: store.id }, orderBy: CATEGORY_ORDER }),
   ]);
 
   return (

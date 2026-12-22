@@ -143,12 +143,12 @@ export async function getInventorySummary(storeId: string, branchId: string | nu
   const products = branchId
     ? (
         await prisma.branchStock.findMany({
-          where: { branchId, product: { storeId } },
+          where: { branchId, product: { storeId, hidden: false } },
           select: { qty: true, product: { select: { price: true, costPrice: true } } },
         })
       ).map((row) => ({ price: row.product.price, costPrice: row.product.costPrice, stock: row.qty }))
     : await prisma.product.findMany({
-        where: { storeId },
+        where: { storeId, hidden: false },
         select: { price: true, costPrice: true, stock: true },
       });
 
@@ -239,7 +239,8 @@ export async function getFinanceReport(storeId: string, period: string | DateRan
       e.category !== SUPPLIER_PAYMENT_CATEGORY &&
       e.category !== SALE_CANCEL_CATEGORY &&
       e.category !== LAYAWAY_PAYMENT_CATEGORY &&
-      e.category !== BALANCE_FIX_CATEGORY
+      e.category !== BALANCE_FIX_CATEGORY &&
+      !e.isPrincipal
   );
   const expense = expenseEntries.reduce((sum, e) => sum + e.amount, 0);
 

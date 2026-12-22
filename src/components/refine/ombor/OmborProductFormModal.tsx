@@ -13,6 +13,7 @@ import "./ombor-modals.css";
 import { INSTALLMENT_MONTHS, parseInstallmentMarkups } from "@/lib/installment";
 import { imageFileToDataUrl } from "@/lib/resizeImage";
 import { generateBarcode } from "@/lib/barcode";
+import { compareCategories } from "@/lib/categories";
 
 type Supplier = { id: string; name: string; phone: string | null };
 type UnitOption = "dona" | "litr" | "kg" | "metr";
@@ -102,7 +103,8 @@ function ProductForm({
   );
   const [cameraOpen, setCameraOpen] = useState(false);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [supplierId, setSupplierId] = useState("");
+  const [supplierId, setSupplierId] = useState(product?.supplierId ?? "");
+  const [wholesalePrice, setWholesalePrice] = useState(product?.wholesalePrice != null ? String(product.wholesalePrice) : "");
   const [newSupplierModalOpen, setNewSupplierModalOpen] = useState(false);
   const [newSupplierName, setNewSupplierName] = useState("");
   const [newSupplierPhone, setNewSupplierPhone] = useState("");
@@ -179,7 +181,7 @@ function ProductForm({
       setCategoryError(data.error ?? "Xatolik yuz berdi");
       return;
     }
-    setCategoryList((prev) => [...prev, data.category].sort((a, b) => a.name.localeCompare(b.name)));
+    setCategoryList((prev) => [...prev, data.category].sort(compareCategories));
     setCategoryId(data.category.id);
     setNewCategoryName("");
     setNewCategoryModalOpen(false);
@@ -249,6 +251,8 @@ function ProductForm({
       categoryId,
       images,
       barcodePrice: barcodePrice || null,
+      wholesalePrice: wholesalePrice || null,
+      supplierId,
       onSale,
       salePrice: onSale ? salePrice : null,
       // Sent only when the fields were on screen, so saving never wipes markups set earlier.
@@ -259,7 +263,6 @@ function ProductForm({
       ...(isEdit
         ? {}
         : {
-            supplierId: supplierId || undefined,
             paymentMethod,
             costUsd: currency === "USD" ? Number(costPrice || 0) : undefined,
           }),
@@ -405,6 +408,10 @@ function ProductForm({
         </RfField>
       </div>
 
+      <RfField label="Ulgurji narx" optional>
+        {num(wholesalePrice, setWholesalePrice, "so‘m")}
+      </RfField>
+
       <RfField label="Narx valyutasi (tan narxi uchun)" group>
         <RfSegment
           value={currency}
@@ -491,44 +498,41 @@ function ProductForm({
         </div>
       </RfField>
 
-      {!isEdit && (
-        <>
-          <RfField label="Tovar beruvchi" group>
-            <div className="rfm-inline">
-              <RfSelect value={supplierId} onChange={setSupplierId} ariaLabel="Tovar beruvchi">
-                <option value="">Tanlanmagan</option>
-                {suppliers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </RfSelect>
-              <button
-                type="button"
-                className="btn btn-outline btn-icon"
-                onClick={() => setNewSupplierModalOpen(true)}
-                aria-label="Yangi tovar beruvchi"
-                title="Yangi tovar beruvchi"
-              >
-                <Plus className="ic" size={18} />
-              </button>
-            </div>
-          </RfField>
-          {supplierId && (
-            <RfField label="To‘lov usuli" group>
-              <RfSegment
-                value={paymentMethod}
-                onChange={setPaymentMethod}
-                ariaLabel="To‘lov usuli"
-                options={[
-                  ["CASH", "Naqd"],
-                  ["CARD", "Karta"],
-                  ["CREDIT", "Nasiya"],
-                ]}
-              />
-            </RfField>
-          )}
-        </>
+      <RfField label="Tovar beruvchi" group>
+        <div className="rfm-inline">
+          <RfSelect value={supplierId} onChange={setSupplierId} ariaLabel="Tovar beruvchi">
+            <option value="">Tanlanmagan</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </RfSelect>
+          <button
+            type="button"
+            className="btn btn-outline btn-icon"
+            onClick={() => setNewSupplierModalOpen(true)}
+            aria-label="Yangi tovar beruvchi"
+            title="Yangi tovar beruvchi"
+          >
+            <Plus className="ic" size={18} />
+          </button>
+        </div>
+      </RfField>
+      {/* How this first intake is paid; later intakes are recorded under Yetkazib beruvchilar. */}
+      {!isEdit && supplierId && (
+        <RfField label="To‘lov usuli" group>
+          <RfSegment
+            value={paymentMethod}
+            onChange={setPaymentMethod}
+            ariaLabel="To‘lov usuli"
+            options={[
+              ["CASH", "Naqd"],
+              ["CARD", "Karta"],
+              ["CREDIT", "Nasiya"],
+            ]}
+          />
+        </RfField>
       )}
       <RfField label="Kam qoldi chegarasi" help="Qoldiq shu songa tushganda “Kam qolgan” deb belgilanadi.">
         {num(lowStockAt, setLowStockAt)}

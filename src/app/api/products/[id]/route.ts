@@ -38,6 +38,11 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
   if (stockQty !== null && !scope.branchId && stockQty !== product.stock) {
     return NextResponse.json({ error: "Qoldiqni o‘zgartirish uchun avval filialni tanlang" }, { status: 400 });
   }
+  // "" clears the supplier; a caller that doesn't send the field leaves it as it is.
+  if (body.supplierId) {
+    const supplier = await prisma.supplier.findFirst({ where: { id: String(body.supplierId), storeId: session.storeId } });
+    if (!supplier) return NextResponse.json({ error: "Yetkazib beruvchi topilmadi" }, { status: 404 });
+  }
   const updated = await prisma.$transaction(async (tx) => {
     if (stockQty !== null && scope.branchId) await setStock(tx, { productId: id, branchId: scope.branchId, qty: stockQty });
     return tx.product.update({
@@ -54,6 +59,10 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
         images: images.length > 1 ? images : Prisma.JsonNull,
         unit: body.unit || "dona",
         barcodePrice: body.barcodePrice ? Number(body.barcodePrice) : null,
+        ...(body.wholesalePrice === undefined
+          ? {}
+          : { wholesalePrice: body.wholesalePrice ? Number(body.wholesalePrice) : null }),
+        ...(body.supplierId === undefined ? {} : { supplierId: body.supplierId || null }),
         onSale: Boolean(body.onSale),
         salePrice: body.onSale && body.salePrice ? Number(body.salePrice) : null,
         usdRate,
@@ -65,6 +74,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
         priceUsd: null,
         salePriceUsd: null,
         barcodePriceUsd: null,
+        wholesalePriceUsd: null,
       },
       omit: productImageOmit,
     });

@@ -179,7 +179,7 @@ async function unsold(at: Where, days: number) {
   // Products added within the window have not had the chance to sell for that long.
   const products = await withBranchStock(
     await prisma.product.findMany({
-      where: { storeId: at.storeId, ...inStockWhere(at.branchId), createdAt: { lt: since }, id: { notIn: sold.map((s) => s.productId) } },
+      where: { storeId: at.storeId, hidden: false, ...inStockWhere(at.branchId), createdAt: { lt: since }, id: { notIn: sold.map((s) => s.productId) } },
       select: { id: true, name: true, stock: true, costPrice: true },
     }),
     at.branchId,
@@ -217,7 +217,7 @@ async function runningOut(at: Where) {
   }
   const products = await withBranchStock(
     await prisma.product.findMany({
-      where: { storeId: at.storeId, id: { in: [...monthSales.keys()] } },
+      where: { storeId: at.storeId, hidden: false, id: { in: [...monthSales.keys()] } },
       select: { id: true, name: true, stock: true, lowStockAt: true, createdAt: true },
     }),
     at.branchId,

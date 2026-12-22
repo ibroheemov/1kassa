@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     const rawItems = Array.isArray(rawBody.items) ? (rawBody.items as DraftItemInput[]) : [];
     const storeProducts = rawItems.length
       ? await prisma.product.findMany({
-          where: { storeId: scope.storeId },
+          where: { storeId: scope.storeId, hidden: false },
           select: { id: true, name: true, sku: true, unit: true, costPrice: true, price: true },
         })
       : [];

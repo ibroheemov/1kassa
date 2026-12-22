@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { CATEGORY_ORDER } from "@/lib/categories";
 import { getScope } from "@/lib/scope";
 import { listInventoryAudits } from "@/lib/inventoryAudit";
 import { InventarizatsiyaListView } from "@/components/refine/ombor/InventarizatsiyaListView";
@@ -18,7 +19,7 @@ export default async function InventarizatsiyaPage() {
     prisma.category.findMany({
       where: { storeId: scope.storeId },
       select: { id: true, name: true },
-      orderBy: { name: "asc" },
+      orderBy: CATEGORY_ORDER,
     }),
   ]);
 

@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
 
   const products = await withBranchStock(
     await prisma.product.findMany({
-      where: { storeId: scope.storeId },
+      where: { storeId: scope.storeId, hidden: false },
       orderBy: { name: "asc" },
       select: { id: true, name: true, sku: true, unit: true, stock: true, costPrice: true, price: true, usdRate: true },
     }),

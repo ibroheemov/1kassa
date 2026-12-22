@@ -314,6 +314,7 @@ export function MoliyaKassaView({ canAdjust = false }: { canAdjust?: boolean }) 
                           <b className="rf-ellipsis">
                             {entryTitle(entry)}
                             {canceled && <span className="badge badge-sm badge-danger xd-inline-badge">Bekor qilingan</span>}
+                            {entry.isPrincipal && <span className="badge badge-sm badge-outline xd-inline-badge">Xarajat emas</span>}
                           </b>
                           {entry.note && <span className="rf-ellipsis">{entry.note}</span>}
                         </div>

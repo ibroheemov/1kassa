@@ -1,6 +1,6 @@
 import type { Category, Product } from "@prisma/client";
 
-type ProductRow = Product & { category: Category | null };
+type ProductRow = Product & { category: Category | null; supplier?: { name: string } | null };
 
 export async function exportProductsToExcel(products: ProductRow[]) {
   const XLSX = await import("xlsx");
@@ -12,6 +12,8 @@ export async function exportProductsToExcel(products: ProductRow[]) {
       Kategoriya: p.category?.name ?? "",
       "Shtrix kod": p.sku,
       "Barkod narxi (so'm)": p.barcodePrice ?? "",
+      "Ulgurji narx (so'm)": p.wholesalePrice ?? "",
+      "Tovar beruvchi": p.supplier?.name ?? "",
       "Tan narx (so'm)": p.costPrice,
       "Sotuv narxi (so'm)": p.price,
       "Chegirma qo'llangan": p.onSale ? "Ha" : "Yo'q",
@@ -33,6 +35,8 @@ export async function exportProductsToExcel(products: ProductRow[]) {
     { wch: 16 },
     { wch: 16 },
     { wch: 16 },
+    { wch: 18 },
+    { wch: 22 },
     { wch: 16 },
     { wch: 18 },
     { wch: 10 },

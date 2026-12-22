@@ -9,6 +9,7 @@ type ImportRow = {
   price: number;
   costPrice: number;
   barcodePrice: number | null;
+  wholesalePrice: number | null;
   stock: number;
   category: string;
   unit: string;
@@ -88,6 +89,7 @@ export async function POST(req: NextRequest) {
       price,
       costPrice: Math.max(0, Math.round(Number(r.costPrice) || 0)),
       barcodePrice: r.barcodePrice && Number(r.barcodePrice) > 0 ? Math.round(Number(r.barcodePrice)) : null,
+      wholesalePrice: r.wholesalePrice && Number(r.wholesalePrice) > 0 ? Math.round(Number(r.wholesalePrice)) : null,
       unit: (r.unit || "").trim() || "dona",
       categoryId,
       lowStockAt: r.lowStockAt != null && Number(r.lowStockAt) >= 0 ? Math.round(Number(r.lowStockAt)) : 3,
@@ -104,6 +106,7 @@ export async function POST(req: NextRequest) {
         const updateData: Partial<typeof data> = { name, price };
         if (mappedFields.has("costPrice")) updateData.costPrice = data.costPrice;
         if (mappedFields.has("barcodePrice")) updateData.barcodePrice = data.barcodePrice;
+        if (mappedFields.has("wholesalePrice")) updateData.wholesalePrice = data.wholesalePrice;
         if (mappedFields.has("unit")) updateData.unit = data.unit;
         if (mappedFields.has("category")) updateData.categoryId = data.categoryId;
         if (mappedFields.has("lowStockAt")) updateData.lowStockAt = data.lowStockAt;
@@ -116,7 +119,7 @@ export async function POST(req: NextRequest) {
         await prisma.$transaction(async (tx) => {
           await tx.product.update({
             where: { id: existingProduct.id },
-            data: { ...updateData, priceUsd: null, salePriceUsd: null, barcodePriceUsd: null },
+            data: { ...updateData, hidden: false, priceUsd: null, salePriceUsd: null, barcodePriceUsd: null, wholesalePriceUsd: null },
           });
           if (branchId && mappedFields.has("stock")) await setStock(tx, { productId: existingProduct.id, branchId, qty: stock });
         });

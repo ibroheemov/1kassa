@@ -79,6 +79,7 @@ export async function POST(req: NextRequest) {
 
     if (productId) {
       await changeStock(tx, { productId, branchId, delta: qty });
+      await tx.product.update({ where: { id: productId }, data: { supplierId } });
     }
 
     if (paymentMethod !== "CREDIT") {

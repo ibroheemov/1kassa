@@ -53,7 +53,7 @@ import "./sotuvlar.css";
 import "./ombor.css";
 import { CardsToggle, EmptyState, HeroRow, ToolBtn, ToolMenu, ToolSearch, useCardsHidden } from "./ombor/OmborChrome";
 
-type ProductWithCategory = Product & { category: Category | null };
+type ProductWithCategory = Product & { category: Category | null; supplier?: { name: string } | null };
 type StatusFilter = "all" | "available" | "low" | "out" | "discount";
 type SortKey = "default" | "sold" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stock-asc" | "stock-desc";
 type Density = "comfortable" | "compact";
@@ -791,6 +791,14 @@ export function OmborView({
                     <dd className="mono">{formatSom(drawerProduct.salePrice)}</dd>
                   </>
                 ) : null}
+                {drawerProduct.wholesalePrice ? (
+                  <>
+                    <dt>Ulgurji narx</dt>
+                    <dd className="mono">{formatSom(drawerProduct.wholesalePrice)}</dd>
+                  </>
+                ) : null}
+                <dt>Tovar beruvchi</dt>
+                <dd>{drawerProduct.supplier?.name ?? "—"}</dd>
                 <dt>Kam qolish chegarasi</dt>
                 <dd className="mono">{drawerProduct.lowStockAt}</dd>
                 {drawerProduct.barcodePrice ? (
