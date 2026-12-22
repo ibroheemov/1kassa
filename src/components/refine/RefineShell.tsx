@@ -25,6 +25,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Package,
+  Pencil,
   Settings,
   ScanLine,
   Tags,
@@ -38,6 +39,7 @@ import {
   Receipt,
   Wallet,
   Warehouse,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { KassaMark, KassaWordmark } from "./KassaMark";
@@ -46,6 +48,8 @@ import { MyAttendance, type MyAttendanceData } from "./MyAttendance";
 import { SidebarSubscription, type SidebarSubscriptionData } from "./SidebarSubscription";
 import { BillingLockProvider, type BillingLock } from "./billingLock";
 import { MenuIcon, MobileNav } from "./MobileNav";
+import { SidebarMenuEditor } from "./SidebarMenuEditor";
+import { arrangeMenu, NAV_GROUPS, type MenuLayout, type NavGroup } from "@/lib/menuLayout";
 import { DeliveryToasts, ShellAlertItems, useShellAlerts } from "./ShellAlerts";
 import type { Features, FeatureKey } from "@/lib/features";
 import { setDarkTheme, useDarkTheme } from "@/lib/theme";
@@ -57,7 +61,6 @@ import "./mobile-pages.css";
 const NO_LOCK: BillingLock = { readOnly: false, isOwner: false };
 
 type SubEntry = { href: string; label: string; icon: LucideIcon; feature?: FeatureKey };
-type NavGroup = "Savdo" | "Ombor" | "Boshqaruv";
 type NavEntry = {
   href: string;
   label: string;
@@ -80,9 +83,6 @@ function entryMatches(entry: NavEntry, pathname: string) {
   if (entry.hub && entry.sub) return entry.sub.some((item) => pathname.startsWith(item.href));
   return pathname.startsWith(entry.href);
 }
-
-// Sidebar sections, in display order. A heading shows only when at least one of its items is visible.
-const navGroups: NavGroup[] = ["Savdo", "Boshqaruv", "Ombor"];
 
 const OMBOR = "/admin/ombor";
 const MIJOZLAR = "/admin/mijozlar";
@@ -146,6 +146,9 @@ const navEntries: NavEntry[] = [
   { href: "/admin/sozlamalar", label: "Sozlamalar", icon: Settings, group: "Boshqaruv" },
 ];
 
+/** What a saved menu refers to each item by: its built-in href (a hub's shown href changes with the features). */
+const navItems = navEntries.map((entry) => ({ id: entry.href, group: entry.group }));
+
 function initials(name: string) {
   return (
     name
@@ -167,6 +170,7 @@ export function RefineShell({
   attendance,
   subscription,
   billingLock,
+  menuLayout,
   children,
 }: {
   storeName: string;
@@ -185,6 +189,8 @@ export function RefineShell({
   billingLock?: BillingLock;
   /** Optional features the store has switched on; hidden ones drop out of the sub-menus. */
   features: Features;
+  /** The signed-in person's own menu arrangement, if they made one. */
+  menuLayout: MenuLayout | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -212,7 +218,8 @@ export function RefineShell({
   // A section whose other pages are switched off has a single page, so it is a plain link with no sub-menu.
   // A hub (no page of its own) opens its first visible page, becomes that page's link when it is the only one,
   // and is hidden when none is on.
-  const nav = navEntries.flatMap((entry): NavEntry[] => {
+  const nav = navEntries.flatMap((source): (NavEntry & { id: string })[] => {
+    const entry = { ...source, id: source.href };
     if (!entry.sub) return [entry];
     const visible = entry.sub.filter((item) => !item.feature || features[item.feature]);
     if (entry.hub) {
@@ -244,6 +251,41 @@ export function RefineShell({
   const [backedOutAt, setBackedOutAt] = useState<string | null>(null);
   const subPanel = current?.sub && backedOutAt !== pathname ? current : null;
 
+  // The arrangement on screen, and the copy being edited while "Menyuni sozlash" is open.
+  const [layout, setLayout] = useState(menuLayout);
+  const [draft, setDraft] = useState<MenuLayout | null>(null);
+  const [savingMenu, setSavingMenu] = useState(false);
+  const [menuError, setMenuError] = useState("");
+  const order = arrangeMenu(navItems, layout);
+
+  async function saveMenu(next: MenuLayout | null) {
+    setSavingMenu(true);
+    setMenuError("");
+    const res = await fetch("/api/menu-layout", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ layout: next }),
+    }).catch(() => null);
+    setSavingMenu(false);
+    if (!res?.ok) {
+      const data = (await res?.json().catch(() => null)) as { error?: string } | null;
+      return setMenuError(data?.error ?? "Saqlab bo‘lmadi");
+    }
+    setLayout(next);
+    setDraft(null);
+  }
+
+  /** "Tayyor": a heading left empty or typed back to its own name is not a rename. */
+  function finishMenu() {
+    if (!draft) return;
+    const names: MenuLayout["names"] = {};
+    for (const group of NAV_GROUPS) {
+      const name = draft.names[group]?.trim();
+      if (name && name !== group) names[group] = name;
+    }
+    saveMenu({ order: draft.order, names });
+  }
+
   async function logout() {
     const res = await fetch("/api/auth/logout", { method: "POST" });
     const data = (await res.json().catch(() => ({}))) as { redirect?: string };
@@ -273,14 +315,17 @@ export function RefineShell({
               type="button"
               className="sb-toggle"
               aria-label={collapsed ? "Yon panelni ochish" : "Yon panelni yig‘ish"}
-              onClick={() => setCollapsed((value) => !value)}
+              onClick={() => {
+                setCollapsed((value) => !value);
+                setDraft(null);
+              }}
             >
               {collapsed ? <PanelLeftOpen className="ic" size={18} /> : <PanelLeftClose className="ic" size={18} />}
             </button>
           </div>
 
           <nav className="sb-nav">
-            {subPanel ? (
+            {subPanel && !draft ? (
               <div className="sb-group rf-subnav" key={subPanel.href}>
                 <button
                   type="button"
@@ -310,14 +355,32 @@ export function RefineShell({
                   );
                 })}
               </div>
+            ) : draft ? (
+              <>
+                <SidebarMenuEditor
+                  draft={draft}
+                  items={new Map(entries.map((entry) => [entry.id, entry]))}
+                  onChange={(update) => setDraft((current) => current && update(current))}
+                />
+                <div className="sb-group rf-menu-actions">
+                  {menuError && <p className="rf-menu-error" role="alert">{menuError}</p>}
+                  <button type="button" className="sb-item is-primary" onClick={finishMenu} disabled={savingMenu}>
+                    Tayyor
+                  </button>
+                  <button type="button" className="sb-item" onClick={() => saveMenu(null)} disabled={savingMenu}>
+                    Dastlabki holatga qaytarish
+                  </button>
+                </div>
+              </>
             ) : (
               <>
-                {navGroups.map((group) => {
-                  const items = entries.filter((entry) => entry.group === group);
+                {NAV_GROUPS.map((group: NavGroup) => {
+                  const items = order[group].flatMap((id) => entries.filter((entry) => entry.id === id));
                   if (items.length === 0) return null;
+                  const name = layout?.names[group] ?? group;
                   return (
-                    <div className="sb-group" key={group} role="group" aria-label={group}>
-                      <span className="sb-label">{group}</span>
+                    <div className="sb-group" key={group} role="group" aria-label={name}>
+                      <span className="sb-label">{name}</span>
                       {items.map((entry) => {
                         const Icon = entry.icon;
                         const active = entryMatches(entry, pathname);
@@ -382,6 +445,21 @@ export function RefineShell({
                 <b className="rf-ellipsis">{userName}</b>
                 <small className="rf-ellipsis">{storeName}</small>
               </span>
+              {!kassaOnly && (
+                <button
+                  type="button"
+                  className="rf-menu-toggle"
+                  title={draft ? "Bekor qilish" : "Menyuni sozlash"}
+                  aria-label="Menyuni sozlash"
+                  aria-pressed={!!draft}
+                  onClick={() => {
+                    setMenuError("");
+                    setDraft(draft ? null : { order, names: { ...layout?.names } });
+                  }}
+                >
+                  {draft ? <X className="ic" size={18} /> : <Pencil className="ic" size={18} />}
+                </button>
+              )}
             </div>
           </div>
         </aside>

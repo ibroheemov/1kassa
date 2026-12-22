@@ -70,3 +70,11 @@
   .refine-ds .m-nav,
   .refine-ds.rf-root .rf-shell.is-menu > .sb { animation: none !important; }
 }
+
+/* Arranging the menu on a phone: the tiles stay a grid, under a full-width section name. */
+@media (max-width: 860px) {
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .rf-menu-name { grid-column: 1 / -1; background: var(--surface-2); color: var(--text-strong); font-size: 16px; }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-item.rf-menu-row { touch-action: none; border: 1px dashed var(--line); }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-item.rf-menu-row.is-dragging { border-color: var(--primary); background: var(--hover); color: var(--text-strong); }
+  .refine-ds.rf-root .rf-shell.is-menu > .sb .rf-menu-actions .sb-item.is-primary { background: var(--primary); color: #fff; }
+}
