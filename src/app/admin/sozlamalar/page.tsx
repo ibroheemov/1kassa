@@ -34,6 +34,7 @@ export default async function NewDesignSozlamalarPage() {
         phone: store.phone,
         address: store.address,
         logoUrl: store.logoUrl,
+        primaryColor: store.primaryColor,
         usdRate: store.usdRate,
         showDebtInUsdOnly: store.showDebtInUsdOnly,
         enableMixedPayment: store.enableMixedPayment,

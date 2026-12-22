@@ -14,8 +14,8 @@
   --paper: #eef0f3;
   --paper-2: #e7e9ee;
   --rule: rgba(31, 39, 51, 0.1);
-  --sans: "Urbanist Variable", ui-sans-serif, system-ui, sans-serif;
-  --serif: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
+  --sans: var(--font-roboto);
+  --serif: var(--font-roboto); /* the italic accent lines */
   --gutter: clamp(18px, 5vw, 56px);
   --section: clamp(64px, 9vw, 132px);
   --shadow: 0 24px 48px -28px rgba(31, 39, 51, 0.3);

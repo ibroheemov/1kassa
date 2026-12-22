@@ -58,6 +58,8 @@ model Store {
   phone                   String?
   address                 String?
   logoUrl                 String?
+  // Brand colour of the dashboard as "#RRGGBB"; null = the default blue. See src/lib/primaryColor.ts.
+  primaryColor            String?
   usdRate                 Int?
   showDebtInUsdOnly       Boolean   @default(false)
   enableMixedPayment      Boolean   @default(true)

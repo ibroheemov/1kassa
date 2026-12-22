@@ -32,7 +32,7 @@
 .refine-ds .mr-lead {display: flex; flex-direction: column; gap: var(--sp-2); padding: 24px; border-radius: 22px; color: #fff;}
 .refine-ds .mr-lead.is-green {background: linear-gradient(135deg, #13865A, #0A6343); box-shadow: 0 14px 28px -14px rgba(12, 110, 73, .6);}
 .refine-ds .mr-lead.is-red {background: linear-gradient(135deg, #C93752, #9E1F39); box-shadow: 0 14px 28px -14px rgba(172, 34, 62, .6);}
-.refine-ds .mr-lead.is-blue {background: linear-gradient(135deg, #2D5FE0, #1B3FA8); box-shadow: 0 14px 28px -14px rgba(33, 74, 190, .6);}
+.refine-ds .mr-lead.is-blue {background: linear-gradient(135deg, var(--primary-light), var(--primary-deep)); box-shadow: 0 14px 28px -14px rgba(var(--primary-rgb), .6);}
 .refine-ds .mr-lead-h {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-xl); font-weight: var(--fw-semibold);}
 .refine-ds .mr-pill {padding: 6px 14px; border-radius: var(--r-full); background: rgba(255, 255, 255, .18); font-size: var(--fs-lg);}
 .refine-ds .mr-lead > b {font-size: clamp(30px, 7vw, var(--fs-5xl)); font-weight: var(--fw-bold); line-height: 1.15; letter-spacing: -0.03em; overflow-wrap: anywhere;}

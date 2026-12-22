@@ -37,7 +37,8 @@ export function KassaMark({ size = 36, mono = false, className }: { size?: numbe
     <svg viewBox="0 0 80 100" width={(size * 4) / 5} height={size} role="img" aria-label="1kassa" focusable="false">
       <path
         d="M4 4L13 11L22 4L31 11L40 4L49 11L58 4L67 11L76 4V96L67 89L58 96L49 89L40 96L31 89L22 96L13 89L4 96Z"
-        fill="#2E6BFF"
+        // Set only when the store picked its own colour (lib/primaryColor.ts); elsewhere the logo stays 1kassa blue.
+        style={{ fill: "var(--logo-fill, #2E6BFF)" }}
       />
       <path d="M28 27L42 19H51V64H41V32L31 37Z" fill="#FFFFFF" />
       <g fill="#FFC83D">

@@ -16,7 +16,7 @@ export default async function NewDesignKassaPage() {
   await syncUsdPrices(session.storeId);
 
   const isEmployee = session.role === "EMPLOYEE";
-  const [products, customers, store, employees, currentUser] = await Promise.all([
+  const [products, customers, store, employees, currentUser, owner] = await Promise.all([
     // Products in stock in this branch, with this branch's counts.
     prisma.product
       .findMany({
@@ -45,6 +45,12 @@ export default async function NewDesignKassaPage() {
     isEmployee
       ? prisma.employee.findUnique({ where: { id: session.employeeId }, select: { name: true } })
       : prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } }),
+    // The account's owner: the first admin of the store.
+    prisma.user.findFirst({
+      where: { storeId: session.storeId, role: "ADMIN" },
+      orderBy: { createdAt: "asc" },
+      select: { name: true },
+    }),
   ]);
 
   const receipt = {
@@ -69,6 +75,8 @@ export default async function NewDesignKassaPage() {
         customers={customers}
         employees={employees}
         currentUserName={currentUser?.name ?? "Men"}
+        // Who a sale is under until a seller is picked; an employee's sales are always their own.
+        defaultSellerName={(isEmployee ? currentUser?.name : owner?.name) ?? "Men"}
         enableMixedPayment={store?.enableMixedPayment ?? true}
         customPaymentMethods={
           Array.isArray(store?.customPaymentMethods) ? (store.customPaymentMethods as string[]) : []

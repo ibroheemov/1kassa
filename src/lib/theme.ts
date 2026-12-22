@@ -34,3 +34,15 @@ export function useDarkTheme() {
   }, [dark]);
   return dark;
 }
+
+const SIDEBAR_KEY = "savdo_sidebar";
+
+export function setLightSidebar(light: boolean) {
+  localStorage.setItem(SIDEBAR_KEY, light ? "light" : "dark");
+  window.dispatchEvent(new Event(EVENT));
+}
+
+/** Whether the person chose a white sidebar for the light theme. The dark theme's sidebar is always dark. */
+export function useLightSidebar() {
+  return useSyncExternalStore(subscribe, () => localStorage.getItem(SIDEBAR_KEY) === "light", () => false);
+}

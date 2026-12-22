@@ -11,6 +11,7 @@ import { getScope } from "@/lib/scope";
 import { checkInPlace } from "@/lib/branchLocation";
 import { parseMenuLayout } from "@/lib/menuLayout";
 import { startOfDay } from "@/lib/stats";
+import { primaryColorCss } from "@/lib/primaryColor";
 
 // "cover" lets the phone's bottom bar read the safe-area insets (home indicator) when installed as an app.
 export const viewport: Viewport = { themeColor: "#FFFFFF", viewportFit: "cover" };
@@ -67,8 +68,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       })
     : null;
 
+  const brandCss = primaryColorCss(store.primaryColor);
+
   return (
     <>
+      {brandCss && <style>{brandCss}</style>}
       <BillingBanner status={billing} amountDue={amountDue} isAdmin={session.role === "ADMIN"} />
       <RefineShell
         storeName={store.name}

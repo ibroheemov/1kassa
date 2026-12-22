@@ -31,7 +31,7 @@
 
   /* Header: search, scanner, postponed sales. */
   .refine-ds .figma-pos .figma-topbar { position: relative; z-index: 10; min-height: 0; flex: none; flex-wrap: nowrap; padding: max(16px, env(safe-area-inset-top)) 20px 16px; border-bottom: 0; box-shadow: none; }
-  .refine-ds .figma-pos .figma-toolbar { width: 100%; grid-template-columns: minmax(0, 1fr) 44px 44px; gap: 10px; }
+  .refine-ds .figma-pos .figma-toolbar { width: 100%; grid-template-columns: minmax(0, 1fr) 44px 44px 44px; gap: 8px; }
   .refine-ds .figma-pos .figma-toolbar-button { width: 44px; height: 48px; }
   .refine-ds .figma-pos .figma-search.control { height: 48px; }
   .refine-ds .figma-pos .figma-search input { min-width: 0; }

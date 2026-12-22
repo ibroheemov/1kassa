@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { needsThirdParty, resolveFeatures, sanitizeFeatures } from "@/lib/features";
 import { hasPendingSettlements } from "@/lib/thirdParty";
+import { parseColor } from "@/lib/primaryColor";
 
 export async function GET() {
   const session = await getSession();
@@ -52,6 +53,16 @@ export async function PATCH(req: NextRequest) {
   }
   for (const key of BOOL_FIELDS) {
     if (body[key] !== undefined) data[key] = Boolean(body[key]);
+  }
+  if (body.primaryColor !== undefined) {
+    if (session.role !== "ADMIN") {
+      return NextResponse.json({ error: "Ilova rangini faqat administrator o'zgartira oladi" }, { status: 403 });
+    }
+    const color = body.primaryColor === null ? null : parseColor(body.primaryColor);
+    if (body.primaryColor !== null && !color) {
+      return NextResponse.json({ error: "Rang noto'g'ri" }, { status: 400 });
+    }
+    data.primaryColor = color;
   }
   if (body.deliveryReminderMinutes !== undefined) {
     const minutes = Math.round(Number(body.deliveryReminderMinutes));

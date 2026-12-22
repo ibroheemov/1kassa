@@ -48,7 +48,7 @@
 .refine-ds .btn-secondary:hover,
 .refine-ds .btn-secondary.is-hover {background: var(--primary-soft-2);}
 .refine-ds .btn-secondary:active,
-.refine-ds .btn-secondary.is-pressed {background: var(--primary-soft-2); box-shadow: inset 0 1px 2px rgba(36, 87, 230, .14);}
+.refine-ds .btn-secondary.is-pressed {background: var(--primary-soft-2); box-shadow: inset 0 1px 2px rgba(var(--primary-rgb), .14);}
 .refine-ds .btn-outline {color: var(--text); background: var(--surface); border-color: var(--line-strong); box-shadow: var(--sh-xs);}
 .refine-ds .btn-outline:hover,
 .refine-ds .btn-outline.is-hover {color: var(--text-strong); background: var(--field); border-color: var(--line-strong); box-shadow: var(--sh-sm);}
@@ -315,7 +315,7 @@ a.btn:focus-visible:where(.refine-ds *) {box-shadow: var(--ring);}
 .refine-ds .shell {min-height: 100%; display: flex; flex-wrap: wrap; background: var(--bg-app);}
 .refine-ds .sb {width: var(--sidebar-w); flex: 0 0 var(--sidebar-w); min-height: 100%; padding: var(--sp-4) var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-4); color: var(--sb-text); background: var(--bg-sidebar); transition: width var(--dur-slow) var(--ease), flex-basis var(--dur-slow) var(--ease);}
 .refine-ds .sb-brand {height: 44px; padding: 0 6px; display: flex; align-items: center; gap: 12px; color: var(--sb-text-strong);}
-.refine-ds .brand-mark {width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border-radius: var(--r-lg); color: #fff; background: linear-gradient(160deg, #3D6CF5, #2051DB); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 14px -4px rgba(36,87,230,.55); font-size: 19px; font-weight: var(--fw-bold); line-height: 1; letter-spacing: -0.02em;}
+.refine-ds .brand-mark {width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border-radius: var(--r-lg); color: #fff; background: linear-gradient(160deg, var(--primary-light), var(--primary)); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 14px -4px rgba(var(--primary-rgb),.55); font-size: 19px; font-weight: var(--fw-bold); line-height: 1; letter-spacing: -0.02em;}
 .refine-ds .sb-brand b {display: block; font-size: var(--fs-md); font-weight: var(--fw-bold); letter-spacing: -0.01em;}
 .refine-ds .sb-brand small {display: block; font-size: var(--fs-xs); color: var(--sb-text);}
 .refine-ds .sb-toggle {margin-left: auto; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-sm); color: var(--sb-text); background: transparent;}
@@ -329,7 +329,7 @@ a.btn:focus-visible:where(.refine-ds *) {box-shadow: var(--ring);}
 .refine-ds .sb-item {position: relative; height: 40px; padding: 0 10px 0 12px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: var(--r-md); color: var(--sb-text); background: transparent; font-size: var(--fs-md); font-weight: var(--fw-medium); text-decoration: none; width: 100%; text-align: left; white-space: nowrap; transition: color var(--dur) var(--ease), background var(--dur) var(--ease);}
 .refine-ds a.sb-item:hover {text-decoration: none;}
 .refine-ds .sb-item:hover {color: var(--sb-text-strong); background: rgba(255,255,255,.05);}
-.refine-ds .sb-item.is-active {color: #fff; background: rgba(120, 152, 255, .16);}
+.refine-ds .sb-item.is-active {color: #fff; background: color-mix(in srgb, var(--sb-accent) 18%, transparent);}
 .refine-ds .sb-item.is-active .ic {color: var(--sb-accent);}
 .refine-ds .sb-item.is-active::before {content: ''; position: absolute; left: -12px; top: 10px; width: 3px; height: 20px; border-radius: 0 3px 3px 0; background: var(--sb-accent);}
 .refine-ds .sb-item .end {margin-left: auto; display: flex; align-items: center; gap: 6px;}
@@ -423,7 +423,7 @@ a.btn:focus-visible:where(.refine-ds *) {box-shadow: var(--ring);}
 .refine-ds .kpi-val {font-family: var(--font-mono); font-size: 26px; font-weight: var(--fw-semibold); letter-spacing: -0.035em; color: var(--text-strong); line-height: 1.1; white-space: nowrap;}
 .refine-ds .kpi-val small {font-family: var(--font-sans); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text-3); letter-spacing: 0; margin-left: 4px;}
 .refine-ds .kpi-foot {display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--text-3);}
-.refine-ds .hero-card {position: relative; overflow: hidden; border: 0; color: #fff; background: radial-gradient(120% 140% at 100% 0%, #3A68F0 0%, #2051DB 45%, #1A3FB3 100%); box-shadow: var(--sh-md), var(--sh-primary);}
+.refine-ds .hero-card {position: relative; overflow: hidden; border: 0; color: #fff; background: radial-gradient(120% 140% at 100% 0%, var(--primary-light) 0%, var(--primary) 45%, var(--primary-deep) 100%); box-shadow: var(--sh-md), var(--sh-primary);}
 .refine-ds .hero-card .kpi-label,
 .refine-ds .hero-card .kpi-foot {color: rgba(255,255,255,.78);}
 .refine-ds .hero-card .kpi-val {color: #fff;}
@@ -624,3 +624,8 @@ a.btn:focus-visible:where(.refine-ds *) {box-shadow: var(--ring);}
 .refine-ds .bar-h {display: flex; flex-direction: column; gap: var(--sp-3);}
 .refine-ds .bar-h .row {display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) 64px; align-items: center; gap: var(--sp-3); font-size: var(--fs-sm);}
 .refine-ds .bar-h .row .num {text-align: right; color: var(--text-strong); font-size: var(--fs-sm); font-weight: var(--fw-medium);}
+
+/* Dark drawers and modals sit on --surface-raised, which is the same grey as --field, so soft inputs vanished
+   into them. Inside these, fields take the next step up. */
+.refine-ds.theme-dark :is(.drawer, .modal),
+.refine-ds.theme-dark :is(.drawer, .modal) .refine-legacy {--field: #2A2E38; --field-hover: #363B48;}

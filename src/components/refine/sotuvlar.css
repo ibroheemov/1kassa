@@ -422,7 +422,7 @@
 
 /* Colours from the palette: primary, secondary, info, success / danger (profit below zero).
    Mid stops are a touch deeper than the swatches so small white labels stay readable. */
-.refine-ds .sv-page .sv-hero-primary { --hero-1: #4F8CFF; --hero-2: #246BFD; --hero-3: #1744B5; --hero-glow: rgba(36, 107, 253, 0.5); --hero-ink: #fff; }
+.refine-ds .sv-page .sv-hero-primary { --hero-1: var(--primary-light); --hero-2: var(--primary); --hero-3: var(--primary-deep); --hero-glow: rgba(var(--primary-rgb), 0.5); --hero-ink: #fff; }
 .refine-ds .sv-page .sv-hero-secondary { --hero-1: #B692FF; --hero-2: #8F5CFA; --hero-3: #5E34C2; --hero-glow: rgba(160, 110, 255, 0.45); --hero-ink: #fff; }
 .refine-ds .sv-page .sv-hero-info { --hero-1: #5CC6FF; --hero-2: #1488DA; --hero-3: #0A58A6; --hero-glow: rgba(56, 182, 255, 0.45); --hero-ink: #fff; }
 .refine-ds .sv-page .sv-hero-brand { --hero-1: #FF6B9B; --hero-2: #FF2E6C; --hero-3: #C70F4B; --hero-glow: rgba(255, 46, 108, 0.45); --hero-ink: #fff; }

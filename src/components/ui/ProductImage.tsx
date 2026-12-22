@@ -8,10 +8,13 @@ export function ProductImage({
   src,
   name,
   className,
+  placeholder,
 }: {
   src?: string | null;
   name: string;
   className?: string;
+  /** Drawn when there is no photo, instead of the crossed-out image icon. */
+  placeholder?: React.ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -35,7 +38,7 @@ export function ProductImage({
       aria-label={`${name} uchun rasm yo'q`}
       className={cn("flex items-center justify-center bg-surface-muted text-muted", className)}
     >
-      <ImageOff className="h-[40%] w-[40%]" strokeWidth={1.5} />
+      {placeholder ?? <ImageOff className="h-[40%] w-[40%]" strokeWidth={1.5} />}
     </div>
   );
 }

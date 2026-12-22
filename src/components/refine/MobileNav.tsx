@@ -235,11 +235,14 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
 /** The phone's bottom tab bar on every /admin page. "Menu" opens the sidebar as a full screen above it. */
 export function MobileNav({
   kassaOnly,
+  labels,
   menuOpen,
   onMenu,
 }: {
   /** Employee logins have only the Yangi sotuv page. */
   kassaOnly: boolean;
+  /** The person's own names for menu items, by address. */
+  labels?: Record<string, string>;
   menuOpen: boolean;
   onMenu: (open: boolean) => void;
 }) {
@@ -261,7 +264,7 @@ export function MobileNav({
         .map((tab) => (
           <Link key={tab.href} href={tab.href} aria-current={current(!menuOpen && tab.on)} onClick={() => onMenu(false)}>
             <Icon name={tab.icon} />
-            <span>{tab.label}</span>
+            <span className="m-nav-label">{labels?.[tab.href] ?? tab.label}</span>
           </Link>
         ))}
       <button type="button" aria-current={current(inMenu)} aria-expanded={menuOpen} onClick={() => onMenu(!menuOpen)}>
