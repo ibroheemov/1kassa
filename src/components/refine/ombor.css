@@ -320,6 +320,8 @@
 /* Product cards: flat soft panels, no border, bigger text */
 .refine-ds .om-page .om-grid { padding: 0; gap: var(--sp-4); }
 .refine-ds .om-page .om-grid.is-compact { gap: var(--sp-3); }
+/* At most four cards per row (the calc), fewer once a card would drop under 180px. */
+.refine-ds .om-page .om-grid:not(.is-compact) { grid-template-columns: repeat(auto-fill, minmax(max(180px, calc((100% - 3 * var(--sp-4)) / 4)), 1fr)); }
 .refine-ds .om-page .om-product {
   gap: var(--sp-3);
   padding: 0 0 var(--sp-4);
@@ -329,7 +331,7 @@
   box-shadow: none;
   transform: none;
 }
-.refine-ds .om-page .om-product:hover { background: var(--hover); box-shadow: none; transform: none; }
+.refine-ds .om-page .om-product:hover { background: var(--surface-2); box-shadow: none; transform: none; }
 .refine-ds .om-page .om-product:focus-visible { box-shadow: var(--ring); }
 /* Photo and placeholder both float inside the card with a little room around them and rounded corners. */
 .refine-ds .om-page .om-thumb {
@@ -337,15 +339,9 @@
   margin: var(--sp-3) var(--sp-3) 0;
   border-radius: var(--r-xl);
 }
-/* No photo: dashed frame with a short label instead of an icon (only on Ombor cards). */
-.refine-ds .om-page .om-thumb[role="img"] {
-  border: 1.5px dashed var(--border-strong);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-}
-.refine-ds .om-page .om-thumb[role="img"] > svg { display: none; }
-.refine-ds .om-page .om-thumb[role="img"]::after { content: "Rasm yo\2018q"; }
+/* No photo: the same picture as the Kassa's cart cards, straight on the card's own background. */
+.refine-ds .om-page .om-thumb[role="img"] { background: transparent; color: #C5CCD8; }
+.refine-ds.theme-dark .om-page .om-thumb[role="img"] { color: #4A5468; }
 .refine-ds .om-page .om-info { gap: 4px; padding: 0 var(--sp-4); }
 /* Hierarchy: name (strong) > price (strong, bottom) > SKU / category (one quiet line). */
 .refine-ds .om-page .om-info { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 6px 0; }
@@ -404,7 +400,7 @@
 .refine-ds .om-grow-end { margin-left: auto; background: var(--primary); color: #fff; }
 
 /* One outlined panel ties the search, status tabs, product cards and footer together:
-   toolbar on top, cards in the middle, footer at the bottom, separated by hairlines. */
+   toolbar on top, cards in the middle, footer at the bottom (hairline above the footer only). */
 .refine-ds .om-page .om-card-wrap {
   border: 0;
   border-radius: var(--r-2xl, 20px);
@@ -414,7 +410,7 @@
 .refine-ds .om-page .om-card-wrap .om-bar {
   margin: 0;
   padding: var(--sp-4) 0;
-  border-bottom: 1.5px solid var(--line-soft);
+  border-bottom: 0;
 }
 .refine-ds .om-page .om-card-wrap .om-grid { padding: var(--sp-5) 0; }
 .refine-ds .om-page .om-card-wrap .empty { padding-block: var(--sp-16); }
@@ -440,3 +436,25 @@
 .refine-ds .om-transfer-route {display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-weight: var(--fw-semibold); white-space: normal; max-width: 170px;}
 .refine-ds .om-transfer-items {display: flex; flex-direction: column; gap: 2px; white-space: normal; min-width: 160px;}
 .refine-ds .om-transfer-items b {white-space: nowrap;}
+
+/* Experiment, light theme only: an off-white page with borderless white product cards on a soft shadow.
+   The transparent border keeps its place so the app-coloured outline can appear on hover. */
+body:has(.rf-root:not(.theme-dark) .om-page) { background: #F8F9FA; }
+.refine-ds:not(.theme-dark):has(.om-page), .refine-ds:not(.theme-dark):has(.om-page) :is(.rf-shell, .main) { background: transparent; }
+.refine-ds:not(.theme-dark) .om-page .om-card-wrap { background: transparent; box-shadow: none; }
+.refine-ds:not(.theme-dark) .om-page .om-product { background: var(--surface); border: 1px solid transparent; box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px -10px rgba(16, 24, 40, .08); }
+.refine-ds:not(.theme-dark) .om-page .om-product:hover { background: var(--surface); border-color: var(--primary); }
+.refine-ds:not(.theme-dark) .om-page .om-product:focus-visible { box-shadow: var(--ring); }
+/* Dark cards have no border, so the hover outline there is a ring in the same app colour. */
+.refine-ds.theme-dark .om-page .om-product:hover { box-shadow: 0 0 0 1px var(--primary); }
+/* The soft inputs are almost the same grey as that page, so they turn white with the cards. */
+.refine-ds:not(.theme-dark) .om-page .control-soft { background: var(--surface); }
+
+/* The search box is outlined like the toolbar buttons beside it (its focus ring still takes over). */
+.refine-ds .om-page .sv-search:not(:focus-within) { border-color: var(--line); box-shadow: var(--sh-xs); }
+
+/* Experiment: a white band behind the search and buttons row, from edge to edge and up to the top of the page. It is
+   drawn behind the content (z-index -1), so it also runs behind the summary cards when those are shown. */
+.refine-ds:not(.theme-dark) .main:has(.om-page) { overflow-x: clip; }
+.refine-ds:not(.theme-dark) .om-page .om-card-wrap .om-bar { position: relative; border: 0; padding-bottom: var(--sp-4); }
+.refine-ds:not(.theme-dark) .om-page .om-card-wrap .om-bar::before { content: ""; position: absolute; z-index: -1; top: -100vmax; right: -100vmax; bottom: 0; left: -100vmax; background: var(--surface); box-shadow: 0 1px 0 var(--line-soft), 0 8px 24px -10px rgba(16, 24, 40, .08); }

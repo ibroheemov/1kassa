@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
   CalendarClock,
+  ChevronDown,
   Clock,
   Coins,
   FileBarChart,
@@ -49,10 +50,17 @@ import { SidebarSubscription, type SidebarSubscriptionData } from "./SidebarSubs
 import { BillingLockProvider, type BillingLock } from "./billingLock";
 import { MenuIcon, MobileNav } from "./MobileNav";
 import { SidebarMenuEditor } from "./SidebarMenuEditor";
-import { arrangeMenu, NAV_GROUPS, type MenuLayout, type NavGroup } from "@/lib/menuLayout";
+import {
+  arrangeMenu,
+  isBuiltInGroup,
+  NAV_GROUPS,
+  NEW_GROUP_NAME,
+  type MenuLayout,
+  type NavGroup,
+} from "@/lib/menuLayout";
 import { DeliveryToasts, ShellAlertItems, useShellAlerts } from "./ShellAlerts";
 import type { Features, FeatureKey } from "@/lib/features";
-import { setDarkTheme, useDarkTheme } from "@/lib/theme";
+import { setDarkTheme, useDarkTheme, useLightSidebar } from "@/lib/theme";
 import "./refine-tokens.css";
 import "./refine-ui.css";
 import "./refine-shell.css";
@@ -205,6 +213,7 @@ export function RefineShell({
   });
 
   const dark = useDarkTheme();
+  const lightSidebar = useLightSidebar() && !dark;
 
   // The phone's status and navigation bars take the colour of the app's surface, in whichever theme is on.
   // Next writes the tag again on each page, so it is set again after moving.
@@ -236,6 +245,12 @@ export function RefineShell({
     ? nav.filter((entry) => entry.href === "/admin")
     : nav.filter((entry) => !entry.feature || features[entry.feature]);
 
+  // The arrangement on screen, and the copy being edited while "Menyuni sozlash" is open.
+  const [layout, setLayout] = useState(menuLayout);
+  const [draft, setDraft] = useState<MenuLayout | null>(null);
+  /** An item's name in the menu: the person's own, if they gave it one. */
+  const labelOf = (entry: { id: string; label: string }) => layout?.labels[entry.id] ?? entry.label;
+
   const current = nav.find((entry) => entry.href !== "/admin" && entryMatches(entry, pathname));
   const visibleSub = current?.sub?.filter((item) => !item.feature || features[item.feature]);
   // The subpage at the section's own root address matches exactly; the others match their pages below too.
@@ -251,21 +266,39 @@ export function RefineShell({
   const [backedOutAt, setBackedOutAt] = useState<string | null>(null);
   const subPanel = current?.sub && backedOutAt !== pathname ? current : null;
 
-  // The arrangement on screen, and the copy being edited while "Menyuni sozlash" is open.
-  const [layout, setLayout] = useState(menuLayout);
-  const [draft, setDraft] = useState<MenuLayout | null>(null);
   const [savingMenu, setSavingMenu] = useState(false);
   const [menuError, setMenuError] = useState("");
   const order = arrangeMenu(navItems, layout);
+  const groups = layout?.groups ?? [...NAV_GROUPS];
+  // Only the sections with something to show.
+  const sections = groups
+    .map((group) => ({ group, items: order[group].flatMap((id) => entries.filter((entry) => entry.id === id)) }))
+    .filter((section) => section.items.length > 0);
+  const groupName = (id: string) => layout?.names[id] ?? (isBuiltInGroup(id) ? id : NEW_GROUP_NAME);
 
-  async function saveMenu(next: MenuLayout | null) {
-    setSavingMenu(true);
-    setMenuError("");
-    const res = await fetch("/api/menu-layout", {
+  const putMenu = (next: MenuLayout | null) =>
+    fetch("/api/menu-layout", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ layout: next }),
     }).catch(() => null);
+
+  /** Folds or unfolds a section, and remembers it with the person's account. */
+  function toggleGroup(id: string) {
+    const closed = layout?.closed ?? [];
+    const next: MenuLayout = {
+      // Without an arrangement of their own the items stay where the app puts them.
+      ...(layout ?? { groups, order: {}, names: {}, labels: {} }),
+      closed: closed.includes(id) ? closed.filter((group) => group !== id) : [...closed, id],
+    };
+    setLayout(next);
+    putMenu(next);
+  }
+
+  async function saveMenu(next: MenuLayout | null) {
+    setSavingMenu(true);
+    setMenuError("");
+    const res = await putMenu(next);
     setSavingMenu(false);
     if (!res?.ok) {
       const data = (await res?.json().catch(() => null)) as { error?: string } | null;
@@ -279,11 +312,19 @@ export function RefineShell({
   function finishMenu() {
     if (!draft) return;
     const names: MenuLayout["names"] = {};
-    for (const group of NAV_GROUPS) {
+    for (const group of draft.groups) {
       const name = draft.names[group]?.trim();
-      if (name && name !== group) names[group] = name;
+      if (isBuiltInGroup(group)) {
+        if (name && name !== group) names[group] = name;
+      } else names[group] = name || NEW_GROUP_NAME;
     }
-    saveMenu({ order: draft.order, names });
+    const labels: MenuLayout["labels"] = {};
+    for (const [id, typed] of Object.entries(draft.labels)) {
+      const label = typed.trim();
+      // Left empty, or typed back to its own name: not a rename.
+      if (label && label !== nav.find((entry) => entry.id === id)?.label) labels[id] = label;
+    }
+    saveMenu({ ...draft, names, labels });
   }
 
   async function logout() {
@@ -297,7 +338,7 @@ export function RefineShell({
     <div className={`refine-ds rf-root${dark ? " theme-dark" : ""}`}>
       <div className={`shell rf-shell${bleed ? " is-bleed" : ""}${menuAt === pathname ? " is-menu" : ""}`}>
         <aside
-          className={`sb${collapsed ? " is-collapsed" : ""}`}
+          className={`sb${lightSidebar ? " sb-light" : ""}${collapsed ? " is-collapsed" : ""}`}
           aria-label="Asosiy navigatsiya"
           // Any page picked in the phone's menu closes it, the one already open included.
           onClick={(event) => {
@@ -332,11 +373,11 @@ export function RefineShell({
                   className="rf-subnav-back"
                   onClick={() => setBackedOutAt(pathname)}
                   title="Asosiy menyuga qaytish"
-                  aria-label={`${subPanel.label}: asosiy menyuga qaytish`}
+                  aria-label={`${labelOf(subPanel)}: asosiy menyuga qaytish`}
                 >
                   <ChevronLeft className="ic rf-subnav-chev" size={18} />
                   <subPanel.icon className="ic rf-subnav-ic" size={20} />
-                  <span className="hide-c">{subPanel.label}</span>
+                  <span className="hide-c">{labelOf(subPanel)}</span>
                 </button>
                 {visibleSub!.map((item) => {
                   const active = item.href === currentSub?.href;
@@ -360,6 +401,7 @@ export function RefineShell({
                 <SidebarMenuEditor
                   draft={draft}
                   items={new Map(entries.map((entry) => [entry.id, entry]))}
+                  homeOf={(id) => navItems.find((item) => item.id === id)?.group ?? "Savdo"}
                   onChange={(update) => setDraft((current) => current && update(current))}
                 />
                 <div className="sb-group rf-menu-actions">
@@ -374,13 +416,21 @@ export function RefineShell({
               </>
             ) : (
               <>
-                {NAV_GROUPS.map((group: NavGroup) => {
-                  const items = order[group].flatMap((id) => entries.filter((entry) => entry.id === id));
-                  if (items.length === 0) return null;
-                  const name = layout?.names[group] ?? group;
+                {sections.map(({ group, items }, index) => {
+                  const name = groupName(group);
+                  // The top section always stays open.
+                  const folds = !kassaOnly && index > 0;
+                  const closed = folds && !!layout?.closed.includes(group);
                   return (
-                    <div className="sb-group" key={group} role="group" aria-label={name}>
-                      <span className="sb-label">{name}</span>
+                    <div className={`sb-group${closed ? " is-closed" : ""}`} key={group} role="group" aria-label={name}>
+                      {!folds ? (
+                        <span className="sb-label">{name}</span>
+                      ) : (
+                        <button type="button" className="sb-label rf-sec-toggle" aria-expanded={!closed} onClick={() => toggleGroup(group)}>
+                          <span>{name}</span>
+                          <ChevronDown className="rf-sec-chev" size={16} aria-hidden="true" />
+                        </button>
+                      )}
                       {items.map((entry) => {
                         const Icon = entry.icon;
                         const active = entryMatches(entry, pathname);
@@ -389,13 +439,13 @@ export function RefineShell({
                             key={entry.href}
                             href={entry.href}
                             className={`sb-item${active ? " is-active" : ""}`}
-                            title={entry.label}
+                            title={labelOf(entry)}
                             aria-current={active ? "page" : undefined}
                             onClick={entry.sub ? () => setBackedOutAt(null) : undefined}
                           >
                             <MenuIcon label={entry.label} />
                             <Icon className="ic" size={20} />
-                            <span className="hide-c">{entry.label}</span>
+                            <span className="hide-c">{labelOf(entry)}</span>
                             {entry.sub && (
                               <span className="end hide-c">
                                 <ChevronRight className="ic rf-sb-chev" size={18} />
@@ -454,7 +504,11 @@ export function RefineShell({
                   aria-pressed={!!draft}
                   onClick={() => {
                     setMenuError("");
-                    setDraft(draft ? null : { order, names: { ...layout?.names } });
+                    setDraft(
+                      draft
+                        ? null
+                        : { groups, order, names: { ...layout?.names }, labels: { ...layout?.labels }, closed: layout?.closed ?? [] }
+                    );
                   }}
                 >
                   {draft ? <X className="ic" size={18} /> : <Pencil className="ic" size={18} />}
@@ -471,7 +525,7 @@ export function RefineShell({
         </div>
         <DeliveryToasts reminders={shellAlerts.reminders} now={shellAlerts.now} onAcknowledge={shellAlerts.acknowledge} />
       </div>
-      <MobileNav kassaOnly={kassaOnly} menuOpen={menuAt === pathname} onMenu={(open) => setMenuAt(open ? pathname : null)} />
+      <MobileNav kassaOnly={kassaOnly} labels={layout?.labels} menuOpen={menuAt === pathname} onMenu={(open) => setMenuAt(open ? pathname : null)} />
     </div>
   );
 }

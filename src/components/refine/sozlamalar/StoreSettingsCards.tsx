@@ -35,6 +35,7 @@ export type StoreSettings = {
   phone: string | null;
   address: string | null;
   logoUrl: string | null;
+  primaryColor: string | null;
   usdRate: number | null;
   showDebtInUsdOnly: boolean;
   enableMixedPayment: boolean;

@@ -18,6 +18,7 @@ import { resolveFeatures, type Features } from "@/lib/features";
 import { notifyScanNotFound } from "@/lib/scanFeedback";
 import { playScanBeep } from "@/lib/alertSound";
 import { receiptNumber, type ReceiptSettings, type ReceiptSale } from "@/lib/receipt";
+import { warnStockLimit } from "./stockToast";
 
 export type ProductWithCategory = Product & { category: Category | null };
 
@@ -57,6 +58,7 @@ export function PosView({
   customers,
   employees,
   currentUserName,
+  defaultSellerName,
   enableMixedPayment = true,
   customPaymentMethods = [],
   paymentMethodOrder = [],
@@ -68,6 +70,7 @@ export function PosView({
   customers: Customer[];
   employees?: { id: string; name: string }[];
   currentUserName?: string;
+  defaultSellerName: string;
   enableMixedPayment?: boolean;
   customPaymentMethods?: string[];
   /** Saved display order of all payment methods. */
@@ -160,7 +163,10 @@ export function PosView({
     setCart((prev) => {
       const existing = prev.find((l) => l.product.id === product.id);
       if (existing) {
-        if (existing.qty >= product.stock) return prev;
+        if (existing.qty >= product.stock) {
+          warnStockLimit(product);
+          return prev;
+        }
         return prev.map((l) =>
           l.product.id === product.id ? { ...l, qty: l.qty + 1 } : l
         );
@@ -187,15 +193,17 @@ export function PosView({
   }
 
   function changeQty(productId: string, delta: number) {
-    setCart((prev) =>
-      prev
+    setCart((prev) => {
+      const line = prev.find((l) => l.product.id === productId);
+      if (line && delta > 0 && line.qty + delta > line.product.stock) warnStockLimit(line.product);
+      return prev
         .map((l) =>
           l.product.id === productId
             ? { ...l, qty: Math.min(l.product.stock, Math.max(0, l.qty + delta)) }
             : l
         )
-        .filter((l) => l.qty > 0)
-    );
+        .filter((l) => l.qty > 0);
+    });
   }
 
   function removeLine(productId: string) {
@@ -414,7 +422,7 @@ export function PosView({
       customerName: name,
       createdAt: new Date(),
       number: receiptNumber(data.saleId),
-      soldByName: employees?.find((e) => e.id === employeeId)?.name ?? currentUserName ?? null,
+      soldByName: employees?.find((e) => e.id === employeeId)?.name ?? defaultSellerName,
       cashierName: currentUserName ?? null,
     });
     return "";
@@ -532,7 +540,7 @@ export function PosView({
       customerName: customerMode === "new" ? newCustomerName.trim() || null : selectedCustomer?.name ?? null,
       createdAt: new Date(),
       number: typeof data.saleId === "string" ? receiptNumber(data.saleId) : undefined,
-      soldByName: employees?.find((e) => e.id === employeeId)?.name ?? currentUserName ?? null,
+      soldByName: employees?.find((e) => e.id === employeeId)?.name ?? defaultSellerName,
       cashierName: currentUserName ?? null,
     };
     await finishSale(completedSale);
@@ -586,7 +594,7 @@ export function PosView({
         products={sortedProducts}
         customers={customers}
         employees={employees}
-        currentUserName={currentUserName ?? "Men"}
+        defaultSellerName={defaultSellerName}
         query={query}
         loading={loading}
         cart={cart}

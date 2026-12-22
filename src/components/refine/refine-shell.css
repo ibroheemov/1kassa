@@ -50,8 +50,8 @@
   color: transparent;
 }
 
-/* Sidebar footer: subscription status card (owners of a paying store). The sidebar is navy in both themes, so the
-   status tints are fixed light-on-navy colours. Opens Sozlamalar -> Obuna. */
+/* Sidebar footer: subscription status card (owners of a paying store). The sidebar is dark in both themes, so the
+   status tints are fixed light-on-dark colours. Opens Sozlamalar -> Obuna. */
 .refine-ds .rf-sub {
   display: flex;
   flex-direction: column;
@@ -153,7 +153,7 @@
 .refine-ds .rf-pay-back { display: grid; width: 36px; height: 36px; margin-left: -8px; place-items: center; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); cursor: pointer; }
 .refine-ds .rf-pay-back:hover { color: var(--text-strong); background: var(--hover); }
 
-.refine-ds .rf-pay-lead { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, #2E63F0, #1B45C9); box-shadow: 0 16px 30px -16px rgba(36, 87, 230, 0.7); transition: background 400ms var(--ease); }
+.refine-ds .rf-pay-lead { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, var(--primary-light), var(--primary-deep)); box-shadow: 0 16px 30px -16px rgba(var(--primary-rgb), 0.7); transition: background 400ms var(--ease); }
 .refine-ds .rf-pay-lead.is-urgent { background: linear-gradient(135deg, #D9405C, #A8203C); box-shadow: 0 16px 30px -16px rgba(172, 34, 62, 0.7); }
 .refine-ds .rf-pay-lead-label { font-size: var(--fs-sm); font-weight: var(--fw-semibold); opacity: 0.88; }
 .refine-ds .rf-pay-amount { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
@@ -496,7 +496,7 @@
 .refine-ds .rf-attendance-text { display: flex; flex-direction: column; line-height: 1.2; }
 .refine-ds .rf-attendance-text small { color: var(--sb-text); opacity: .75; font-size: var(--fs-xs); font-weight: var(--fw-regular); }
 .refine-ds .rf-attendance.is-missing .ic { color: var(--warning); }
-.refine-ds .sb-item .count.rf-count-warning { background: var(--warning); }
+.refine-ds.theme-dark .sb-item .count.rf-count-warning { background: var(--warning); }
 .refine-ds.theme-dark .sb-item .count.rf-count-warning { color: #3A2400; } /* Nocturne on-warning: white is unreadable on #FFB547 */
 
 .refine-ds .rf-toasts { position: fixed; right: var(--sp-4); bottom: var(--sp-4); z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); width: min(380px, calc(100vw - 32px)); pointer-events: none; }
@@ -530,3 +530,40 @@
 .refine-ds .sb .rf-menu-toggle:hover, .refine-ds .sb .rf-menu-toggle[aria-pressed="true"] { background: var(--bg-sidebar-2); color: var(--sb-text-strong); }
 .refine-ds .sb .rf-menu-toggle:focus-visible { outline: 2px solid var(--sb-accent); }
 .refine-ds .sb.is-collapsed :is(.rf-menu-actions, .rf-menu-toggle) { display: none; }
+
+/* Dark theme: the group headings are a neutral grey too, not the navy sidebar's blue-grey. */
+.refine-ds.theme-dark .rf-shell > .sb:not(.is-collapsed) .sb-label { color: var(--text-3); }
+
+/* Sections fold from their heading. The icon-only sidebar has no headings to unfold them with, so it shows everything. */
+.refine-ds .sb:not(.is-collapsed) button.sb-label { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--sp-2); border: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer; }
+.refine-ds .sb button.sb-label:hover { color: var(--sb-text-strong); }
+.refine-ds .sb button.sb-label:focus-visible { outline: 2px solid var(--sb-accent); border-radius: var(--r-md); }
+.refine-ds .sb .rf-sec-chev { flex: none; transition: transform var(--dur) var(--ease); }
+.refine-ds .sb .sb-group.is-closed .rf-sec-chev { transform: rotate(-90deg); }
+.refine-ds .sb.is-collapsed .rf-sec-chev { display: none; }
+.refine-ds .sb:not(.is-collapsed) .sb-group.is-closed > .sb-item { display: none; }
+
+/* Arranging sections: the name field with its move and delete buttons. */
+.refine-ds .sb .rf-menu-head { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
+.refine-ds .sb .rf-menu-head .rf-menu-name { min-width: 0; flex: 1; margin-bottom: 0; }
+.refine-ds .sb .rf-menu-tool { display: grid; flex: none; width: 28px; height: 32px; place-items: center; padding: 0; border: 0; border-radius: var(--r-md); background: transparent; color: var(--sb-text); cursor: pointer; }
+.refine-ds .sb .rf-menu-tool:hover:not(:disabled) { background: var(--bg-sidebar-2); color: var(--sb-text-strong); }
+.refine-ds .sb .rf-menu-tool:disabled { opacity: .3; cursor: default; }
+.refine-ds .sb .rf-menu-tool:focus-visible { outline: 2px solid var(--sb-accent); }
+.refine-ds .sb .rf-menu-empty { margin: 0; padding: 10px 12px; border: 1px dashed var(--sb-line); border-radius: var(--r-md); color: var(--sb-text); font-size: var(--fs-xs); text-align: center; }
+.refine-ds .sb .sb-item.rf-menu-add { justify-content: center; border: 1px dashed var(--sb-line); }
+.refine-ds .sb.is-collapsed .rf-menu-add { display: none; }
+
+/* A folded section is only its heading, so it sits with the same room above and below it between the hairlines. */
+.refine-ds .rf-shell > .sb:not(.is-collapsed) .sb-group.is-closed > .sb-label { padding-bottom: 0; }
+.refine-ds .rf-shell > .sb:not(.is-collapsed) .sb-nav > .sb-group.is-closed + .sb-group[role="group"] { margin-top: 0; }
+
+/* The white sidebar (.sb-light, refine-ui.css), chosen for the light theme: these undo the tints made for the dark one. */
+.refine-ds .sb-light :is(.sb-item:not(.is-active, .is-primary), .sb-sub a, .sb-user, .rf-subnav-back):hover { background: var(--hover); }
+.refine-ds .sb-light .rf-sub:hover { border-color: var(--line-strong); }
+.refine-ds .sb-light .rf-sub-ok .rf-sub-badge { color: var(--success-text); background: var(--success-soft); }
+.refine-ds .sb-light .rf-sub-warn .rf-sub-badge { color: var(--warning-text); background: var(--warning-soft); }
+.refine-ds .sb-light .rf-sub-err .rf-sub-badge { color: var(--danger-text); background: var(--danger-soft); }
+.refine-ds .sb .rf-menu-label { min-width: 0; flex: 1; padding: 4px 8px; border: 0; border-radius: var(--r-sm); background: var(--bg-sidebar-2); color: var(--sb-text-strong); font: inherit; cursor: text; user-select: text; touch-action: auto; }
+.refine-ds .sb .rf-menu-label:focus-visible, .refine-ds .sb .rf-menu-grip:focus-visible { outline: 2px solid var(--sb-accent); }
+.refine-ds .sb .rf-menu-grip { display: grid; flex: none; width: 28px; height: 28px; place-items: center; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: inherit; cursor: grab; }

@@ -69,3 +69,14 @@
 .refine-ds .sz-tile-danger { border-color: var(--danger-border); }
 .refine-ds .sz-tile-danger .ic-tile { color: var(--danger-text); background: var(--danger-soft); }
 .refine-ds .sz-back { display: flex; }
+
+/* Ilova rangi: colour swatches and a preview of the picked one. */
+.refine-ds .sz-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--sp-3); }
+.refine-ds .sz-color { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-1); border: 0; border-radius: var(--r-xl); background: transparent; color: var(--text-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); cursor: pointer; }
+.refine-ds .sz-color:hover { background: var(--hover); }
+.refine-ds .sz-color[aria-checked="true"], .refine-ds .sz-color.is-checked { background: var(--field); color: var(--text-strong); font-weight: var(--fw-semibold); }
+.refine-ds .sz-color:focus-visible, .refine-ds .sz-color:focus-within { box-shadow: var(--ring); outline: none; }
+.refine-ds .sz-swatch { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-xl); color: #fff; }
+.refine-ds .sz-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.refine-ds .sz-color-preview { display: grid; place-items: center; height: var(--h-lg); border-radius: var(--r-lg); color: #fff; font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.refine-ds .sz-color-note { margin: calc(-1 * var(--sp-3)) 0 0; color: var(--text-3); font-size: var(--fs-sm); }

@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Loader2, Moon } from "lucide-react";
-import { setDarkTheme, useDarkTheme } from "@/lib/theme";
+import { setDarkTheme, setLightSidebar, useDarkTheme, useLightSidebar } from "@/lib/theme";
 
 /** Appearance and sign-out: moved here from the sidebar. */
 export function AccountCard() {
   const router = useRouter();
   const dark = useDarkTheme();
+  const lightSidebar = useLightSidebar();
   const [leaving, setLeaving] = useState(false);
 
   async function logout() {
@@ -27,7 +28,7 @@ export function AccountCard() {
         </span>
         <div className="sz-head-text">
           <h3>Ko‘rinish va hisob</h3>
-          <p>Qorong‘i rejim shu qurilmada saqlanadi.</p>
+          <p>Ko‘rinish sozlamalari shu qurilmada saqlanadi.</p>
         </div>
       </div>
       <ul className="sz-list">
@@ -43,6 +44,24 @@ export function AccountCard() {
                 checked={dark}
                 onChange={(event) => setDarkTheme(event.target.checked)}
                 aria-label="Qorong‘i rejim"
+              />
+              <span className="track" />
+            </span>
+          </label>
+        </li>
+        <li>
+          <label className="sz-row">
+            <span className="sz-text">
+              <b>Oq yon panel</b>
+              <span>{dark ? "Faqat yorug‘ rejimda ishlaydi." : "Yorug‘ rejimda yon panelni oq qiladi."}</span>
+            </span>
+            <span className="switch">
+              <input
+                type="checkbox"
+                checked={lightSidebar}
+                disabled={dark}
+                onChange={(event) => setLightSidebar(event.target.checked)}
+                aria-label="Oq yon panel"
               />
               <span className="track" />
             </span>

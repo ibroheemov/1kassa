@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { ProductImage } from "@/components/ui/ProductImage";
+import { NoImageIcon } from "@/components/ui/NoImageIcon";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { PeriodSelect } from "@/components/pos/PeriodSelect";
 import type { PeriodValue } from "@/lib/period";
@@ -592,7 +593,7 @@ export function OmborView({
                 </div>
 
                 <LegacyScope>
-                  <ProductImage src={p.imageUrl} name={p.name} className="om-thumb" />
+                  <ProductImage src={p.imageUrl} name={p.name} className="om-thumb" placeholder={<NoImageIcon />} />
                 </LegacyScope>
                 <div className="om-info">
                   <b className="om-name">{p.name}</b>

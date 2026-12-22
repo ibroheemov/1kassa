@@ -186,8 +186,8 @@
 .refine-ds .inv-stat-card.is-action {
   border: 0;
   color: #fff;
-  background: radial-gradient(120% 140% at 100% 0%, #4F8CFF 0%, #246BFD 45%, #1744B5 100%);
-  box-shadow: var(--sh-md), 0 8px 18px -6px rgba(36, 107, 253, 0.45);
+  background: radial-gradient(120% 140% at 100% 0%, var(--primary-light) 0%, var(--primary) 45%, var(--primary-deep) 100%);
+  box-shadow: var(--sh-md), 0 8px 18px -6px rgba(var(--primary-rgb), 0.45);
   text-align: left;
   cursor: pointer;
   justify-content: space-between;

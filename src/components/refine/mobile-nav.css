@@ -78,3 +78,6 @@
   .refine-ds.rf-root .rf-shell.is-menu > .sb .sb-item.rf-menu-row.is-dragging { border-color: var(--primary); background: var(--hover); color: var(--text-strong); }
   .refine-ds.rf-root .rf-shell.is-menu > .sb .rf-menu-actions .sb-item.is-primary { background: var(--primary); color: #fff; }
 }
+
+/* A renamed tab stays within its own width. */
+.refine-ds .m-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

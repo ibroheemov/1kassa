@@ -1,11 +1,8 @@
 import type { Metadata, Viewport } from "next";
 // The fonts ship with the project (npm packages), so neither the build nor the dev server depends on Google Fonts.
-// Their family names are tied to --font-dm-sans and --font-ibm-plex-mono in globals.css.
-import "@fontsource-variable/dm-sans/wght.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
-import "@fontsource/ibm-plex-mono/600.css";
-import "@fontsource/ibm-plex-mono/700.css";
+// Roboto is the app's one font (--font-roboto in globals.css); Sora is only the "kassa" wordmark of the logo.
+import "@fontsource-variable/roboto/wght.css";
+import "@fontsource-variable/roboto/wght-italic.css";
 import "@fontsource/sora/700.css";
 import "./globals.css";
 

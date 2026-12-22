@@ -11,8 +11,6 @@ import { Online } from "./sections/Online";
 import { Finance } from "./sections/Finance";
 import { Join } from "./sections/Join";
 import { Footer } from "./sections/Footer";
-import "@fontsource-variable/urbanist/wght.css";
-import "@fontsource-variable/newsreader/wght-italic.css";
 import "./styles/base.css";
 import "./styles/hero.css";
 import "./styles/selling.css";

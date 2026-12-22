@@ -31,6 +31,9 @@
   --primary-border: #BFD0FA;
   --primary-text: #2457E6;
   --on-primary: #FFFFFF;
+  --primary-rgb: 36, 87, 230; /* for translucent shadows and rings */
+  --primary-light: #3D6CF5;   /* gradient stops of the solid brand panels */
+  --primary-deep: #1B45C9;
   --accent: #E8822A;          /* secondary accent: highlights, second chart series */
   --accent-soft: #FFF1E4;
   --accent-text: #A14E08;
@@ -72,8 +75,8 @@
   --grid: #EDF0F5;
 
   /* ---------- Typography ---------- */
-  --font-sans: var(--font-dm-sans), 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: var(--font-ibm-plex-mono), 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-sans: var(--font-roboto);
+  --font-mono: var(--font-roboto); /* numbers: same font, with equal-width digits (globals.css) */
   --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 18px;
   --fs-2xl: 20px; --fs-3xl: 24px; --fs-4xl: 30px; --fs-5xl: 36px; --fs-6xl: 48px;
   --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
@@ -114,11 +117,12 @@
 .theme-dark .refine-legacy {
   /* Surfaces & backgrounds: "Nocturne UI — Dashboard Design System" (bg → surface-4):
      bg #111216 · bg-2 #15161B · surface #1B1D23 · surface-2 #22252D · surface-3 #2A2E38 · surface-4 #363B48 */
-  --bg-app: #1B1D23; --bg-subtle: #15161B; --bg-sidebar: #070B16; --bg-sidebar-2: #111A30;
+  --bg-app: #1B1D23; --bg-subtle: #15161B; --bg-sidebar: #15161B; --bg-sidebar-2: #22252D;
+  --sb-text: #9A9FB3; --sb-text-strong: #F1F2F6; --sb-line: #2B2E38;
   --bg-header: #1B1D23; --surface: #1B1D23; --surface-2: #22252D; --surface-raised: #22252D;
   --field: #22252D; --field-hover: #2A2E38; --overlay: rgba(6, 7, 9, .66);
   /* Accents & status: Nocturne (solid · text-on-dark · soft fill). --accent is the secondary accent = --n-secondary. */
-  --primary: #246BFD; --primary-hover: #3B7BFF; --primary-active: #1C58D6;
+  --primary: #246BFD; --primary-hover: #3B7BFF; --primary-active: #1C58D6; --primary-rgb: 36, 107, 253;
   --primary-soft: rgba(36, 107, 253, .15); --primary-soft-2: rgba(36, 107, 253, .24);
   --primary-border: rgba(36, 107, 253, .5); --primary-text: #7AA3FF; --on-primary: #FFFFFF;
   --accent: #A06EFF; --accent-soft: rgba(160, 110, 255, .15); --accent-text: #BC98FF;

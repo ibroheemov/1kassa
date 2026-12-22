@@ -112,7 +112,7 @@
   display: grid;
   min-height: 52px;
   flex: 0 0 52px;
-  grid-template-columns: minmax(0, 1fr) repeat(2, 52px);
+  grid-template-columns: minmax(0, 1fr) repeat(3, 52px);
   gap: 9px;
 }
 
@@ -324,10 +324,8 @@
   text-align: center;
 }
 
-/* Empty cart logo and hint keep their original soft grey (the values --text-placeholder had before the contrast fix). */
-.figma-pos .figma-empty-state { --empty-ink: #8E97A8; }
-.theme-dark .figma-pos .figma-empty-state,
-.figma-pos.theme-dark .figma-empty-state { --empty-ink: #66718A; }
+/* Empty cart logo and hint are the same colour as the dashed outline around them. */
+.figma-pos .figma-empty-state { --empty-ink: var(--line-strong); }
 .figma-pos .figma-empty-icon { margin-bottom: var(--sp-3); color: var(--empty-ink); }
 
 /* 1kassa lockup (mark + wordmark) in one color. The padding centers Sora's letters on the mark. */
@@ -346,6 +344,8 @@
 }
 
 .figma-pos .figma-empty-state { position: relative; }
+
+.figma-pos .figma-empty-state .figma-kbd { border-color: var(--line-strong); color: var(--empty-ink); }
 
 .figma-pos .figma-empty-outline {
   position: absolute;
@@ -435,10 +435,15 @@
   width: 56px;
   height: 56px;
   flex: 0 0 56px;
+  overflow: hidden;
   place-items: center;
   border-radius: var(--r-xl);
-  background: var(--primary-soft);
+  color: #C5CCD8;
 }
+
+/* A cart line shows the product's photo, or the same "no photo" picture as the Mahsulotlar cards. */
+.theme-dark .figma-pos .figma-product-icon { color: #4A5468; }
+.figma-pos .figma-product-icon img { width: 100%; height: 100%; object-fit: cover; }
 
 .figma-pos .figma-product-info {
   display: flex;
@@ -1160,7 +1165,7 @@
 
 /* Refine Dashboard Design System: Button / Secondary / medium (44px) */
 .figma-pos .figma-postpone-button:hover:not(:disabled) { background: var(--primary-soft-2); }
-.figma-pos .figma-postpone-button:active:not(:disabled) { background: var(--primary-soft-2); box-shadow: inset 0 1px 2px rgba(36, 87, 230, 0.14); transform: translateY(1px); }
+.figma-pos .figma-postpone-button:active:not(:disabled) { background: var(--primary-soft-2); box-shadow: inset 0 1px 2px rgba(var(--primary-rgb), 0.14); transform: translateY(1px); }
 .figma-pos .figma-postpone-button:focus-visible { outline: none; box-shadow: var(--ring); }
 .figma-pos .figma-postpone-button:disabled { cursor: not-allowed; border-color: transparent; background: var(--bg-subtle); color: var(--text-disabled); box-shadow: none; transform: none; }
 
@@ -1176,7 +1181,7 @@
   }
 
   .figma-pos .figma-toolbar {
-    grid-template-columns: minmax(0, 1fr) repeat(2, 44px);
+    grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
     gap: 7px;
   }
 
@@ -1269,7 +1274,7 @@
   }
 
   .figma-pos .figma-toolbar {
-    grid-template-columns: minmax(0, 1fr) repeat(2, 40px);
+    grid-template-columns: minmax(0, 1fr) repeat(3, 40px);
     gap: 5px;
   }
 
@@ -1332,8 +1337,8 @@
   }
 
   .figma-pos .figma-product-icon svg {
-    width: 20px;
-    height: 20px;
+    width: 28px;
+    height: 28px;
   }
 
   .figma-pos .figma-product-info > strong {
@@ -1547,3 +1552,126 @@
 .figma-pos .figma-readonly-pay { flex: none; height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-md); background: var(--danger); color: #fff; font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
 .figma-pos .figma-readonly-pay:hover { filter: brightness(1.08); }
 .figma-pos .figma-readonly-pay:focus-visible { outline: none; box-shadow: var(--ring-danger-btn); }
+
+/* Dark: the light theme's faint shadow can't be seen, so a faint line marks the checkout panel's edge instead. */
+@media (min-width: 701px) {
+  .theme-dark .figma-pos .figma-checkout { border-left: 1px solid var(--line-soft); box-shadow: none; }
+}
+
+/* ---------- Product view: tap-to-add grid in the middle, cart in the right panel ---------- */
+.figma-pos .figma-view-button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary-text); background: var(--primary-soft); }
+.figma-pos .figma-catalog { position: relative; z-index: 0; display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; overflow: auto; }
+.figma-pos .figma-catalog-chips { position: sticky; z-index: 2; top: 0; display: flex; flex: none; gap: 8px; overflow-x: auto; padding: 14px var(--sp-5); background: var(--surface); }
+.figma-pos .figma-catalog-chips button { flex: none; height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-full); background: var(--surface); color: var(--text-2); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.figma-pos .figma-catalog-chips button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-text); }
+/* The cards are drawn like Mahsulotlar's (.om-page in ombor.css): four to a row at most, badges over the picture. */
+.figma-pos .figma-catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(210px, calc((100% - 3 * var(--sp-4)) / 4)), 1fr)); align-content: start; gap: var(--sp-4); padding: var(--sp-4) var(--sp-5) var(--sp-5); }
+.figma-pos .figma-catalog-card { position: relative; display: flex; min-width: 0; flex-direction: column; align-items: stretch; gap: var(--sp-3); padding: 0 0 var(--sp-4); border: 1px solid transparent; border-radius: var(--r-2xl, 20px); background: var(--surface-2); color: var(--text-strong); text-align: left; cursor: pointer; }
+.figma-pos .figma-catalog-card:hover:not(:disabled), .figma-pos .figma-catalog-card.is-added { border-color: var(--primary); }
+.figma-pos .figma-catalog-card:focus-visible { outline: none; box-shadow: var(--ring); }
+.figma-pos .figma-catalog-card:disabled { cursor: default; }
+.figma-pos .figma-catalog-image { display: grid; width: calc(100% - 2 * var(--sp-3)); aspect-ratio: 4 / 3; margin: var(--sp-3) var(--sp-3) 0; place-items: center; overflow: hidden; border-radius: var(--r-xl); color: #C5CCD8; }
+.theme-dark .figma-pos .figma-catalog-image { color: #4A5468; }
+.figma-pos .figma-catalog-image img { width: 100%; height: 100%; object-fit: cover; }
+.figma-pos .figma-catalog-image svg { width: 56px; height: 56px; }
+.figma-pos .figma-catalog-badges { position: absolute; z-index: 1; top: var(--sp-4); left: var(--sp-4); display: flex; max-width: calc(100% - 72px); flex-wrap: wrap; gap: var(--sp-1); }
+.figma-pos .figma-catalog-badges .badge { height: 26px; padding: 0 11px; box-shadow: var(--sh-xs); font-size: 13.5px; font-weight: var(--fw-medium); backdrop-filter: blur(8px); }
+.figma-pos .figma-catalog-badge { position: absolute; z-index: 1; top: var(--sp-4); right: var(--sp-4); display: grid; min-width: 30px; height: 30px; place-items: center; padding: 0 8px; border-radius: var(--r-full); background: var(--primary); color: #fff; font-size: var(--fs-sm); }
+.figma-pos .figma-catalog-name { display: -webkit-box; overflow: hidden; padding: 0 var(--sp-4); font-size: var(--fs-lg); font-weight: var(--fw-medium); line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.figma-pos .figma-catalog-meta { display: flex; margin-top: -6px; padding: 0 var(--sp-4); color: var(--text-3); font-size: var(--fs-xs); letter-spacing: .02em; }
+.figma-pos .figma-catalog-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.figma-pos .figma-catalog-meta span:first-child { max-width: 55%; }
+.figma-pos .figma-catalog-meta span + span { min-width: 0; text-transform: uppercase; }
+.figma-pos .figma-catalog-meta span + span::before { content: "·"; margin: 0 6px; }
+.figma-pos .figma-catalog-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); margin-top: auto; padding: var(--sp-2) var(--sp-4) 0; font-size: var(--fs-xl, 20px); }
+.figma-pos .figma-catalog-price strong { font-weight: var(--fw-semibold); }
+.figma-pos .figma-catalog-price strong.is-sale { color: var(--danger-text); }
+.figma-pos .figma-catalog-price s { color: var(--text-3); font-size: 13.5px; }
+/* Light: an off-white ground with white cards on a soft shadow, as on Mahsulotlar. */
+.refine-ds:not(.theme-dark) .figma-pos .figma-catalog,
+.refine-ds:not(.theme-dark) .figma-pos .figma-catalog-chips { background: #F8F9FA; }
+.refine-ds:not(.theme-dark) .figma-pos .figma-catalog-card { background: var(--surface); box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px -10px rgba(16, 24, 40, .08); }
+.figma-pos .figma-catalog-note { margin: 0; padding: var(--sp-6); color: var(--text-3); text-align: center; }
+
+.figma-pos .figma-checkout.is-side-cart .figma-checkout-body,
+.figma-pos .figma-checkout.is-side-cart .figma-checkout-footer .figma-pay-button:not(.figma-side-next),
+.figma-pos .figma-checkout.is-side-cart .m-next-button { display: none; }
+.figma-pos .figma-side-cart { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; overflow-y: auto; }
+.figma-pos .figma-side-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px 12px; }
+.figma-pos .figma-side-head h2 { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--text-strong); font-size: var(--fs-xl); }
+.figma-pos .figma-side-head h2 small { color: var(--text-3); font-size: var(--fs-sm); font-weight: 500; }
+.figma-pos .figma-side-clear { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border: 0; border-radius: var(--r-md); background: transparent; color: var(--danger-text); font-weight: 600; cursor: pointer; }
+.figma-pos .figma-side-clear:hover { background: var(--danger-soft); }
+.figma-pos .figma-side-lines { margin: 0; padding: 0; list-style: none; }
+.figma-pos .figma-side-lines li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 12px 20px; border-top: 1px solid var(--line-soft); }
+.figma-pos .figma-side-lines li.is-selected { background: var(--hover); }
+.figma-pos .figma-side-lines li > strong { color: var(--text-strong); font-weight: 600; line-height: 1.3; }
+.figma-pos .figma-side-lines .figma-quantity-stepper { width: 150px; }
+.figma-pos .figma-side-lines .figma-remove-line { justify-self: end; }
+.figma-pos .figma-side-flash { position: absolute; inset: 0; background: var(--primary-soft-2); opacity: 0; pointer-events: none; animation: figma-flash 900ms var(--ease-out); }
+@keyframes figma-flash { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .figma-pos .figma-side-flash { animation: none; } }
+.figma-pos .figma-side-back { display: flex; flex: none; align-items: center; gap: 8px; padding: 14px 20px; border: 0; border-bottom: 1px solid var(--line-soft); background: transparent; color: var(--text-strong); font-weight: 600; cursor: pointer; }
+.figma-pos .figma-catalog-bar { display: flex; flex: none; align-items: center; justify-content: space-between; margin: 10px 16px max(14px, env(safe-area-inset-bottom)); padding: 16px 18px; border: 0; border-radius: var(--r-xl); background: var(--primary); color: #fff; font-size: var(--fs-lg); cursor: pointer; }
+.figma-pos .figma-catalog-back { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; margin: 8px 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); color: var(--text-strong); font-weight: 600; cursor: pointer; }
+
+/* Cart and payment slide past each other: forward comes in from the right, back from the left. */
+.figma-pos .figma-checkout:is(.is-side-pay, .is-returned) { overflow: hidden; }
+.figma-pos .figma-checkout.is-side-pay :is(.figma-side-back, .figma-checkout-body) { animation: figma-slide-next 280ms var(--ease-out) backwards; }
+.figma-pos .figma-checkout.is-returned .figma-side-cart { animation: figma-slide-back 280ms var(--ease-out) backwards; }
+@keyframes figma-slide-next { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@keyframes figma-slide-back { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .figma-pos .figma-checkout:is(.is-side-pay, .is-returned) > * { animation: none !important; }
+}
+
+@media (max-width: 700px) {
+  .figma-pos .figma-catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); padding-inline: 16px; }
+  .figma-pos .figma-catalog-badges, .figma-pos .figma-catalog-badge { top: var(--sp-3); }
+  .figma-pos .figma-catalog-name { font-size: var(--fs-md); }
+  .figma-pos .figma-catalog-chips { padding-inline: 16px; }
+  /* The products come first on a phone; its checkout panel shows with the cart. */
+  .refine-ds .figma-pos.is-catalog .figma-checkout { display: none; }
+}
+
+/* Quantity counter, drawn like the phone's (pos-mobile.css): a grey field with the white minus and plus at its ends. */
+.figma-pos .figma-quantity-stepper.control { height: 40px; min-height: 40px; gap: 0; padding: 2px; border: 0; border-radius: 12px; background: var(--field); box-shadow: none; }
+.figma-pos .figma-quantity-stepper.control:focus-within { box-shadow: var(--ring); }
+.figma-pos .figma-quantity-stepper .spin { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--surface-raised); box-shadow: 0 1px 3px rgba(15, 23, 41, .1); color: var(--text); transition: transform var(--dur-fast) var(--ease); }
+.figma-pos .figma-quantity-stepper .spin:active { transform: scale(.96); }
+.figma-pos .figma-quantity-stepper input { flex: 1; background: none; font: 700 16px var(--font-sans); }
+/* Dark: the field sits darker and the buttons lighter. */
+.theme-dark .figma-pos .figma-quantity-stepper.control { background: var(--bg-subtle); }
+.theme-dark .figma-pos .figma-quantity-stepper .spin { background: var(--field-hover); }
+/* A hovered or highlighted line is itself grey: there the field takes a shade over it, so it doesn't vanish. */
+.figma-pos :is(.figma-side-lines li:is(:hover, .is-selected), tbody tr:is(:hover, .is-selected)) .figma-quantity-stepper.control { background: color-mix(in srgb, var(--text) 8%, transparent); }
+
+/* Product view has no shortcut hints (the keys still work). The bar stays only for a shift that has something to do in it. */
+.figma-pos .figma-shortcuts-slot.is-catalog-bar:not(:has(.sh-status :is(button, select))) { display: none; }
+.figma-pos .is-catalog-bar :is(.figma-shortcuts-group, .figma-shortcuts-toggle, .figma-shortcuts-more) { display: none; }
+
+/* Sotuvchi: a field and list drawn like the customer's. */
+.figma-pos .figma-seller { position: relative; flex: 0 0 auto; min-width: 0; }
+.figma-pos .figma-seller-select.control { gap: 10px; cursor: pointer; text-align: left; }
+.figma-pos .figma-seller-select.control-lg { padding: 0 var(--sp-3) 0 13px; }
+.figma-pos .figma-seller-name { flex: 1; min-width: 0; color: var(--text); }
+.figma-pos .figma-seller-select.control-lg, .figma-pos .figma-seller-select.control-lg .addon { font-size: 15.5px; }
+/* In the product view the seller floats over the list's bottom right corner; its list opens upward. */
+.figma-pos .figma-catalog-area { position: relative; display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; }
+.figma-pos .figma-seller-float { position: absolute; z-index: 5; right: var(--sp-5); bottom: var(--sp-4); }
+.figma-pos .figma-seller-float .figma-seller-select.control { width: 300px; border-color: var(--line); background: var(--surface-raised); box-shadow: var(--sh-lg); }
+.figma-pos .figma-seller-float .figma-customer-results { top: auto; bottom: calc(100% + 6px); }
+/* The last row can scroll clear of it. */
+@media (min-width: 701px) { .figma-pos .figma-catalog-area .figma-catalog-grid { padding-bottom: 88px; } }
+
+/* A banner above the app (billing) takes its height out of the sale screen, so the bottom stays in view. */
+@media (min-width: 701px) {
+  body:has(.figma-pos) { height: 100dvh; min-height: 0; overflow: hidden; }
+  body:has(.figma-pos) > .refine-ds.rf-root { display: flex; min-height: 0; flex: 1 1 0; flex-direction: column; }
+  body:has(.figma-pos) .refine-ds.rf-root > .rf-shell.is-bleed { height: auto; min-height: 0; flex: 1 1 0; }
+  body:has(.figma-pos) .refine-ds.rf-root .rf-shell.is-bleed :is(.main, .content, .sh-wrap, .sh-body, .sh-content, .figma-pos, .figma-main) { height: 100%; min-height: 0; }
+}
+
+/* Empty cart beside the products: drawn like the scan hint, in the middle of the panel. */
+.figma-pos .figma-side-empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); padding: var(--sp-6); color: var(--line-strong); text-align: center; }
+.figma-pos .figma-side-empty p { max-width: 320px; margin: 0; font-size: var(--fs-md); font-weight: 500; line-height: 1.45; }
