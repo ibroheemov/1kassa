@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
 
   const where = {
     storeId: session.storeId,
+    hidden: false,
     ...(categoryId ? { categoryId } : {}),
     ...(q
       ? {
@@ -120,6 +121,8 @@ export async function POST(req: NextRequest) {
         images: images.length > 1 ? images : undefined,
         unit: body.unit || "dona",
         barcodePrice: body.barcodePrice ? Number(body.barcodePrice) : null,
+        wholesalePrice: body.wholesalePrice ? Number(body.wholesalePrice) : null,
+        supplierId: supplier?.id ?? null,
         onSale: Boolean(body.onSale),
         salePrice: body.onSale && body.salePrice ? Number(body.salePrice) : null,
         usdRate: productUsdRate,

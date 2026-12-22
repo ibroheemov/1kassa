@@ -17,7 +17,7 @@ export default async function WriteOffDetailPage({ params }: { params: Promise<{
   // The write-off's own branch: its stock is what can be taken off.
   const products = await withBranchStock(
     await prisma.product.findMany({
-      where: { storeId: scope.storeId },
+      where: { storeId: scope.storeId, hidden: false },
       select: { id: true, name: true, sku: true, unit: true, costPrice: true, price: true, stock: true },
       orderBy: { name: "asc" },
     }),

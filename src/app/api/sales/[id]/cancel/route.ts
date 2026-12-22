@@ -65,6 +65,8 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
     for (const item of sale.items) {
       await changeStock(tx, { productId: item.productId, branchId, delta: item.qty });
     }
+    // Goods that came back are in the shop again, so a hidden product must show.
+    await tx.product.updateMany({ where: { id: { in: sale.items.map((i) => i.productId) }, hidden: true }, data: { hidden: false } });
 
     if (sale.creditDebt) {
       // Only while nothing has been paid: a payment arriving at this very moment must not be deleted with it.

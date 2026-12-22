@@ -19,7 +19,7 @@ export default async function SupplierOrderDetailPage({
 
   const catalogProducts = await withBranchStock(
     await prisma.product.findMany({
-      where: { storeId: scope.storeId },
+      where: { storeId: scope.storeId, hidden: false },
       select: { id: true, name: true, sku: true, unit: true, costPrice: true, price: true, stock: true },
       orderBy: { name: "asc" },
     }),

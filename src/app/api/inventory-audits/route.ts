@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
         await prisma.product.findMany({
           where: {
             storeId: scope.storeId,
+            hidden: false,
             ...(type === "PARTIAL" && categoryIds.length > 0 ? { categoryId: { in: categoryIds } } : {}),
           },
           orderBy: { name: "asc" },

@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
       storeId: session.storeId,
       ...branchWhere(scope),
       direction,
+      isPrincipal: false,
       ...(start ? { createdAt: { gte: start } } : {}),
       ...(direction === "OUT"
         ? {

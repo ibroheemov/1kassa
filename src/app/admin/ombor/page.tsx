@@ -2,6 +2,7 @@ import { productImageOmit, withImageUrls } from "@/lib/productImageUrls";
 import { getScope } from "@/lib/scope";
 import { withBranchStock } from "@/lib/stock";
 import { prisma } from "@/lib/prisma";
+import { CATEGORY_ORDER } from "@/lib/categories";
 import { getInventorySummary } from "@/lib/stats";
 import { getUsdRate, syncUsdPrices } from "@/lib/usdRate";
 import { OmborView } from "@/components/refine/OmborView";
@@ -16,15 +17,15 @@ export default async function NewDesignOmborPage() {
 
   const [products, categories, summary, store] = await Promise.all([
     prisma.product.findMany({
-      where: { storeId: session.storeId },
+      where: { storeId: session.storeId, hidden: false },
       orderBy: { name: "asc" },
-      include: { category: true },
+      include: { category: true, supplier: { select: { name: true } } },
       omit: productImageOmit,
     })
       // The catalog is shared; stock is the active branch's count (the store total for "all branches").
       .then((rows) => withBranchStock(rows, scope.branchId))
       .then(withImageUrls),
-    prisma.category.findMany({ where: { storeId: session.storeId }, orderBy: { name: "asc" } }),
+    prisma.category.findMany({ where: { storeId: session.storeId }, orderBy: CATEGORY_ORDER }),
     getInventorySummary(session.storeId, scope.branchId),
     prisma.store.findUnique({ where: { id: session.storeId } }),
   ]);

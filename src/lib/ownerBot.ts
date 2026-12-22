@@ -35,7 +35,7 @@ export async function debtSummary(storeId: string) {
 
 /** Same low/out-of-stock thresholds OmborView.tsx's statusCounts uses. */
 export async function stockAlerts(storeId: string) {
-  const products = await prisma.product.findMany({ where: { storeId }, select: { stock: true, lowStockAt: true } });
+  const products = await prisma.product.findMany({ where: { storeId, hidden: false }, select: { stock: true, lowStockAt: true } });
   const low = products.filter((p) => p.stock > 0 && p.stock <= p.lowStockAt).length;
   const out = products.filter((p) => p.stock <= 0).length;
   return { low, out };

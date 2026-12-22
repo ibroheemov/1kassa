@@ -33,6 +33,7 @@ export type LedgerEntry = {
   amount: number;
   method: string;
   category: string | null;
+  isPrincipal?: boolean;
   note: string | null;
   createdAt: string;
   saleId?: string | null;
@@ -140,6 +141,7 @@ function EntryForm({
   const [categories, setCategories] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState<string | null>(null);
   const [note, setNote] = useState(entry?.note ?? "");
+  const [principal, setPrincipal] = useState(entry?.isPrincipal ?? false);
   const [saving, setSaving] = useState(false);
   const [amountError, setAmountError] = useState("");
   const [error, setError] = useState("");
@@ -173,7 +175,7 @@ function EntryForm({
     const res = await fetch(entry ? `/api/ledger/${entry.id}` : "/api/ledger", {
       method: entry ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ direction, method, amount: Number(amount), category, note }),
+      body: JSON.stringify({ direction, method, amount: Number(amount), category, note, isPrincipal: principal }),
     });
     setSaving(false);
     if (!res.ok) return setError(await readError(res));
@@ -265,6 +267,24 @@ function EntryForm({
           }
         />
       </RfField>
+
+      {direction === "OUT" && (
+        <RfField
+          label="Chiqim turi"
+          group
+          help={principal ? "Pul chiqadi, lekin xarajat hisoblanmaydi va foydani kamaytirmaydi." : undefined}
+        >
+          <RfSegment
+            value={principal ? "PRINCIPAL" : "EXPENSE"}
+            onChange={(next) => setPrincipal(next === "PRINCIPAL")}
+            ariaLabel="Chiqim turi"
+            options={[
+              ["EXPENSE", "Xarajat"],
+              ["PRINCIPAL", "Qarz yoki sarmoya qaytarish"],
+            ]}
+          />
+        </RfField>
+      )}
 
       <RfField label="Toifa" optional>
         {newCategory === null ? (

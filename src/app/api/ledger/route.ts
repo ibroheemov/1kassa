@@ -96,6 +96,7 @@ export async function GET(req: NextRequest) {
     where: {
       storeId: session.storeId, ...branchWhere(scope),
       direction: "OUT",
+      isPrincipal: false,
       OR: [
         { category: null },
         {
@@ -185,6 +186,7 @@ export async function POST(req: NextRequest) {
           amount,
           method,
           category: body.category || null,
+          isPrincipal: out && body.isPrincipal === true,
           note: body.note || null,
         },
       });

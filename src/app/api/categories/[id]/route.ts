@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { categoryLook } from "@/lib/categories";
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/categories/[id]">) {
   const session = await getSession();
@@ -10,7 +11,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/categories
   if (!category) return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
 
   const body = await req.json();
-  const updated = await prisma.category.update({ where: { id }, data: { name: body.name } });
+  const updated = await prisma.category.update({ where: { id }, data: { name: body.name, ...categoryLook(body) } });
   return NextResponse.json({ category: updated });
 }
 

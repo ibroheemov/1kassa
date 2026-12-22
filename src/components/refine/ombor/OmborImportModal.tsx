@@ -15,6 +15,7 @@ type TargetField =
   | "price"
   | "costPrice"
   | "barcodePrice"
+  | "wholesalePrice"
   | "stock"
   | "category"
   | "unit"
@@ -26,6 +27,7 @@ const TARGET_FIELDS: { key: TargetField; label: string; required?: boolean }[] =
   { key: "price", label: "Sotuv narxi", required: true },
   { key: "costPrice", label: "Tan narx" },
   { key: "barcodePrice", label: "Barkod narxi" },
+  { key: "wholesalePrice", label: "Ulgurji narx" },
   { key: "salePrice", label: "Chegirmali narx" },
   { key: "sku", label: "Shtrix kod" },
   { key: "stock", label: "Miqdor" },
@@ -39,6 +41,7 @@ const GUESS_PATTERNS: [TargetField, RegExp][] = [
   ["sku", /shtrix|barcode|\bsku\b|\bkod\b/i],
   ["costPrice", /tan\s*narx|cost/i],
   ["barcodePrice", /barkod.*narx/i],
+  ["wholesalePrice", /ulgurji|ulgurchi|wholesale/i],
   ["salePrice", /chegirma.*narx|chegirmali|sale\s*price|aksiya.*narx/i],
   ["price", /narx|price|baho/i],
   ["lowStockAt", /kam\s*qol.*chegara|minimal|min\s*qoldiq|low\s*stock/i],
@@ -68,6 +71,7 @@ type MappedRow = {
   price: number;
   costPrice: number;
   barcodePrice: number | null;
+  wholesalePrice: number | null;
   stock: number;
   category: string;
   unit: string;
@@ -187,6 +191,7 @@ export function OmborImportModal({
           costPrice:
             costCurrency === "USD" && parsedUsdRate > 0 ? Math.round(rawCostPrice * parsedUsdRate) : rawCostPrice,
           barcodePrice: mapping.barcodePrice ? parseNumber(r[mapping.barcodePrice]) || null : null,
+          wholesalePrice: mapping.wholesalePrice ? parseNumber(r[mapping.wholesalePrice]) || null : null,
           stock: mapping.stock ? parseNumber(r[mapping.stock]) : 0,
           category: mapping.category ? String(r[mapping.category] ?? "").trim() : "",
           unit: mapping.unit ? String(r[mapping.unit] ?? "").trim() : "",

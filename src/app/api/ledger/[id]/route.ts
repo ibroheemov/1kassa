@@ -40,7 +40,14 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/ledger/[id
     prisma.$transaction(async (tx) => {
       const updated = await tx.ledgerEntry.update({
         where: { id },
-        data: { direction, amount, method, category: body.category || null, note: body.note || null },
+        data: {
+          direction,
+          amount,
+          method,
+          category: body.category || null,
+          isPrincipal: direction === "OUT" && body.isPrincipal === true,
+          note: body.note || null,
+        },
       });
       // The till's cash and the card balance never go below zero (lib/payout.ts).
       await assertEditKeepsBalance(tx, {

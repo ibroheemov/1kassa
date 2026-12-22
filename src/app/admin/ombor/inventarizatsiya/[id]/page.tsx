@@ -23,7 +23,7 @@ export default async function InventarizatsiyaDetailPage({
 
   const products = await withBranchStock(
     await prisma.product.findMany({
-      where: { storeId: scope.storeId },
+      where: { storeId: scope.storeId, hidden: false },
       select: { id: true, name: true, sku: true, unit: true, stock: true },
       orderBy: { name: "asc" },
     }),

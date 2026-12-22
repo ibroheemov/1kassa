@@ -106,6 +106,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
 
       if (line.item.productId) {
         await changeStock(tx, { productId: line.item.productId, branchId: order.branchId, delta: line.qty });
+        await tx.product.update({ where: { id: line.item.productId }, data: { supplierId: order.supplierId } });
         if (updateProductPrices && (line.unitCostSom > 0 || line.salePrice > 0)) {
           await tx.product.update({
             where: { id: line.item.productId },

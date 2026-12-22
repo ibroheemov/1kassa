@@ -44,7 +44,7 @@ function cartFromJson(value: unknown): Record<string, number> {
 }
 
 async function activeProducts(storeId: string) {
-  return prisma.product.findMany({ where: { storeId, stock: { gt: 0 } }, orderBy: { name: "asc" } });
+  return prisma.product.findMany({ where: { storeId, stock: { gt: 0 }, hidden: false }, orderBy: { name: "asc" } });
 }
 
 const BTN_OPEN_STORE = "🛍 Do'konni ochish";

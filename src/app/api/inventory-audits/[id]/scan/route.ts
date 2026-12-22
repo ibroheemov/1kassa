@@ -72,7 +72,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
       const itemBySku = new Map(existingItems.map((i) => [i.sku.toLowerCase(), i]));
 
       const storeProducts = await tx.product.findMany({
-        where: { storeId: scope.storeId },
+        where: { storeId: scope.storeId, hidden: false },
         include: { category: { select: { name: true } } },
       });
       const productBySku = new Map(storeProducts.map((p) => [p.sku.toLowerCase(), p]));

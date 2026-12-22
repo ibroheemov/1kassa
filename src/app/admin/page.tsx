@@ -20,7 +20,7 @@ export default async function NewDesignKassaPage() {
     // Products in stock in this branch, with this branch's counts.
     prisma.product
       .findMany({
-        where: { storeId: session.storeId, ...inStockWhere(scope.branchId) },
+        where: { storeId: session.storeId, hidden: false, ...inStockWhere(scope.branchId) },
         orderBy: { name: "asc" },
         take: 24,
         include: { category: true },
