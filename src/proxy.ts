@@ -12,6 +12,7 @@ const secret = new TextEncoder().encode(process.env.SESSION_SECRET ?? "dev-secre
  */
 function employeeMayCall(method: string, path: string, employeeId: string): boolean {
   if (path.startsWith("/api/auth/") && !path.startsWith("/api/auth/password") && !path.startsWith("/api/auth/phone")) return true;
+  if (path === "/api/version") return method === "GET";
   if (path === "/api/products") return method === "GET";
   if (path === "/api/customers") return method === "GET" || method === "POST";
   if (path === "/api/sales") return method === "POST";

@@ -6,6 +6,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  EyeOff,
   Loader2,
   Percent,
   Printer,
@@ -47,6 +49,8 @@ const METHODS: [SalesMethodFilter, string][] = [
 ];
 
 const PAGE_SIZE = 20;
+// Shown instead of money while the eye is closed.
+const MASK = "••••••";
 
 function receiptNumber(id: string) {
   return `#${shortReceiptNumber(id)}`;
@@ -197,6 +201,9 @@ export function SotuvlarView({
 
   const { summary } = data;
   const totalPages = Math.max(1, Math.ceil(data.totalRows / data.pageSize));
+  // The sales total and profit can be kept from onlookers; remembered on this device.
+  const amounts = useKpiToggle("sv-amounts-hidden");
+  const money = (text: string) => (amounts.hidden ? MASK : text);
   const rangeStart = data.totalRows === 0 ? 0 : (data.page - 1) * data.pageSize + 1;
   const rangeEnd = Math.min(data.totalRows, data.page * data.pageSize);
   const averageReceipt = summary.receipts ? Math.round(summary.totalSales / summary.receipts) : 0;
@@ -231,8 +238,19 @@ export function SotuvlarView({
         <div className="card kpi sv-kpi sv-hero sv-hero-primary">
           <div className="sv-kpi-body">
             <span className="kpi-label">Jami savdo</span>
-            <span className="kpi-val">{formatCompact(summary.totalSales)}<small>UZS</small></span>
-            <span className="kpi-foot">O‘rtacha chek: {formatCompact(averageReceipt)} so&apos;m</span>
+            <span className="kpi-val">{money(formatCompact(summary.totalSales))}<small>UZS</small></span>
+            <span className="kpi-foot">O‘rtacha chek: {money(formatCompact(averageReceipt))} so&apos;m</span>
+          </div>
+          <div className="sv-hero-action">
+            <button
+              type="button"
+              className="sv-hero-btn"
+              aria-label={amounts.hidden ? "Summani ko‘rsatish" : "Summani yashirish"}
+              title={amounts.hidden ? "Summani ko‘rsatish" : "Summani yashirish"}
+              onClick={() => amounts.setHidden(!amounts.hidden)}
+            >
+              {amounts.hidden ? <EyeOff className="ic" size={18} /> : <Eye className="ic" size={18} />}
+            </button>
           </div>
         </div>
         <div className="card kpi sv-kpi sv-hero sv-hero-secondary">
@@ -263,9 +281,9 @@ export function SotuvlarView({
           <div className="card kpi sv-kpi sv-hero sv-hero-brand">
             <div className="sv-kpi-body">
               <span className="kpi-label">Daromad</span>
-              <span className={`kpi-val${summary.totalProfit < 0 ? " is-negative" : ""}`}>{formatCompact(summary.totalProfit)}<small>UZS</small></span>
+              <span className={`kpi-val${!amounts.hidden && summary.totalProfit < 0 ? " is-negative" : ""}`}>{money(formatCompact(summary.totalProfit))}<small>UZS</small></span>
               <span className="kpi-foot">
-                {summary.totalSales > 0 ? `Marja ${Math.round((summary.totalProfit / summary.totalSales) * 100)}%` : "—"}
+                {summary.totalSales > 0 ? `Marja ${money(`${Math.round((summary.totalProfit / summary.totalSales) * 100)}%`)}` : "—"}
               </span>
             </div>
           </div>
@@ -274,10 +292,10 @@ export function SotuvlarView({
       <div className="sv-pay">
           <span className="t-overline">To‘lov turlari bo‘yicha</span>
           <div className="sv-pay-items">
-            <span><i className="dot dot-success" />Naqd <b className="mono">{formatSom(summary.payments.cash)}</b></span>
-            <span><i className="dot dot-info" />Karta <b className="mono">{formatSom(summary.payments.card)}</b></span>
+            <span><i className="dot dot-success" />Naqd <b className="mono">{money(formatSom(summary.payments.cash))}</b></span>
+            <span><i className="dot dot-info" />Karta <b className="mono">{money(formatSom(summary.payments.card))}</b></span>
             {summary.payments.credit > 0 && (
-              <span><i className="dot dot-warning" />Nasiya <b className="mono">{formatSom(summary.payments.credit)}</b></span>
+              <span><i className="dot dot-warning" />Nasiya <b className="mono">{money(formatSom(summary.payments.credit))}</b></span>
             )}
           </div>
         </div>
@@ -519,7 +537,7 @@ export function SotuvlarView({
                       </td>
                       {canSeeProfit && (
                         <td className="r sv-col-profit mono">
-                          {row.canceled || row.profit === null ? <span className="muted">—</span> : formatNumber(row.profit)}
+                          {row.canceled || row.profit === null ? <span className="muted">—</span> : money(formatNumber(row.profit))}
                         </td>
                       )}
                     </tr>
@@ -570,6 +588,7 @@ export function SotuvlarView({
         <SaleDrawer
           row={selected}
           canSeeProfit={canSeeProfit}
+          hideProfit={amounts.hidden}
           // Escape closes the receipt first, not the drawer behind it.
           onClose={() => !previewSale && setSelected(null)}
           onReceipt={() => openReceipt(selected)}
@@ -584,11 +603,13 @@ export function SotuvlarView({
 function SaleDrawer({
   row,
   canSeeProfit,
+  hideProfit,
   onClose,
   onReceipt,
 }: {
   row: SaleListRow;
   canSeeProfit: boolean;
+  hideProfit: boolean;
   onClose: () => void;
   onReceipt: () => void;
 }) {
@@ -653,7 +674,7 @@ function SaleDrawer({
             {canSeeProfit && row.profit !== null && !row.canceled && (
               <div>
                 <dt>Daromad</dt>
-                <dd className="mono">{formatSom(row.profit)}</dd>
+                <dd className="mono">{hideProfit ? MASK : formatSom(row.profit)}</dd>
               </div>
             )}
           </dl>
