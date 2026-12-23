@@ -1613,7 +1613,6 @@
 @media (prefers-reduced-motion: reduce) { .figma-pos .figma-side-flash { animation: none; } }
 .figma-pos .figma-side-back { display: flex; flex: none; align-items: center; gap: 8px; padding: 14px 20px; border: 0; border-bottom: 1px solid var(--line-soft); background: transparent; color: var(--text-strong); font-weight: 600; cursor: pointer; }
 .figma-pos .figma-catalog-bar { display: flex; flex: none; align-items: center; justify-content: space-between; margin: 10px 16px max(14px, env(safe-area-inset-bottom)); padding: 16px 18px; border: 0; border-radius: var(--r-xl); background: var(--primary); color: #fff; font-size: var(--fs-lg); cursor: pointer; }
-.figma-pos .figma-catalog-back { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; margin: 8px 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); color: var(--text-strong); font-weight: 600; cursor: pointer; }
 
 /* Cart and payment slide past each other: forward comes in from the right, back from the left. */
 .figma-pos .figma-checkout:is(.is-side-pay, .is-returned) { overflow: hidden; }
@@ -1677,3 +1676,10 @@
 /* Empty cart beside the products: drawn like the scan hint, in the middle of the panel. */
 .figma-pos .figma-side-empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); padding: var(--sp-6); color: var(--line-strong); text-align: center; }
 .figma-pos .figma-side-empty p { max-width: 320px; margin: 0; font-size: var(--fs-md); font-weight: 500; line-height: 1.45; }
+
+/* Cards still loading. */
+.figma-pos .figma-catalog-card.is-skeleton { cursor: default; border-color: transparent; }
+.figma-pos .figma-catalog-card.is-skeleton > .sk:not(.figma-catalog-image) { height: 14px; margin: 0 var(--sp-4); }
+.figma-pos .figma-catalog-card.is-skeleton > .sk:nth-child(3) { width: 45%; }
+.figma-pos .figma-catalog-card.is-skeleton > .sk:nth-child(4) { width: 60%; height: 20px; margin-top: var(--sp-2); }
+@media (prefers-reduced-motion: reduce) { .figma-pos .figma-catalog-card.is-skeleton > .sk { animation: none; } }

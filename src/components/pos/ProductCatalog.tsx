@@ -3,7 +3,7 @@
 import { createPortal } from "react-dom";
 import { Tag } from "lucide-react";
 import { ListSelect } from "./ListSelect";
-import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { NoImageIcon } from "@/components/ui/NoImageIcon";
 import type { CartLine, ProductWithCategory } from "./PosView";
 
@@ -29,8 +29,27 @@ export function useCatalogView() {
   return useSyncExternalStore(subscribe, () => localStorage.getItem(KEY) === "grid", () => false);
 }
 
-const matches = (product: ProductWithCategory, text: string) =>
-  product.name.toLowerCase().includes(text) || product.sku.toLowerCase().includes(text);
+type Category = { id: string; name: string };
+type Page = { products: ProductWithCategory[]; more: boolean; categories?: Category[]; exact: boolean };
+
+async function readPage(search: string, category: string | null, offset: number, signal?: AbortSignal): Promise<Page> {
+  const params = new URLSearchParams({ q: search, offset: String(offset), ...(category ? { categoryId: category } : {}) });
+  const res = await fetch(`/api/products/catalog?${params}`, { signal });
+  if (!res.ok) throw new Error(String(res.status));
+  return res.json();
+}
+
+/** Grey stand-ins the size of a card, with a shimmer, while products are on their way. */
+function CardSkeletons({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, i) => (
+    <div key={`sk-${i}`} className="figma-catalog-card is-skeleton" aria-hidden="true">
+      <span className="figma-catalog-image sk" />
+      <span className="sk" />
+      <span className="sk" />
+      <span className="sk" />
+    </div>
+  ));
+}
 
 const amount = (value: number) => Math.round(value).toLocaleString("en-US");
 
@@ -53,48 +72,73 @@ export function ProductCatalog({
   refreshKey: unknown;
   onAdd: (product: ProductWithCategory) => void;
 }) {
-  const [products, setProducts] = useState<ProductWithCategory[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [category, setCategory] = useState<string | null>(null);
+  const [categoryList, setCategoryList] = useState<Category[]>([]);
+  // The search as last sent: typing waits a moment before asking the server.
+  const [search, setSearch] = useState(query.trim());
+  const [result, setResult] = useState<(Page & { key: string; search: string }) | null>(null);
+  const [failed, setFailed] = useState("");
+  const scroller = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let stale = false;
-    fetch("/api/products?status=all&take=1000")
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-      .then((data: { products?: ProductWithCategory[] }) => {
-        if (stale) return;
-        setProducts(data.products ?? []);
-        setFailed(false);
+    const timer = setTimeout(() => setSearch(query.trim()), query.trim() ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const key = `${search}|${search ? "" : (category ?? "")}`;
+
+  useEffect(() => {
+    const abort = new AbortController();
+    readPage(search, category, 0, abort.signal)
+      .then((page) => {
+        setResult({ ...page, key, search });
+        if (page.categories) setCategoryList(page.categories);
+        setFailed("");
+        scroller.current?.scrollTo(0, 0);
       })
-      .catch(() => !stale && setFailed(true));
-    return () => {
-      stale = true;
-    };
-  }, [refreshKey]);
+      .catch(() => !abort.signal.aborted && setFailed(key));
+    return () => abort.abort();
+  }, [key, search, category, refreshKey]);
+
+  // The next page is read as the end of the list comes near.
+  const current = result?.key === key ? result : null;
+  useEffect(() => {
+    if (!current?.more || !end.current) return;
+    let busy = false;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting || busy) return;
+        busy = true;
+        readPage(current.search, category, current.products.length)
+          .then((page) =>
+            setResult((now) =>
+              now === current ? { ...now, more: page.more, products: [...now.products, ...page.products] } : now
+            )
+          )
+          .catch(() => {
+            busy = false;
+          });
+      },
+      { root: scroller.current, rootMargin: "0px 0px 600px 0px" }
+    );
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, [current, category]);
 
   useEffect(() => {
-    partialSearchRef.current = (value) => {
-      const text = value.toLowerCase();
-      const list = products ?? [];
-      return !list.some((p) => p.sku.toLowerCase() === text) && list.some((p) => matches(p, text));
-    };
-  }, [products, partialSearchRef]);
+    partialSearchRef.current = (value) => result?.search === value && !result.exact && result.products.length > 0;
+  }, [result, partialSearchRef]);
 
-  if (!products) return <p className="figma-catalog-note">{failed ? "Mahsulotlarni yuklab bo‘lmadi" : "Yuklanmoqda..."}</p>;
-
-  const categories = [...new Map(products.flatMap((p) => (p.category ? [[p.category.id, p.category.name]] : []))).entries()].sort(
-    (a, b) => a[1].localeCompare(b[1])
-  );
+  const categories = categoryList.map((item) => [item.id, item.name] as const);
   const inCart = new Map(cart.map((line) => [line.product.id, line.qty]));
-  // Sold-out products stay visible, at the end.
-  // A search looks through every category.
-  const text = query.trim().toLowerCase();
-  const shown = products
-    .filter((p) => (text ? matches(p, text) : !category || p.category?.id === category))
-    .sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0));
+  const text = query.trim();
+  // Still typing, or waiting for the server: the skeletons stand in for the list.
+  const loading = !current || text !== search;
+  const shown = loading ? [] : current.products;
 
   return (
-    <div className="figma-catalog">
+    <div className="figma-catalog" ref={scroller}>
       {categorySlot
         ? createPortal(
             <ListSelect
@@ -116,8 +160,13 @@ export function ProductCatalog({
           ))}
         </div>
       )}
-      {!shown.length && <p className="figma-catalog-note">{text ? "Mahsulot topilmadi" : "Mahsulot yo‘q"}</p>}
-      <div className="figma-catalog-grid">
+      {failed === key ? (
+        <p className="figma-catalog-note">Mahsulotlarni yuklab bo‘lmadi</p>
+      ) : (
+        !loading && !shown.length && <p className="figma-catalog-note">{text ? "Mahsulot topilmadi" : "Mahsulot yo‘q"}</p>
+      )}
+      <div className="figma-catalog-grid" aria-busy={loading}>
+        {loading && failed !== key && <CardSkeletons count={12} />}
         {shown.map((product) => {
           const qty = inCart.get(product.id) ?? 0;
           const out = product.stock <= 0;
@@ -164,7 +213,9 @@ export function ProductCatalog({
             </button>
           );
         })}
+        {!loading && current.more && <CardSkeletons count={4} />}
       </div>
+      <div ref={end} />
     </div>
   );
 }
