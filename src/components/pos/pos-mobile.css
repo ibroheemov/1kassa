@@ -166,3 +166,26 @@
   .refine-ds .figma-pos *,
   .refine-ds .figma-pos { animation: none !important; transition: none !important; }
 }
+
+/* The product view's cart: the desktop's panel as a sheet that comes up from the bottom. */
+@media (max-width: 700px) {
+  .refine-ds .figma-pos .figma-sheet-scrim { position: fixed; z-index: 46; inset: 0; background: rgba(15, 23, 41, 0.45); animation: m-sheet-fade 240ms ease both; }
+  .refine-ds .figma-pos .figma-checkout.is-sheet { position: fixed; z-index: 47; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top); background: var(--surface); box-shadow: 0 -12px 40px rgba(15, 23, 41, 0.18); animation: m-sheet-up 320ms var(--ease-out) both; }
+  .refine-ds .figma-pos .figma-checkout.is-sheet .figma-side-head { position: sticky; z-index: 2; top: 0; background: var(--surface); }
+  .refine-ds .figma-pos .figma-checkout.is-sheet .figma-side-head h2 { margin-right: auto; }
+  .refine-ds .figma-pos .figma-sheet-close { display: grid; width: 36px; height: 36px; place-items: center; padding: 0; border: 0; border-radius: var(--r-full); background: var(--surface-2); color: var(--text-2); cursor: pointer; }
+  /* Line totals are read at the desktop's size; no line is singled out, as there are no arrow keys to move with. */
+  .refine-ds .figma-pos .figma-checkout.is-sheet .figma-side-lines li :is(.figma-line-total, .figma-quantity-stepper ~ *) { font-size: 17px; font-weight: 600; }
+  .refine-ds .figma-pos .figma-checkout.is-sheet .figma-side-lines li.is-selected { background: transparent; }
+  .refine-ds .figma-pos .figma-side-head .figma-seller { width: 100%; }
+  .refine-ds .figma-pos .figma-side-head .figma-seller-select.control { width: 100%; max-width: none; }
+  .refine-ds .figma-pos .figma-checkout.is-sheet .figma-checkout-footer { flex: none; }
+  .refine-ds .figma-pos .figma-checkout.is-sheet .figma-checkout-footer .figma-summary-row { display: flex; }
+  .refine-ds .figma-pos .figma-checkout.is-sheet .figma-checkout-footer .figma-pay-button.figma-side-next { display: inline-flex; }
+  .refine-ds .figma-pos .figma-checkout.is-sheet .figma-checkout-footer .figma-postpone-button { display: inline-flex; height: 52px; }
+}
+@keyframes m-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes m-sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .refine-ds .figma-pos :is(.figma-sheet-scrim, .figma-checkout.is-sheet) { animation: none; }
+}

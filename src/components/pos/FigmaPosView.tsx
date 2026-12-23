@@ -417,13 +417,15 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   // The cart slides back in only when returning from payment, not when the view first appears.
   const [returned, setReturned] = useState(false);
   if (returned && (paying || !props.cart.length)) setReturned(false);
-  // On a phone the same panel shows either the products or the cart.
+  // On a phone the cart is a sheet that comes up over the products.
   const [phoneCart, setPhoneCart] = useState(false);
   if (phoneCart && !props.cart.length) setPhoneCart(false);
-  const showCatalog = catalog && (!isPhone || !phoneCart);
+  const showCatalog = catalog;
+  const cartSheet = catalog && isPhone && phoneCart && !payStep;
   const [categorySlot, setCategorySlot] = useState<HTMLDivElement | null>(null);
   const partialSearchRef = useRef<((value: string) => boolean) | null>(null);
-  const sideCart = catalog && !isPhone && !paying;
+  // The right panel's cart, which is also what the phone's sheet holds.
+  const sideCart = cartSheet || (catalog && !isPhone && !paying);
 
   // The phone's back button or back swipe returns from payment to the cart instead of leaving the page.
   useEffect(() => {
@@ -1161,13 +1163,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
 
             )}
 
-            {catalog && isPhone && phoneCart && (
-              <button type="button" className="figma-catalog-back" onClick={() => setPhoneCart(false)}>
-                <LayoutGrid size={18} aria-hidden="true" />
-                Mahsulotlar
-              </button>
-            )}
-
             <div className={`figma-shortcuts-slot${showCatalog ? " is-catalog-bar" : ""}`}>
             <div className={`figma-shortcuts${shortcutsOpen ? " is-open" : ""}`}>
               <div className="figma-shortcuts-bar">
@@ -1218,7 +1213,9 @@ export function FigmaPosView(props: FigmaPosViewProps) {
             </div>
           </section>
 
-          <aside className={`figma-checkout${sideCart ? " is-side-cart" : ""}${catalog && !isPhone && paying ? " is-side-pay" : ""}${sideCart && returned ? " is-returned" : ""}`}>
+          {cartSheet && <div className="figma-sheet-scrim" onClick={() => setPhoneCart(false)} aria-hidden="true" />}
+
+          <aside className={`figma-checkout${cartSheet ? " is-sheet" : ""}${sideCart ? " is-side-cart" : ""}${catalog && !isPhone && paying ? " is-side-pay" : ""}${sideCart && returned ? " is-returned" : ""}`}>
             {sideCart && (
               <div className="figma-side-cart">
                 <div className="figma-side-head">
@@ -1228,6 +1225,21 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                       <Trash2 size={16} aria-hidden="true" />
                       Tozalash
                     </button>
+                  )}
+                  {cartSheet && (
+                    <>
+                      <button type="button" className="figma-sheet-close" onClick={() => setPhoneCart(false)} aria-label="Savatni yopish">
+                        <ChevronDown size={22} aria-hidden="true" />
+                      </button>
+                      <SellerSelect
+                        value={props.employeeId}
+                        onChange={props.setEmployeeId}
+                        defaultName={props.defaultSellerName}
+                        employees={props.employees}
+                        tone={avatarTone}
+                        initials={customerInitials}
+                      />
+                    </>
                   )}
                 </div>
                 {!props.cart.length && (
@@ -1793,7 +1805,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 <button
                   type="button"
                   className="figma-pay-button figma-side-next"
-                  onClick={() => setPaying(true)}
+                  onClick={() => (isPhone ? setStep("pay") : setPaying(true))}
                   disabled={billingLock.readOnly || props.cart.length === 0 || props.total <= 0}
                 >
                   <span>Keyingi</span>
