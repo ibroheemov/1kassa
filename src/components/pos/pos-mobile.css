@@ -31,11 +31,23 @@
 
   /* Header: search, scanner, postponed sales. */
   .refine-ds .figma-pos .figma-topbar { position: relative; z-index: 10; min-height: 0; flex: none; flex-wrap: nowrap; padding: max(16px, env(safe-area-inset-top)) 20px 16px; border-bottom: 0; box-shadow: none; }
-  .refine-ds .figma-pos .figma-toolbar { width: 100%; grid-template-columns: minmax(0, 1fr) 44px 44px 44px; gap: 8px; }
+  .refine-ds .figma-pos .figma-toolbar { display: flex; width: 100%; justify-content: flex-end; gap: 8px; }
   .refine-ds .figma-pos .figma-toolbar-button { width: 44px; height: 48px; }
   .refine-ds .figma-pos .figma-search.control { height: 48px; }
   .refine-ds .figma-pos .figma-search input { min-width: 0; }
   .refine-ds .figma-pos .figma-search-wrap { position: static; }
+  /* The search is a button like its neighbours until tapped (a tap on the label focuses the input), then widens
+     into the field. It stays open while something is typed. */
+  .refine-ds .figma-pos .figma-search-wrap { min-width: 0; flex: 0 0 44px; transition: flex-grow 280ms var(--ease-out); }
+  .refine-ds .figma-pos .figma-search.control { width: 100%; }
+  .refine-ds .figma-pos .figma-search-wrap:not(:focus-within, :has(input:not(:placeholder-shown))) .figma-search.control { justify-content: center; gap: 0; padding: 0; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--sh-xs); cursor: pointer; }
+  .refine-ds .figma-pos .figma-search-wrap:not(:focus-within, :has(input:not(:placeholder-shown))) input { width: 0; flex: 0 0 0; opacity: 0; }
+  .refine-ds .figma-pos .figma-search-wrap:is(:focus-within, :has(input:not(:placeholder-shown))) { flex-grow: 1; }
+  /* The categories take the rest of the row, and give it up to the search (which looks through all of them). */
+  .refine-ds .figma-pos .figma-category-slot { min-width: 0; flex: 1 1 0; }
+  .refine-ds .figma-pos .figma-category-slot .figma-seller-select.control { width: 100%; height: 48px; max-width: none; gap: 6px; padding: 0 12px; }
+  .refine-ds .figma-pos .figma-category-slot .figma-customer-results { right: 0; left: auto; width: max-content; max-width: calc(100vw - 32px); max-height: min(60dvh, 420px); }
+  .refine-ds .figma-pos .figma-toolbar:has(.figma-search-wrap:is(:focus-within, :has(input:not(:placeholder-shown)))) .figma-category-slot { display: none; }
   .refine-ds .figma-pos .figma-search-results { top: calc(100% - 8px); right: 20px; left: 20px; z-index: 20; width: auto; max-height: min(60dvh, 420px); overflow-y: auto; animation: m-drop-in var(--dur) var(--ease-out); }
   .refine-ds .figma-pos .figma-search-results > button { min-height: 64px; }
   .refine-ds .figma-pos .figma-search-result-info strong { font-size: 16px; }
@@ -52,7 +64,7 @@
 
   /* Empty cart. */
   .refine-ds .figma-pos.is-empty-cart .figma-checkout { display: none; }
-  .refine-ds .figma-pos.is-empty-cart .figma-cart-workspace { padding: 0 20px 20px; }
+  .refine-ds .figma-pos.is-empty-cart:not(.is-catalog) .figma-cart-workspace { padding: 0 20px 20px; }
   .refine-ds .figma-pos.is-empty-cart .figma-empty-state { height: 100%; min-height: 0; }
   .refine-ds .figma-pos .figma-empty-state p { padding: 0 24px; text-align: center; }
 

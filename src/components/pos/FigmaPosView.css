@@ -1652,7 +1652,9 @@
 
 /* Sotuvchi: a field and list drawn like the customer's. */
 .figma-pos .figma-seller { position: relative; flex: 0 0 auto; min-width: 0; }
-.figma-pos .figma-seller-select.control { gap: 10px; cursor: pointer; text-align: left; }
+/* The default select: drawn like the toolbar's buttons. */
+.figma-pos .figma-seller-select.control { gap: 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--sh-xs); cursor: pointer; text-align: left; }
+.figma-pos .figma-seller-select.control:focus-visible { border-color: var(--primary); box-shadow: var(--ring); }
 .figma-pos .figma-seller-select.control-lg { padding: 0 var(--sp-3) 0 13px; }
 .figma-pos .figma-seller-name { flex: 1; min-width: 0; color: var(--text); }
 .figma-pos .figma-seller-select.control-lg, .figma-pos .figma-seller-select.control-lg .addon { font-size: 15.5px; }

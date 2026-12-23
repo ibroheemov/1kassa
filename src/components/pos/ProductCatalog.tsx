@@ -1,5 +1,8 @@
 "use client";
 
+import { createPortal } from "react-dom";
+import { Tag } from "lucide-react";
+import { ListSelect } from "./ListSelect";
 import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { NoImageIcon } from "@/components/ui/NoImageIcon";
 import type { CartLine, ProductWithCategory } from "./PosView";
@@ -37,10 +40,13 @@ export function ProductCatalog({
   onAdd,
   query,
   partialSearchRef,
+  categorySlot,
 }: {
   cart: CartLine[];
   /** What is typed in the sale screen's search: the cards are narrowed to it. */
   query: string;
+  /** On a phone: where in the toolbar the categories are picked from a select, in place of the chips. */
+  categorySlot?: HTMLElement | null;
   /** Filled in here: whether a text is part of some name or code without being a whole code, so Enter isn't a scan. */
   partialSearchRef: RefObject<((value: string) => boolean) | null>;
   /** Changes when stock may have (a finished sale), so the list is read again. */
@@ -89,7 +95,19 @@ export function ProductCatalog({
 
   return (
     <div className="figma-catalog">
-      {!text && categories.length > 0 && (
+      {categorySlot
+        ? createPortal(
+            <ListSelect
+              large
+              value={category ?? ""}
+              onChange={(id) => setCategory(id || null)}
+              options={[["", "Hammasi"] as const, ...categories].map(([id, name]) => ({ id, name }))}
+              icon={Tag}
+              ariaLabel="Kategoriya"
+            />,
+            categorySlot
+          )
+        : !text && categories.length > 0 && (
         <div className="figma-catalog-chips" role="group" aria-label="Kategoriya">
           {[[null, "Hammasi"] as const, ...categories].map(([id, name]) => (
             <button key={id ?? "all"} type="button" aria-pressed={category === id} onClick={() => setCategory(id)}>
