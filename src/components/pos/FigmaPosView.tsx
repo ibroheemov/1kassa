@@ -421,6 +421,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   const [phoneCart, setPhoneCart] = useState(false);
   if (phoneCart && !props.cart.length) setPhoneCart(false);
   const showCatalog = catalog && (!isPhone || !phoneCart);
+  const [categorySlot, setCategorySlot] = useState<HTMLDivElement | null>(null);
   const partialSearchRef = useRef<((value: string) => boolean) | null>(null);
   const sideCart = catalog && !isPhone && !paying;
 
@@ -974,6 +975,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 {waitingDrafts > 0 && <b>{waitingDrafts}</b>}
                 <span className="figma-toolbar-tooltip">Qoralamalar / Kechiktirilganlar<Shortcut>F6</Shortcut></span>
               </button>
+              {isPhone && showCatalog && <div className="figma-category-slot" ref={setCategorySlot} />}
             </div>
           </div>
         </header>
@@ -988,6 +990,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                     refreshKey={props.lastSale}
                     query={props.query}
                     partialSearchRef={partialSearchRef}
+                    categorySlot={isPhone ? categorySlot : null}
                     onAdd={(product) => {
                       props.addToCart(product);
                       props.setQuery("");
