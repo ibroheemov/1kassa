@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Filter, PackageMinus, Plus, Trash2, XCircle } from "lucide-react";
-import toast from "react-hot-toast";
+import toast from "@/lib/i18n/toast";
 import { formatCompact, formatDate, formatNumber, formatSom } from "@/lib/format";
 import {
   WRITE_OFF_REASONS,

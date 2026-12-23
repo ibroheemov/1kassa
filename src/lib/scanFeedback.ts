@@ -1,4 +1,4 @@
-import toast from "react-hot-toast";
+import toast from "@/lib/i18n/toast";
 import { playScanErrorSound } from "./alertSound";
 
 /**

@@ -17,7 +17,7 @@ import {
   Settings2,
   SlidersHorizontal,
 } from "lucide-react";
-import toast from "react-hot-toast";
+import toast from "@/lib/i18n/toast";
 import { formatNumber, formatSom } from "@/lib/format";
 import {
   REVALUATION_ROUNDING_OPTIONS,

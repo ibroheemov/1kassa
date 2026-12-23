@@ -16,7 +16,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import toast from "react-hot-toast";
+import toast from "@/lib/i18n/toast";
 import { formatCompact, formatDate, formatNumber, formatSom } from "@/lib/format";
 import type { SupplierOrderListRow } from "@/lib/supplierOrder";
 import { RfDrawer, RfField, RfModal, RfSegment, RfSelect } from "../RfModal";

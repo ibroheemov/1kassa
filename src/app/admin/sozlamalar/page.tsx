@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { storeFeatures } from "@/lib/features";
 import { hasPendingSettlements } from "@/lib/thirdParty";
 import { SozlamalarView } from "@/components/refine/SozlamalarView";
+import { requestLang } from "@/lib/i18n/server";
 import { monthlyAmount, storeBilling } from "@/lib/billing";
 
 export default async function NewDesignSozlamalarPage() {
@@ -24,6 +25,7 @@ export default async function NewDesignSozlamalarPage() {
   return (
     <SozlamalarView
       initialFeatures={storeFeatures(store.features, store.deferredPaymentMethods, await hasPendingSettlements(store.id))}
+      lang={await requestLang()}
       loginPhone={user?.phone ?? null}
       store={{
         // Only the fields the cards edit: the row also holds secrets (telegramWebhookSecret) that must stay on the server.

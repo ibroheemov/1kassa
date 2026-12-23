@@ -18,7 +18,7 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react";
-import toast from "react-hot-toast";
+import toast from "@/lib/i18n/toast";
 import { formatDate, formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import type { SupplierOrderDetail } from "@/lib/supplierOrder";
 import { RfField, RfModal, RfSelect } from "../RfModal";

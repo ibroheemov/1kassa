@@ -79,5 +79,8 @@
   .refine-ds.rf-root .rf-shell.is-menu > .sb .rf-menu-actions .sb-item.is-primary { background: var(--primary); color: #fff; }
 }
 
-/* A renamed tab stays within its own width. */
-.refine-ds .m-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* A long name (renamed, or "Новая продажа") stays within its own width, on two lines at most. */
+.refine-ds .m-nav-label {
+  max-width: 100%; overflow: hidden; white-space: normal; text-align: center; line-height: 1.15;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}

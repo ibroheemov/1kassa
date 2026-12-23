@@ -154,8 +154,9 @@ export function PosView({
   }, [query]);
 
   const sortedProducts = useMemo(
-    () => [...products].sort((a, b) => (a.onSale === b.onSale ? 0 : a.onSale ? -1 : 1)),
-    [products]
+    // Search results keep their best-match order.
+    () => (query ? products : [...products].sort((a, b) => (a.onSale === b.onSale ? 0 : a.onSale ? -1 : 1))),
+    [products, query]
   );
 
   function addToCart(product: ProductWithCategory) {

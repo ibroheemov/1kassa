@@ -12,6 +12,8 @@ import { checkInPlace } from "@/lib/branchLocation";
 import { parseMenuLayout } from "@/lib/menuLayout";
 import { startOfDay } from "@/lib/stats";
 import { primaryColorCss } from "@/lib/primaryColor";
+import { LangProvider } from "@/lib/i18n/LangProvider";
+import { requestLang } from "@/lib/i18n/server";
 
 // "cover" lets the phone's bottom bar read the safe-area insets (home indicator) when installed as an app.
 export const viewport: Viewport = { themeColor: "#FFFFFF", viewportFit: "cover" };
@@ -21,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const session = await getSession();
   if (!session) redirect("/login");
 
+  const lang = await requestLang();
   const isEmployee = session.role === "EMPLOYEE";
   const [store, user] = await Promise.all([
     prisma.store.findUnique({ where: { id: session.storeId } }),
@@ -71,7 +74,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const brandCss = primaryColorCss(store.primaryColor);
 
   return (
-    <>
+    <LangProvider lang={lang}>
       {brandCss && <style>{brandCss}</style>}
       <BillingBanner status={billing} amountDue={amountDue} isAdmin={session.role === "ADMIN"} />
       <RefineShell
@@ -121,6 +124,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       >
         {children}
       </RefineShell>
-    </>
+    </LangProvider>
   );
 }

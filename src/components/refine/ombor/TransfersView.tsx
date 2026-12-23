@@ -17,7 +17,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import toast from "react-hot-toast";
+import toast from "@/lib/i18n/toast";
 import { formatCompact, formatDate, formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import type { TransferRow, TransferStatusValue } from "@/lib/transfers";
 import { RfDrawer, RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
