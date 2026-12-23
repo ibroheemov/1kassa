@@ -2654,4 +2654,5 @@ export const RU: Record<string, string> = {
   "dona": "шт",
   "tur": "вид.",
   "JAMI": "ИТОГО",
+  "Yangi versiya tayyor": "Вышла новая версия",
 };

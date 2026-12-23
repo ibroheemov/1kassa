@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { RefineShell } from "@/components/refine/RefineShell";
+import { appVersion } from "@/lib/appVersion";
 import { BillingBanner } from "@/components/billing/BillingBanner";
 import { monthlyAmount, storeBilling } from "@/lib/billing";
 import { resolveFeatures, storeFeatures } from "@/lib/features";
@@ -78,6 +79,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {brandCss && <style>{brandCss}</style>}
       <BillingBanner status={billing} amountDue={amountDue} isAdmin={session.role === "ADMIN"} />
       <RefineShell
+        version={appVersion()}
         storeName={store.name}
         userName={user.name}
         menuLayout={"menuLayout" in user ? parseMenuLayout(user.menuLayout) : null}

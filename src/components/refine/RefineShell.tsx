@@ -49,6 +49,7 @@ import { MyAttendance, type MyAttendanceData } from "./MyAttendance";
 import { SidebarSubscription, type SidebarSubscriptionData } from "./SidebarSubscription";
 import { BillingLockProvider, type BillingLock } from "./billingLock";
 import { MenuIcon, MobileNav } from "./MobileNav";
+import { UpdateBanner } from "./UpdateBanner";
 import { SidebarMenuEditor } from "./SidebarMenuEditor";
 import {
   arrangeMenu,
@@ -170,6 +171,7 @@ function initials(name: string) {
 
 export function RefineShell({
   kassaOnly = false,
+  version,
   storeName,
   userName,
   features,
@@ -181,6 +183,8 @@ export function RefineShell({
   menuLayout,
   children,
 }: {
+  /** The build the server rendered this page with. */
+  version: string;
   storeName: string;
   userName: string;
   /** Employee logins: only the Kassa page is open to them (src/proxy.ts). */
@@ -525,6 +529,7 @@ export function RefineShell({
         </div>
         <DeliveryToasts reminders={shellAlerts.reminders} now={shellAlerts.now} onAcknowledge={shellAlerts.acknowledge} />
       </div>
+      <UpdateBanner version={version} />
       <MobileNav kassaOnly={kassaOnly} labels={layout?.labels} menuOpen={menuAt === pathname} onMenu={(open) => setMenuAt(open ? pathname : null)} />
     </div>
   );
