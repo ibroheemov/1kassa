@@ -18,7 +18,7 @@ import {
   Square,
   Trash2,
 } from "lucide-react";
-import toast from "react-hot-toast";
+import toast from "@/lib/i18n/toast";
 import { formatCompact, formatDate, formatNumber, formatSom } from "@/lib/format";
 import type { AuditListRow } from "@/lib/inventoryAudit";
 import { RfDrawer, RfField, RfModal, RfSegment, RfSelect } from "../RfModal";

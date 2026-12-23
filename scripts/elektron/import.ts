@@ -11,7 +11,8 @@
 //   --cash 1500000     money really in the till on the day of the move: the till balance is set to it
 //   --card 0           the same for the card balance
 //   --balances f.json  what is owed to each supplier today: {"Supplier name": 1500000}
-//   --replace          empty the store first (only on a database on this computer)
+//   --replace          delete the store's current products, sales and books first, in the same transaction as the
+//                      import, so a failure leaves the store as it was. A dry run rehearses both.
 import { parseArgs } from "node:util";
 import { createInterface } from "node:readline/promises";
 import { readFile, writeFile } from "node:fs/promises";
@@ -88,7 +89,6 @@ async function main() {
 
   console.log(`Database: ${host}\nStore:    ${store.name}  (/${store.slug})\nSnapshot: ${snap.takenAt}\n`);
 
-  if (values.replace && !local) throw new Error("--replace only works on a database on this computer.");
   const used = () =>
     Promise.all([
       prisma.product.count({ where: { storeId } }),
@@ -99,9 +99,15 @@ async function main() {
       prisma.debtEntry.count({ where: { storeId } }),
       prisma.supplier.count({ where: { storeId } }),
     ]);
-  if (!values.replace && (await used()).some((n) => n > 0)) {
-    throw new Error("The store already has data. Import into an empty store (or --replace on this computer).");
+  const [products, sales, customers, books, employees, debts, suppliers] = await used();
+  const holds = [products, sales, customers, books, employees, debts, suppliers].some((n) => n > 0);
+  if (holds && !values.replace) {
+    throw new Error("The store already has data. Import into an empty store, or pass --replace to delete it first.");
   }
+  const deletes = holds
+    ? `${products} products, ${sales} sales, ${customers} customers, ${books} cash book rows, ${employees} staff, ${debts} debts, ${suppliers} suppliers`
+    : "";
+  if (deletes) console.log(`Deleted first: ${deletes}`);
 
   const rate = money("rate") ?? (await getUsdRate(storeId))?.rate;
   if (!rate) throw new Error("No dollar rate is available. Pass --rate.");
@@ -109,17 +115,9 @@ async function main() {
 
   if (values.apply && !local) {
     const rl = createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await rl.question(`This writes to ${host}. Type the store's slug to continue: `);
+    const answer = await rl.question(`This ${deletes ? `permanently deletes ${deletes} and ` : ""}writes to ${host}. Type the store's slug to continue: `);
     rl.close();
     if (answer.trim() !== store.slug) throw new Error("Nothing imported.");
-  }
-
-  // A dry run must not leave the store emptied, so --replace only happens together with --apply.
-  if (values.replace && values.apply) {
-    await wipeStoreData(storeId);
-    await prisma.employee.deleteMany({ where: { storeId } });
-  } else if (values.replace && (await used()).some((n) => n > 0)) {
-    console.log("(dry run: the store's current data stays; --apply would delete it first)");
   }
 
   const warnings: string[] = [];
@@ -637,6 +635,10 @@ async function main() {
           counts[label] = 0;
           for (const data of chunk(rows, size)) counts[label] += (await run(data)).count;
         };
+        if (values.replace) {
+          await wipeStoreData(storeId, tx);
+          await tx.employee.deleteMany({ where: { storeId } });
+        }
         await insert("categories", categoryRows, (data) => tx.category.createMany({ data }));
         await insert("suppliers", supplierRows, (data) => tx.supplier.createMany({ data }));
         await insert("products", productRows, (data) => tx.product.createMany({ data }), 50);
@@ -708,6 +710,7 @@ async function main() {
 
   const lines = [
     values.apply ? "IMPORTED" : "DRY RUN: nothing was saved.",
+    ...(deletes ? [`${values.apply ? "Deleted" : "Would delete"} first: ${deletes}`] : []),
     "",
     "Written:",
     ...Object.entries(counts).map(([label, n]) => `  ${label}: ${n}`),

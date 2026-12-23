@@ -1,5 +1,6 @@
 "use client";
 
+import { tr } from "@/lib/i18n/runtime";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, ChevronDown } from "lucide-react";
@@ -26,7 +27,7 @@ export function BranchSwitcher({ branches, activeId }: { branches: SwitcherBranc
     if (!res.ok) {
       setValue(previous);
       // The shell has no toast host; a failed switch is rare enough for a plain alert.
-      window.alert((await res.json().catch(() => null))?.error ?? "Filialni almashtirib bo‘lmadi");
+      window.alert(tr((await res.json().catch(() => null))?.error ?? "Filialni almashtirib bo‘lmadi"));
       return;
     }
     router.refresh();

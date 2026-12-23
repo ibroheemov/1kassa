@@ -15,7 +15,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
-import toast from "react-hot-toast";
+import toast from "@/lib/i18n/toast";
 import { formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import type { TransferRow } from "@/lib/transfers";
 import { RfModal } from "../RfModal";

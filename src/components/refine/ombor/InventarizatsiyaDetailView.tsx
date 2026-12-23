@@ -23,7 +23,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import toast from "react-hot-toast";
+import toast from "@/lib/i18n/toast";
 import { ProductImage } from "@/components/ui/ProductImage";
 import { formatDate, formatNumber, formatSom } from "@/lib/format";
 import type { AuditDetailItem, AuditDetailPayload } from "@/lib/inventoryAudit";

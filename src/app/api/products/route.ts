@@ -9,6 +9,7 @@ import { changeStock, withBranchStock } from "@/lib/stock";
 import { actingDrawerId } from "@/lib/shift";
 import { getScope } from "@/lib/scope";
 import { generateBarcode } from "@/lib/barcode";
+import { matchingProductIds } from "@/lib/productSearchDb";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -21,18 +22,14 @@ export async function GET(req: NextRequest) {
   const categoryId = searchParams.get("categoryId") ?? undefined;
   const take = Number(searchParams.get("take") ?? 24);
 
+  const ids = q ? await matchingProductIds(session.storeId, q) : [];
+  const rank = new Map(ids.map((id, i) => [id, i]));
+
   const where = {
     storeId: session.storeId,
     hidden: false,
     ...(categoryId ? { categoryId } : {}),
-    ...(q
-      ? {
-          OR: [
-            { name: { contains: q, mode: "insensitive" as const } },
-            { sku: { contains: q, mode: "insensitive" as const } },
-          ],
-        }
-      : {}),
+    ...(q ? { id: { in: ids } } : {}),
   };
 
   await syncUsdPrices(session.storeId);
@@ -42,7 +39,8 @@ export async function GET(req: NextRequest) {
       await prisma.product.findMany({
         where,
         orderBy: { name: "asc" },
-        take: status === "all" ? take : undefined,
+        // Search results are cut after ranking, below.
+        take: status === "all" && !q ? take : undefined,
         include: { category: true },
         omit: productImageOmit,
       }),
@@ -50,6 +48,8 @@ export async function GET(req: NextRequest) {
     )
   );
 
+  if (q) products.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+  if (q && status === "all") products = products.slice(0, take);
   if (status === "low") products = products.filter((p) => p.stock > 0 && p.stock <= p.lowStockAt).slice(0, take);
   if (status === "out") products = products.filter((p) => p.stock <= 0).slice(0, take);
   if (status === "available") products = products.filter((p) => p.stock > 0).slice(0, take);

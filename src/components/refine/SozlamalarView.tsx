@@ -16,6 +16,7 @@ import {
   Loader2,
   Moon,
   Palette,
+  Languages,
   Printer,
   Send,
   ShieldAlert,
@@ -27,6 +28,8 @@ import { FEATURES, type FeatureKey, type Features } from "@/lib/features";
 import { LoginPhoneCard } from "./LoginPhoneCard";
 import { AccountCard } from "./sozlamalar/AccountCard";
 import { BrandColorCard } from "./sozlamalar/BrandColorCard";
+import { LanguageCard } from "./sozlamalar/LanguageCard";
+import type { Lang } from "@/lib/i18n/lang";
 import { STATE_TEXT, SubscriptionCard, type SubscriptionView } from "./SubscriptionCard";
 import {
   DataExportCard,
@@ -159,7 +162,9 @@ export function SozlamalarView({
   loginPhone,
   store,
   subscription,
+  lang,
 }: {
+  lang: Lang;
   initialFeatures: Features;
   loginPhone: string | null;
   store: StoreSettings;
@@ -167,6 +172,7 @@ export function SozlamalarView({
 }) {
   const sections: Section[] = [
     { id: "funksiyalar", group: "Umumiy", icon: ic(SlidersHorizontal), title: "Funksiyalar", description: "Qo‘shimcha sahifa va imkoniyatlarni yoqish yoki o‘chirish", content: <FeaturesCard initialFeatures={initialFeatures} /> },
+    { id: "til", group: "Umumiy", icon: ic(Languages), title: "Til / Язык", description: "O‘zbekcha yoki ruscha", content: <LanguageCard lang={lang} /> },
     { id: "rang", group: "Umumiy", icon: ic(Palette), title: "Ilova rangi", description: "Tugma va belgilarning asosiy rangi", content: <BrandColorCard initialColor={store.primaryColor} /> },
     { id: "obuna", group: "Umumiy", icon: ic(CreditCard), title: "Obuna", badge: STATE_TEXT[subscription.state], description: "To‘lov muddati, narx va hisob-fakturalar", content: <SubscriptionCard view={subscription} /> },
     { id: "dokon", group: "Do‘kon", icon: ic(Store), title: "Do‘kon ma’lumotlari", description: "Nomi, aloqa ma’lumotlari va joylashuvi", content: <StoreInfoCard store={store} /> },

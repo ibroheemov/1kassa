@@ -18,7 +18,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import toast from "react-hot-toast";
+import toast from "@/lib/i18n/toast";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 import {
   REVALUATION_TYPE_LABEL,

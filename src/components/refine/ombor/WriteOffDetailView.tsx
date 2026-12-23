@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ChevronLeft, Download, MoreHorizontal, PackageMinus, Pencil, Trash2, X, XCircle } from "lucide-react";
-import toast from "react-hot-toast";
+import toast from "@/lib/i18n/toast";
 import { formatCompact, formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import { WRITE_OFF_REASONS, WRITE_OFF_REASON_LABEL, type WriteOffDetail } from "@/lib/writeOff";
 import { RfField, RfModal, RfSelect } from "../RfModal";

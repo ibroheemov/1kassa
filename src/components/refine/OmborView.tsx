@@ -329,6 +329,10 @@ export function OmborView({
     router.refresh();
   }
 
+  // Types are different products; units are how many pieces of them there are.
+  const typesInStock = initialProducts.filter((p) => p.stock > 0).length;
+  const unitsInStock = initialProducts.reduce((sum, p) => sum + Math.max(0, p.stock), 0);
+
   const usdSub = usdRateInfo
     ? usdRateInfo.source === "cbu"
       ? ` · CBU kursi: 1$=${usdRateInfo.rate.toLocaleString("en-US")} so'm (${usdRateInfo.date})`
@@ -342,9 +346,18 @@ export function OmborView({
       <HeroRow id="om-kpis" hidden={cardsHidden}>
         <div className="card kpi sv-kpi sv-hero sv-hero-info">
           <div className="sv-kpi-body">
-            <span className="kpi-label">Mahsulotlar</span>
-            <span className="kpi-val">{formatNumber(initialProducts.length)}<small>ta</small></span>
-            <span className="kpi-foot">{categories.length} ta kategoriya</span>
+            <span className="kpi-label">Mahsulot turlari</span>
+            <span className="kpi-val">{formatNumber(initialProducts.length)}<small>tur</small></span>
+            <span className="kpi-foot">
+              {categories.length} ta kategoriya · {statusCounts.out > 0 ? `${formatNumber(statusCounts.out)} turi tugagan` : "tugagani yo‘q"}
+            </span>
+          </div>
+        </div>
+        <div className="card kpi sv-kpi sv-hero sv-hero-brand">
+          <div className="sv-kpi-body">
+            <span className="kpi-label">Ombordagi qoldiq</span>
+            <span className="kpi-val">{formatNumber(unitsInStock)}<small>dona</small></span>
+            <span className="kpi-foot">{formatNumber(typesInStock)} turdagi mahsulotning jami soni</span>
           </div>
         </div>
         <div
@@ -389,15 +402,6 @@ export function OmborView({
             </span>
             <span className="kpi-val">{formatCompact(totalSaleValue)}<small>UZS</small></span>
             <span className="kpi-foot">Qoldiq × sotuv narxi; tushum emas</span>
-          </div>
-        </div>
-        <div className="card kpi sv-kpi sv-hero sv-hero-brand">
-          <div className="sv-kpi-body">
-            <span className="kpi-label">Kam qolgan</span>
-            <span className="kpi-val">{formatNumber(statusCounts.low)}<small>ta</small></span>
-            <span className="kpi-foot">
-              {statusCounts.out > 0 ? `${statusCounts.out} ta tugagan` : "Tugaganlar yo‘q"}
-            </span>
           </div>
         </div>
       </HeroRow>
