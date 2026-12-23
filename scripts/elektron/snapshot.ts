@@ -78,6 +78,11 @@ async function main() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password, slug: values.slug }),
   });
+  if (login.status === 429) {
+    const wait = Number(login.headers.get("retry-after"));
+    const when = wait > 0 ? `about ${Math.ceil(wait / 60)} minutes` : "15 minutes or so";
+    throw new Error(`The old site is limiting sign-ins (429). Wait ${when}, then run this again. Your password was not checked.`);
+  }
   if (!login.ok) throw new Error(`Sign-in failed (${login.status}). Check the login and password.`);
   token = ((await login.json()) as { token?: string }).token ?? "";
   if (!token) throw new Error("Sign-in answered without a token.");
