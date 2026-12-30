@@ -59,6 +59,7 @@ import {
   type MenuLayout,
   type NavGroup,
 } from "@/lib/menuLayout";
+import { signOut } from "@/lib/signOut";
 import { DeliveryToasts, ShellAlertItems, useShellAlerts } from "./ShellAlerts";
 import type { Features, FeatureKey } from "@/lib/features";
 import { setDarkTheme, useDarkTheme, useLightSidebar } from "@/lib/theme";
@@ -332,9 +333,9 @@ export function RefineShell({
   }
 
   async function logout() {
-    const res = await fetch("/api/auth/logout", { method: "POST" });
-    const data = (await res.json().catch(() => ({}))) as { redirect?: string };
-    router.push(data.redirect ?? "/login");
+    const next = await signOut();
+    if (!next) return;
+    router.push(next);
     router.refresh();
   }
 

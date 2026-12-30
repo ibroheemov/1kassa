@@ -5,6 +5,8 @@ import { Tag } from "lucide-react";
 import { ListSelect } from "./ListSelect";
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { NoImageIcon } from "@/components/ui/NoImageIcon";
+import { useTill } from "@/lib/till";
+import { tillCatalogPage, type CatalogPage } from "@/lib/tillData";
 import type { CartLine, ProductWithCategory } from "./PosView";
 
 // The optional sale-screen view with the products laid out to tap. Each device remembers whether it is on.
@@ -30,15 +32,6 @@ export function useCatalogView() {
 }
 
 type Category = { id: string; name: string };
-type Page = { products: ProductWithCategory[]; more: boolean; categories?: Category[]; exact: boolean };
-
-async function readPage(search: string, category: string | null, offset: number, signal?: AbortSignal): Promise<Page> {
-  const params = new URLSearchParams({ q: search, offset: String(offset), ...(category ? { categoryId: category } : {}) });
-  const res = await fetch(`/api/products/catalog?${params}`, { signal });
-  if (!res.ok) throw new Error(String(res.status));
-  return res.json();
-}
-
 /** Grey stand-ins the size of a card, with a shimmer, while products are on their way. */
 function CardSkeletons({ count }: { count: number }) {
   return Array.from({ length: count }, (_, i) => (
@@ -72,11 +65,13 @@ export function ProductCatalog({
   refreshKey: unknown;
   onAdd: (product: ProductWithCategory) => void;
 }) {
+  // Read again when the server is lost or back: each side has its own stock counts.
+  const { offline } = useTill();
   const [category, setCategory] = useState<string | null>(null);
   const [categoryList, setCategoryList] = useState<Category[]>([]);
   // The search as last sent: typing waits a moment before asking the server.
   const [search, setSearch] = useState(query.trim());
-  const [result, setResult] = useState<(Page & { key: string; search: string }) | null>(null);
+  const [result, setResult] = useState<(CatalogPage & { key: string; search: string }) | null>(null);
   const [failed, setFailed] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -90,7 +85,7 @@ export function ProductCatalog({
 
   useEffect(() => {
     const abort = new AbortController();
-    readPage(search, category, 0, abort.signal)
+    tillCatalogPage(search, category, 0, abort.signal)
       .then((page) => {
         setResult({ ...page, key, search });
         if (page.categories) setCategoryList(page.categories);
@@ -99,7 +94,7 @@ export function ProductCatalog({
       })
       .catch(() => !abort.signal.aborted && setFailed(key));
     return () => abort.abort();
-  }, [key, search, category, refreshKey]);
+  }, [key, search, category, refreshKey, offline]);
 
   // The next page is read as the end of the list comes near.
   const current = result?.key === key ? result : null;
@@ -110,7 +105,7 @@ export function ProductCatalog({
       ([entry]) => {
         if (!entry.isIntersecting || busy) return;
         busy = true;
-        readPage(current.search, category, current.products.length)
+        tillCatalogPage(current.search, category, current.products.length)
           .then((page) =>
             setResult((now) =>
               now === current ? { ...now, more: page.more, products: [...now.products, ...page.products] } : now

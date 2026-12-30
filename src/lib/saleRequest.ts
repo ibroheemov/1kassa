@@ -15,16 +15,21 @@ export type SaleAnswer =
 
 const LOST = "Serverdan javob kelmadi. Yana bosing: savdo ikki marta saqlanmaydi";
 
-export async function sendSale(id: string, sale: Record<string, unknown>): Promise<SaleAnswer> {
+/** How long a till that can sell offline waits before it turns to that. */
+const PATIENCE_MS = 12_000;
+
+export async function sendSale(id: string, sale: Record<string, unknown>, canWait = false): Promise<SaleAnswer> {
   try {
     const res = await fetch("/api/sales", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...sale, id }),
+      signal: canWait ? AbortSignal.timeout(PATIENCE_MS) : undefined,
     });
     if (res.status >= 500) return { ok: false, error: LOST, lost: true };
     const data = await res.json();
-    if (res.ok) return { ok: true, data };
+    // Something else answering in the server's place is no answer.
+    if (res.ok) return data?.saleId === id ? { ok: true, data } : { ok: false, error: LOST, lost: true };
     return { ok: false, error: data.error ?? "Xatolik yuz berdi", saved: data.saved === true };
   } catch {
     return { ok: false, error: LOST, lost: true };

@@ -24,6 +24,8 @@ export type ReceiptSale = {
   number?: string;
   soldByName?: string | null;
   cashierName?: string | null;
+  /** Kept on the device for now: the server could not be reached. */
+  unsent?: boolean;
 };
 
 /** Short receipt number for a sale id: its last 6 characters, upper case. */

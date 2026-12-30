@@ -1,6 +1,7 @@
 # Offline sales: build plan
 
-Status, 2026-12-29: steps 1 and 2 are built. Tills can't sell offline yet: that starts with steps 3 to 5.
+Status, 2026-12-30: steps 1 to 4 are built. A till whose sale screen is already open can sell through an outage;
+opening or reloading it without a connection needs step 5. Only for stores with the `offlineSales` feature.
 
 ## Goal
 
@@ -71,20 +72,28 @@ This is useful alone: today a retry after a lost answer can record a sale twice.
   noticed, not a stock number edited by hand or by import.
 - Ordinary checkout keeps refusing what is not in stock.
 
-### 3. The device's copy
+### 3. The device's copy (built: `src/lib/deviceCopy.ts`, checked by `scripts/check-device-copy.ts`)
 - `GET /api/pos/snapshot`: products with branch stock, categories, customers (id, name, phone), sellers, payment and
   receipt settings, current shift and drawer. No cost prices or photos.
-- Store it in IndexedDB per store, branch and user; refresh on opening, after a sale and every few minutes.
+- Kept in IndexedDB, one per browser: the last person and branch that worked there. Refreshed on opening, when the
+  shift changes, about 20 seconds after a sale and every 5 minutes.
+- Only for stores with the `offlineSales` feature, which is off and hidden from Sozlamalar until step 5 is done.
 - Search it with the existing `src/lib/productSearch.ts`, which needs no database.
-- Ask the browser for persistent storage. Signing out deletes the copy, and is blocked while sales are unsent.
+- Ask the browser for persistent storage. Signing in or out deletes the copy.
 
-### 4. Selling offline
-- Put the requests in `PosView`, `ProductCatalog` and `ShiftGate` behind one data layer with a server and a device version.
-- Hide what is online only, and keep the open cart on the device.
-- Queue and sender: one sender at a time across tabs, with growing pauses between tries.
-- Export unsent sales to a file and import them as an admin, in case the domain is lost and the app has to move.
-- Count a sale as sent only on a proper 1kassa answer: a parked domain can answer 200 with an advert.
-- Status on the sale screen: "Oflayn", "Yuborilmagan: 3", the time of the saved prices, and "Hozir yuborish".
+### 4. Selling offline (built: `src/lib/till.ts`, checked by `scripts/check-offline-queue.ts`)
+- `till.ts` holds the connection, the queue and the sender; `tillData.ts` finds products on the server or in the copy;
+  `tillCart.ts` keeps the open cart on the device while the server is away.
+- A search waits 6 seconds for the server and a sale 12, then the till goes offline. A sale whose answer was lost is
+  queued under the same id, so it counts once even if the server had saved it.
+- One tab sends at a time (Web Locks), oldest first, with pauses growing from 5 to 60 seconds. A sale the server fails
+  on goes behind the others. `lateAnswer.ts` decides what an answer means: only a clear yes about that very sale
+  takes it off the device, so a parked domain's page never does.
+- After sending, the cart's draft on the server is deleted, or another till could sell the same cart again.
+- What needs the server is hidden while offline. Closing the shift and signing out wait for unsent sales, except
+  refused ones, or when sending itself waits for a sign-in or a payment.
+- Unsent sales can be saved to a file from the list, and an admin can send that file in Sozlamalar > Ma'lumotlar.
+- The page is refreshed only once the server has answered: with no server, Next's refresh reloads the whole page.
 
 ### 5. Opening without a connection
 - Service worker: keep the `/app/kassa` page and its files; send a failed `/admin` visit there. Never cache API answers.

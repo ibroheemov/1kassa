@@ -47,9 +47,10 @@ export function useSaleDrafts(enabled: boolean, snapshot: CartSnapshot) {
     }
   }, []);
 
+  // Resolves to whether the server now has the cart as it is.
   // Saves the current snapshot: creates the draft on first save, updates it afterwards and removes it when the cart is empty.
   const persist = useCallback(() => {
-    const run = async () => {
+    const run = async (): Promise<boolean> => {
       const current = snapshotRef.current;
       const id = activeIdRef.current;
       try {
@@ -59,7 +60,7 @@ export function useSaleDrafts(enabled: boolean, snapshot: CartSnapshot) {
             await fetch(`/api/sale-drafts/${id}`, { method: "DELETE" });
             await refresh();
           }
-          return;
+          return true;
         }
         const init = (method: string) => ({
           method,
@@ -72,13 +73,16 @@ export function useSaleDrafts(enabled: boolean, snapshot: CartSnapshot) {
             setActiveId(((await res.json()) as { id: string }).id);
             await refresh();
           }
+          return res.ok;
         } else {
           const res = await fetch(`/api/sale-drafts/${id}`, init("PATCH"));
           // The draft was deleted elsewhere (another cashier): start a fresh one on the next save.
           if (res.status === 404) setActiveId(null);
+          return res.ok;
         }
       } catch {
         // Offline or server error: the next change retries.
+        return false;
       }
     };
     const next = queueRef.current.then(run, run);

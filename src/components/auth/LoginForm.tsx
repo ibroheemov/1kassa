@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { KassaMark, KassaWordmark } from "@/components/refine/KassaMark";
+import { deleteDeviceCopy } from "@/lib/deviceCopy";
 import { RfField } from "@/components/refine/RfModal";
 import { formatUzLocalInput } from "@/lib/phone";
 import { useSavedDarkTheme } from "@/lib/useSavedTheme";
@@ -55,6 +56,8 @@ export function LoginForm({ store }: Props) {
       setError(data.error ?? "Xatolik yuz berdi");
       return;
     }
+    // Whoever worked here before may have left without signing out.
+    await deleteDeviceCopy();
     router.push("/admin");
     router.refresh();
   }

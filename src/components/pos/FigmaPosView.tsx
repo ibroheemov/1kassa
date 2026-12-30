@@ -79,6 +79,8 @@ type FigmaPosViewProps = {
   customers: Customer[];
   employees?: { id: string; name: string }[];
   defaultSellerName: string;
+  /** The server can't be reached: what needs it is put away. */
+  offline: boolean;
   query: string;
   loading: boolean;
   cart: CartLine[];
@@ -458,15 +460,17 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   const waitingDrafts = props.drafts.filter((draft) => draft.id !== props.activeDraftId).length;
 
   const openDrafts = useCallback(() => {
+    if (props.offline) return;
     props.refreshDrafts();
     setDraftsOpen(true);
   }, [props]);
 
   // "Kechiktirish": postpone the cart on screen (asks for the return date); with an empty cart it shows the list instead.
   const openPostpone = useCallback(() => {
+    if (props.offline) return;
     if (props.cart.length) setPostponeOpen(true);
     else openDrafts();
-  }, [props.cart.length, openDrafts]);
+  }, [props.offline, props.cart.length, openDrafts]);
 
   // Saves the store-wide payment methods (list, order, deferred flags) and refreshes the page data.
   const savePaymentMethods = useCallback(
@@ -970,6 +974,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               <button
                 type="button"
                 className="figma-toolbar-button figma-icon-button figma-deferred-button"
+                disabled={props.offline}
                 onClick={openDrafts}
                 aria-label={`Qoralamalar va kechiktirilganlar, ${waitingDrafts}`}
               >
@@ -1279,7 +1284,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 <SectionHeading
                   shortcut="M"
                   action={
-                    <button
+                    !props.offline && <button
                       type="button"
                       className="figma-quiet-action has-label"
                       onClick={openNewCustomer}
@@ -1349,7 +1354,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                           ))
                         ) : (
                           <div className="menu-item is-empty">
-                            Mijoz topilmadi —
+                            {props.offline ? "Mijoz topilmadi" : <>Mijoz topilmadi —
                             <button
                               type="button"
                               className="menu-item-link"
@@ -1357,7 +1362,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                               onClick={openNewCustomer}
                             >
                               yangi mijoz qo‘shish
-                            </button>
+                            </button></>}
                           </div>
                         )}
                       </div>
@@ -1393,7 +1398,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               <section className="figma-checkout-section figma-payment-section">
                 <SectionHeading
                   action={
-                    <button
+                    !props.offline && <button
                       type="button"
                       className="figma-quiet-action"
                       onClick={() => setPaymentModalOpen(true)}
@@ -1410,6 +1415,8 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   {paymentOptions.map(({ label, Icon }) => {
                     const active = visiblePaymentMethods.includes(label);
                     const isDeferred = label in props.deferredPaymentMethods;
+                    // Offline takes cash and card only. One picked before stays in sight, to be taken off.
+                    if (props.offline && !active && label !== "Naqd" && label !== "Karta") return null;
                     return (
                       <button
                         type="button"
@@ -1426,7 +1433,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                       </button>
                     );
                   })}
-                  {props.features.debtBook && (
+                  {props.features.debtBook && (!props.offline || props.debtOn) && (
                     <button
                       type="button"
                       className={`figma-payment-tile${props.debtOn ? " is-current" : ""}`}
@@ -1438,7 +1445,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                       {props.debtOn ? <Check className="figma-payment-status" size={18} /> : <Plus className="figma-payment-status" size={18} />}
                     </button>
                   )}
-                  {props.features.installments && (
+                  {props.features.installments && !props.offline && (
                     <button
                       type="button"
                       className="figma-payment-tile"
@@ -1647,7 +1654,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
               </section>
               )}
 
-              {props.features.delivery && (
+              {props.features.delivery && (!props.offline || props.needsDelivery) && (
               <section className="figma-checkout-section figma-toggle-section figma-delivery-section">
                 <label className="check figma-toggle-row">
                   <input
@@ -1833,7 +1840,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 type="button"
                 className="figma-postpone-button"
                 onClick={openPostpone}
-                disabled={billingLock.readOnly || props.submitting || props.cart.length === 0}
+                disabled={props.offline || billingLock.readOnly || props.submitting || props.cart.length === 0}
               >
                 <span>Kechiktirish</span>
               </button>

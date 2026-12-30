@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Loader2, Moon } from "lucide-react";
 import { setDarkTheme, setLightSidebar, useDarkTheme, useLightSidebar } from "@/lib/theme";
+import { signOut } from "@/lib/signOut";
 
 /** Appearance and sign-out: moved here from the sidebar. */
 export function AccountCard() {
@@ -14,9 +15,9 @@ export function AccountCard() {
 
   async function logout() {
     setLeaving(true);
-    const res = await fetch("/api/auth/logout", { method: "POST" });
-    const data = (await res.json().catch(() => ({}))) as { redirect?: string };
-    router.push(data.redirect ?? "/login");
+    const next = await signOut();
+    if (!next) return setLeaving(false);
+    router.push(next);
     router.refresh();
   }
 

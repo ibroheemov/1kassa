@@ -4,6 +4,11 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { ArrowLeft, CheckCircle2, Clock, Lock, Search, TriangleAlert } from "lucide-react";
 import { formatSom } from "@/lib/format";
 import type { CurrentShift } from "@/lib/shiftView";
+import { useTill, waitingSales, type TillOwner } from "@/lib/till";
+import { tillProducts } from "@/lib/tillData";
+import { useDeviceCopy } from "@/lib/useDeviceCopy";
+import toast from "@/lib/i18n/toast";
+import { TillStatus } from "../pos/TillStatus";
 import { GroupedInput } from "../refine/GroupedInput";
 import { RfField, RfModal, RfSelect } from "../refine/RfModal";
 import { IncomingTransfers, NO_TRANSFERS, TransferModal, type TransferData } from "./CashTransfers";
@@ -32,7 +37,18 @@ const time = (iso: string) =>
  * over the dimmed sales area opens it (price checks stay possible). The server refuses sales on its own
  * (lib/shift.ts); this only explains why and offers the way out.
  */
-export function ShiftGate({ initial, children }: { initial: CurrentShift; children: React.ReactNode }) {
+export function ShiftGate({
+  initial,
+  owner,
+  sellsOffline,
+  children,
+}: {
+  initial: CurrentShift;
+  /** Who works at this till, for the sales made while the server can't be reached. */
+  owner: TillOwner;
+  sellsOffline: boolean;
+  children: React.ReactNode;
+}) {
   const [current, setCurrent] = useState(initial);
   const [dialog, setDialog] = useState<Mode | null>(null);
   const [priceMode, setPriceMode] = useState(false);
@@ -41,15 +57,16 @@ export function ShiftGate({ initial, children }: { initial: CurrentShift; childr
   const [transfers, setTransfers] = useState<TransferData>(NO_TRANSFERS);
   const [transferDialog, setTransferDialog] = useState<"send" | "incoming" | null>(null);
   const several = current.drawers.length > 1;
+  useDeviceCopy(owner, sellsOffline, `${current.shift?.id}|${current.shift?.drawerId}`, initial);
 
   const loadTransfers = useCallback(async () => {
-    const res = await fetch("/api/transfers");
-    if (res.ok) setTransfers(await res.json());
+    const res = await fetch("/api/transfers").catch(() => null);
+    if (res?.ok) setTransfers(await res.json());
   }, []);
 
   const refresh = useCallback(async () => {
-    const [res] = await Promise.all([fetch("/api/shifts/current"), loadTransfers()]);
-    if (res.ok) setCurrent(await res.json());
+    const [res] = await Promise.all([fetch("/api/shifts/current").catch(() => null), loadTransfers()]);
+    if (res?.ok) setCurrent(await res.json());
   }, [loadTransfers]);
 
   // Another tab or an admin may have opened or closed the shift meanwhile.
@@ -100,6 +117,7 @@ export function ShiftGate({ initial, children }: { initial: CurrentShift; childr
       }}
     >
       <div className="sh-wrap">
+        <TillStatus />
         <div className="sh-body">
           <div className="sh-content" inert={blocked}>
             {children}
@@ -200,6 +218,7 @@ export function ShiftGate({ initial, children }: { initial: CurrentShift; childr
 /** Shift status for the end of Kassa's "Tezkor tugmalar" row; renders nothing outside ShiftGate or without a branch. */
 export function ShiftStatus() {
   const value = useContext(ShiftStatusContext);
+  const till = useTill();
   if (!value || !value.current.hasBranch) return null;
   const { shift, drawers } = value.current;
   const multi = drawers.length > 1;
@@ -241,13 +260,21 @@ export function ShiftStatus() {
           Kiruvchi pul: {incoming}
         </button>
       )}
-      {multi && shift?.canClose && transfers.sources.includes(shift.drawerId) && (
+      {!till.offline && multi && shift?.canClose && transfers.sources.includes(shift.drawerId) && (
         <button type="button" className="sh-status-close" onClick={value.onTransfer}>
           O‘tkazish
         </button>
       )}
-      {shift?.canClose && (
-        <button type="button" className="sh-status-close" onClick={value.onClose}>
+      {!till.offline && shift?.canClose && (
+        <button
+          type="button"
+          className="sh-status-close"
+          onClick={() => {
+            // Their cash is in the drawer but not in the books yet, so the count would come out wrong.
+            if (waitingSales(till).length) toast.error("Avval yuborilmagan savdolar yuborilishi kerak");
+            else value.onClose();
+          }}
+        >
           Smenani yopish
         </button>
       )}
@@ -276,7 +303,12 @@ function useCount(mode: Mode, shiftId?: string, drawers: { id: string; name: str
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ countedCash: Number(counted), note, drawerId: mode === "open" ? drawerId || undefined : undefined }),
-    });
+    }).catch(() => null);
+    if (!res) {
+      setSaving(false);
+      setError("Server bilan aloqa yo'q");
+      return false;
+    }
     const data = await res.json().catch(() => ({}));
     setSaving(false);
     if (!res.ok) {
@@ -479,11 +511,9 @@ function PriceCheck({ onBack }: { onBack: () => void }) {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/products?q=${encodeURIComponent(q)}&take=8`, { signal: controller.signal });
-        const data = await res.json();
-        setResult({ query: q, products: data.products ?? [] });
+        setResult({ query: q, products: await tillProducts(q, { take: 8, signal: controller.signal }) });
       } catch {
-        // Superseded by the next keystroke.
+        // Superseded by the next keystroke, or neither the server nor a copy is at hand.
       }
     }, 250);
     return () => {
