@@ -50,6 +50,7 @@ import { SidebarSubscription, type SidebarSubscriptionData } from "./SidebarSubs
 import { BillingLockProvider, type BillingLock } from "./billingLock";
 import { MenuIcon, MobileNav } from "./MobileNav";
 import { UpdateBanner } from "./UpdateBanner";
+import { useOfflineApp } from "@/lib/offlineApp";
 import { SidebarMenuEditor } from "./SidebarMenuEditor";
 import {
   arrangeMenu,
@@ -59,6 +60,7 @@ import {
   type MenuLayout,
   type NavGroup,
 } from "@/lib/menuLayout";
+import { signOut } from "@/lib/signOut";
 import { DeliveryToasts, ShellAlertItems, useShellAlerts } from "./ShellAlerts";
 import type { Features, FeatureKey } from "@/lib/features";
 import { setDarkTheme, useDarkTheme, useLightSidebar } from "@/lib/theme";
@@ -216,6 +218,8 @@ export function RefineShell({
     soundAlert: alerts?.soundAlert ?? true,
   });
 
+  useOfflineApp(version, features.offlineSales);
+
   const dark = useDarkTheme();
   const lightSidebar = useLightSidebar() && !dark;
 
@@ -332,9 +336,9 @@ export function RefineShell({
   }
 
   async function logout() {
-    const res = await fetch("/api/auth/logout", { method: "POST" });
-    const data = (await res.json().catch(() => ({}))) as { redirect?: string };
-    router.push(data.redirect ?? "/login");
+    const next = await signOut();
+    if (!next) return;
+    router.push(next);
     router.refresh();
   }
 

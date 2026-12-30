@@ -4,7 +4,7 @@ import { getScope } from "@/lib/scope";
 import { SALE_CANCEL_CATEGORY } from "@/lib/stats";
 import { changeStock } from "@/lib/stock";
 import { getMainBranchId } from "@/lib/branches";
-import { workDrawer } from "@/lib/shift";
+import { sessionName, workDrawer } from "@/lib/shift";
 import { refundRowsFor, writeSaleRows } from "@/lib/saleLedger";
 import { refundShort } from "@/lib/cashHandover";
 
@@ -54,10 +54,17 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/sales/[id]
   );
   if (short) return NextResponse.json({ error: short }, { status: 409 });
 
+  const cancelerName = await sessionName(session);
   const canceled = await prisma.$transaction(async (tx) => {
     await tx.sale.update({
       where: { id },
       data: { canceled: true, canceledAt: new Date() },
+    });
+
+    // Nothing is left to look into once the goods and the money are back.
+    await tx.saleIssue.updateMany({
+      where: { saleId: sale.id, resolvedAt: null },
+      data: { resolvedAt: new Date(), resolvedByName: cancelerName },
     });
 
     // Stock and the refund go back to the branch that made the sale.

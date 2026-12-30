@@ -13,9 +13,9 @@ const secret = new TextEncoder().encode(process.env.SESSION_SECRET ?? "dev-secre
 function employeeMayCall(method: string, path: string, employeeId: string): boolean {
   if (path.startsWith("/api/auth/") && !path.startsWith("/api/auth/password") && !path.startsWith("/api/auth/phone")) return true;
   if (path === "/api/version") return method === "GET";
-  if (path === "/api/products") return method === "GET";
+  if (path === "/api/products" || path === "/api/pos/snapshot") return method === "GET";
   if (path === "/api/customers") return method === "GET" || method === "POST";
-  if (path === "/api/sales") return method === "POST";
+  if (path === "/api/sales" || path === "/api/sales/offline") return method === "POST";
   if (path === "/api/sale-drafts") return method === "GET" || method === "POST";
   if (/^\/api\/sale-drafts\/[^/]+$/.test(path)) return true;
   if (path === "/api/shifts/current") return method === "GET";

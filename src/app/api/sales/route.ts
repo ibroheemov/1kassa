@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSalesList, parseSalesQuery } from "@/lib/salesList";
 import { branchStockQty, changeStock } from "@/lib/stock";
-import { getScope } from "@/lib/scope";
+import { getScope, type Scope } from "@/lib/scope";
+import { isSaleId, repeatedSale, saleRequestHash, saveOnce } from "@/lib/saleRepeat";
 import { workDrawer } from "@/lib/shift";
 import { saleIncomeRows, writeSaleRows } from "@/lib/saleLedger";
 import { sessionName } from "@/lib/shift";
@@ -27,12 +28,28 @@ type CartItem = { productId: string; qty: number; unitPrice?: number };
 export async function POST(req: NextRequest) {
   const scope = await getScope();
   if (!scope) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+
+  const body = await req.json();
+  // Screens opened before sales had ids send none; those are saved as before.
+  if (body.id === undefined) return createSale(scope, body);
+  if (!isSaleId(body.id)) return NextResponse.json({ error: "Savdo raqami noto'g'ri" }, { status: 400 });
+
+  const id = body.id;
+  const requestHash = saleRequestHash(body);
+  return saveOnce(
+    () => repeatedSale(id, scope.storeId, requestHash),
+    () => createSale(scope, body, { id, requestHash }),
+  );
+}
+
+// The body is checked field by field below.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function createSale(scope: Scope, body: any, named?: { id: string; requestHash: string }) {
   const { session } = scope;
   // A sale belongs to one branch: the seller's own, or the one the admin picked.
   const branchId = scope.branchId;
   if (!branchId) return NextResponse.json({ error: "Sotish uchun avval filialni tanlang" }, { status: 400 });
 
-  const body = await req.json();
   const items: CartItem[] = body.items ?? [];
   let paymentMethod: "CASH" | "CARD" | "CREDIT" | "MIXED" | "CUSTOM" = body.paymentMethod;
   // "Nasiya" (installments): the cash and card parts are the down payment, the rest becomes a nasiya with a monthly
@@ -217,6 +234,7 @@ export async function POST(req: NextRequest) {
   const sale = await prisma.$transaction(async (tx) => {
     const created = await tx.sale.create({
       data: {
+        ...named,
         storeId: session.storeId,
         branchId,
         drawerId,

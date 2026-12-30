@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { FEATURES, type FeatureKey, type Features } from "@/lib/features";
 import { LoginPhoneCard } from "./LoginPhoneCard";
+import { UnsentSalesCard } from "./sozlamalar/UnsentSalesCard";
 import { AccountCard } from "./sozlamalar/AccountCard";
 import { BrandColorCard } from "./sozlamalar/BrandColorCard";
 import { LanguageCard } from "./sozlamalar/LanguageCard";
@@ -126,7 +127,7 @@ function FeaturesCard({ initialFeatures }: { initialFeatures: Features }) {
           <section key={area} className="sz-group">
             <h4 className="t-overline">{area}</h4>
             <ul className="sz-list">
-              {FEATURES.filter((feature) => feature.area === area).map((feature) => (
+              {FEATURES.filter((feature) => feature.area === area && !feature.hidden).map((feature) => (
                 <li key={feature.key}>
                   <label className="sz-row">
                     <span className="sz-text">
@@ -185,7 +186,7 @@ export function SozlamalarView({
     { id: "korinish", group: "Hisob va xavfsizlik", icon: ic(Moon), title: "Ko‘rinish va hisob", description: "Qorong‘i rejim va tizimdan chiqish", content: <AccountCard /> },
     { id: "kirish", group: "Hisob va xavfsizlik", icon: ic(Smartphone), title: "Kirish", description: "Telefon raqam va xodimlar kirishi", content: <LoginPhoneCard initialPhone={loginPhone} storeSlug={store.slug} /> },
     { id: "parol", group: "Hisob va xavfsizlik", icon: ic(KeyRound), title: "Parol", description: "Kabinet parolini o‘zgartirish", content: <PasswordCard /> },
-    { id: "malumotlar", group: "Hisob va xavfsizlik", icon: ic(DatabaseBackup), title: "Ma’lumotlar", description: "Mahsulot va mijozlarni Excelga yuklab olish", content: <DataExportCard /> },
+    { id: "malumotlar", group: "Hisob va xavfsizlik", icon: ic(DatabaseBackup), title: "Ma’lumotlar", description: "Mahsulot va mijozlarni Excelga yuklab olish", content: <><DataExportCard />{initialFeatures.offlineSales && <UnsentSalesCard />}</> },
     { id: "xavfli", group: "Hisob va xavfsizlik", icon: ic(ShieldAlert), title: "Xavfli hudud", description: "Barcha ma’lumotlarni o‘chirish", danger: true, content: <WipeStoreCard storeName={store.name} /> },
   ];
 

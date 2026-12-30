@@ -27,6 +27,7 @@ export type Scope = {
 /** Tables that belong to one branch. Everything else with a storeId is shared by the whole store. */
 export const BRANCH_MODELS = [
   "Sale",
+  "SaleIssue",
   "LedgerEntry",
   "SaleDraft",
   "LayawayOrder",

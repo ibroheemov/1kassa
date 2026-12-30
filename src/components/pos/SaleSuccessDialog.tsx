@@ -68,6 +68,7 @@ function SaleSuccessBody({
             {sale.number ? `#${sale.number} · ` : ""}
             {formatSom(sale.total)}
           </p>
+          {sale.unsent && <p>Savdo qurilmada saqlandi. Aloqa tiklangach o‘zi yuboriladi.</p>}
         </div>
 
         <div className="ss-scroll">

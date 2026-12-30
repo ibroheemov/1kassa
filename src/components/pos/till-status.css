@@ -1,0 +1,187 @@
+/* The till's connection above Kassa, and the list of unsent sales. No borders: tints and space (soft cards). */
+.refine-ds .ts-strip {
+  --ts-soft: var(--warning-soft);
+  --ts-strong: var(--warning-text);
+  position: sticky;
+  top: 12px;
+  z-index: 20;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 12px 16px 0;
+  padding: 10px 12px;
+  border-radius: 20px;
+  /* The tint is see-through in dark, and on narrow windows the sale screen scrolls under the strip. */
+  background: linear-gradient(var(--ts-soft), var(--ts-soft)), var(--surface);
+}
+.refine-ds .ts-strip.is-danger {
+  --ts-soft: var(--danger-soft);
+  --ts-strong: var(--danger-text);
+}
+.refine-ds .ts-strip.is-info {
+  --ts-soft: var(--primary-soft);
+  --ts-strong: var(--primary-text);
+}
+.refine-ds .ts-ic {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ts-strong);
+}
+.refine-ds .ts-text {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 2px;
+}
+.refine-ds .ts-text b {
+  color: var(--ts-strong);
+  font-size: 18px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+}
+.refine-ds .ts-text span {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.refine-ds .ts-btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 16px;
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.refine-ds .ts-btn:hover:not(:disabled) {
+  background: var(--surface-2, var(--field-hover));
+}
+.refine-ds .ts-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.refine-ds .ts-spin {
+  animation: ts-spin 0.9s linear infinite;
+}
+@keyframes ts-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .refine-ds .ts-spin { animation: none; }
+}
+@media (max-width: 700px) {
+  .refine-ds .ts-strip {
+    margin: max(10px, env(safe-area-inset-top)) 12px 0;
+  }
+  .refine-ds .ts-btn {
+    flex: 1 1 auto;
+  }
+  /* The cart's sheet covers the whole screen, and its title and close button are where the strip would be. */
+  .refine-ds.rf-root:has(.figma-checkout.is-sheet) .ts-strip {
+    display: none;
+  }
+}
+
+.refine-ds .ts-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 16px;
+  color: var(--text-2);
+  font-size: 18px;
+}
+.refine-ds .ts-total strong {
+  color: var(--text-strong);
+  font-size: 28px;
+  font-weight: var(--fw-semibold);
+}
+.refine-ds .ts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.refine-ds .ts-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--field);
+}
+.refine-ds .ts-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.refine-ds .ts-row b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-strong);
+  font-size: 17px;
+  font-weight: var(--fw-semibold);
+}
+.refine-ds .ts-row strong {
+  flex: none;
+  color: var(--text-strong);
+  font-size: 18px;
+}
+.refine-ds .ts-meta {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.refine-ds .ts-why,
+.refine-ds .ts-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.refine-ds .ts-why {
+  color: var(--danger-text);
+}
+.refine-ds .ts-note {
+  margin: 16px 0 0;
+  color: var(--text-2);
+}
+.refine-ds .ts-why svg,
+.refine-ds .ts-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+/* The dialog's two buttons share the row on a phone. */
+@media (max-width: 700px) {
+  .refine-ds .modal:has(.ts-list) .modal-f .btn {
+    flex: 1 1 0;
+    justify-content: center;
+    padding-inline: 10px;
+  }
+}
+/* Drafts live on the server: put away while it can't be reached. */
+.refine-ds .figma-pos .figma-deferred-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

@@ -133,6 +133,7 @@ model Store {
   subscription     Subscription?
   invoices         Invoice[]
   cashTransfers CashTransfer[]
+  saleIssues       SaleIssue[]
 }
 
 // Per-chat state for the Telegram shopping bot. A bot webhook handles one
@@ -286,6 +287,7 @@ model Product {
   supplierOrderItems  SupplierOrderItem[]
   revaluationItems    ProductRevaluationItem[]
   writeOffItems       StockWriteOffItem[]
+  saleIssues          SaleIssue[]
 
   @@unique([storeId, sku])
   @@index([storeId, name])
@@ -381,6 +383,10 @@ model Sale {
   canceled       Boolean       @default(false)
   canceledAt     DateTime?
   createdAt      DateTime      @default(now())
+  // Hash of the request that made the sale: tells a repeat of it from a changed cart (lib/saleRepeat.ts).
+  requestHash    String?
+  // Set on a sale made while the till was offline: when it reached the server. createdAt is when it was sold.
+  syncedAt       DateTime?
   layawayOrderId String?       @unique
   layawayOrder   LayawayOrder? @relation(fields: [layawayOrderId], references: [id], onDelete: SetNull)
 
@@ -391,10 +397,45 @@ model Sale {
   ledgerEntries LedgerEntry[]
   deliveryOrder OnlineOrder?
   settlements   ThirdPartySettlement[]
+  issues        SaleIssue[]
 
   @@index([storeId, createdAt])
   @@index([branchId, createdAt])
   @@index([drawerId])
+}
+
+// What an admin should look at after a sale made offline reached the server (lib/lateSale.ts).
+enum SaleIssueKind {
+  // The branch had fewer than were sold; `qty` is how many were missing.
+  OVERSOLD
+  // The product was counted (inventarizatsiya) after the sale but before it arrived, so `qty` may be taken off twice.
+  STOCK_COUNTED
+  // The drawer was counted without this sale's cash, or no shift was open.
+  SHIFT
+  // The drawer has been switched off since; the money went to the main one.
+  DRAWER_CLOSED
+}
+
+model SaleIssue {
+  id             String        @id @default(cuid())
+  storeId        String
+  store          Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  branchId       String
+  branch         Branch        @relation(fields: [branchId], references: [id], onDelete: NoAction)
+  saleId         String
+  sale           Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  kind           SaleIssueKind
+  // OVERSOLD and STOCK_COUNTED only.
+  productId      String?
+  product        Product?      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  qty            Int?
+  createdAt      DateTime      @default(now())
+  resolvedAt     DateTime?
+  resolvedByName String?
+
+  @@index([storeId, resolvedAt])
+  @@index([branchId, resolvedAt])
+  @@index([saleId])
 }
 
 // Tracks money owed to the store by a third-party installment company for a
@@ -863,6 +904,7 @@ model Branch {
   supplierOrders  SupplierOrder[]
   revaluations    ProductRevaluation[]
   writeOffs       StockWriteOff[]
+  saleIssues      SaleIssue[]
 
   @@unique([storeId, name])
 }

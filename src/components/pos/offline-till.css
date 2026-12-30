@@ -1,0 +1,60 @@
+/* The sale screen opened without a connection (OfflineTill). */
+.refine-ds .ot-content {
+  display: flex;
+  flex-direction: column;
+}
+.refine-ds .ot-till {
+  min-height: 0;
+  flex: 1;
+}
+.refine-ds .ot-note {
+  margin: 8px 12px;
+  color: var(--sb-text);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.refine-ds.ot-alone {
+  display: grid;
+  min-height: 100dvh;
+  flex: 1;
+  place-items: center;
+  padding: 20px;
+}
+.refine-ds .ot-card {
+  display: flex;
+  width: min(460px, 100%);
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 32px 24px;
+  border-radius: 28px;
+  background: var(--surface);
+  text-align: center;
+}
+.refine-ds .ot-card h1 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 26px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+}
+.refine-ds .ot-card p {
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.45;
+}
+.refine-ds .ot-card .btn {
+  width: 100%;
+  margin-top: 6px;
+}
+.refine-ds .ot-ic {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  place-items: center;
+  border-radius: 22px;
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}

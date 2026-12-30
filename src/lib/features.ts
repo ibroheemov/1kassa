@@ -1,7 +1,7 @@
 // Optional features of the New design. A store switches each one on in Sozlamalar; until then it stays hidden.
 // Turning a feature off only hides it: the data behind it (groups, tags, loyalty tiers, orders) is kept.
 
-export type FeatureKey = "requireShift" | "installments" | "wholesale" | "delivery" | "customerGroups" | "loyalty" | "debtBook" | "xaqdorlar" | "thirdParty" | "customerOrders";
+export type FeatureKey = "requireShift" | "offlineSales" | "installments" | "wholesale" | "delivery" | "customerGroups" | "loyalty" | "debtBook" | "xaqdorlar" | "thirdParty" | "customerOrders";
 
 export type FeatureDefinition = {
   key: FeatureKey;
@@ -9,6 +9,8 @@ export type FeatureDefinition = {
   description: string;
   area: "Kassa" | "Mijozlar" | "Savdo" | "Moliya";
   default: boolean;
+  /** Not ready for stores yet: left out of Sozlamalar, and switched on in the database for a trial. */
+  hidden?: true;
 };
 
 export const FEATURES: FeatureDefinition[] = [
@@ -18,6 +20,14 @@ export const FEATURES: FeatureDefinition[] = [
     description: "Kassir smena ochmaguncha sotuv, to‘lov qabul qilish va kassadan pul chiqarish mumkin emas. Administrator kassadan pulni smenasiz ham olishi mumkin.",
     area: "Kassa",
     default: false,
+  },
+  {
+    key: "offlineSales",
+    label: "Oflayn savdo",
+    description: "Internet yoki server ishlamay qolganda kassada naqd va karta bilan sotish mumkin. Buning uchun mahsulotlar va mijozlar ro‘yxati shu qurilmada saqlanadi.",
+    area: "Kassa",
+    default: false,
+    hidden: true,
   },
   {
     key: "installments",
