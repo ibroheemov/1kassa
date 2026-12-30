@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Product, Category, Customer } from "@prisma/client";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { productImages } from "@/lib/productImages";
@@ -13,6 +13,7 @@ import { NumberPad } from "./NumberPad";
 import { formatNumber } from "@/lib/format";
 import { formatDay } from "@/lib/dateRange";
 import { useSaleDrafts } from "./useSaleDrafts";
+import { newSaleId, rememberUnanswered, sendSale, unansweredSaleId } from "@/lib/saleRequest";
 import type { SaleDraftDto } from "@/lib/saleDrafts";
 import { resolveFeatures, type Features } from "@/lib/features";
 import { notifyScanNotFound } from "@/lib/scanFeedback";
@@ -263,6 +264,28 @@ export function PosView({
   );
   const saleDrafts = useSaleDrafts(true, draftSnapshot);
 
+  // The id the current cart is sold under. It stays the same until the sale is done, so trying again never sells twice.
+  const saleIdRef = useRef<string | null>(null);
+  // Set while the server's answer about the current cart is missing.
+  const [unanswered, setUnanswered] = useState<string | null>(null);
+  const activeDraftId = saleDrafts.activeId;
+  useEffect(() => {
+    if (unanswered && activeDraftId) rememberUnanswered(activeDraftId, unanswered);
+  }, [unanswered, activeDraftId]);
+  // An emptied cart is the end of that sale: what is added next is another one.
+  const cartEmpty = cart.length === 0;
+  useEffect(() => {
+    if (cartEmpty) saleIdRef.current = null;
+  }, [cartEmpty]);
+
+  async function submitSale(sale: Record<string, unknown>) {
+    const id = (saleIdRef.current ??= newSaleId());
+    const answer = await sendSale(id, sale);
+    setUnanswered(!answer.ok && answer.lost ? id : null);
+    if (!answer.ok && answer.saved) saleIdRef.current = null;
+    return answer;
+  }
+
   const mixedCustomTotal = useMemo(
     () => Object.values(mixedCustomAmounts).reduce((s, v) => s + v, 0),
     [mixedCustomAmounts]
@@ -310,6 +333,8 @@ export function PosView({
 
   // Back to an empty sale: cart, customer, discount, delivery and payment choices.
   function resetSale() {
+    saleIdRef.current = null;
+    setUnanswered(null);
     setCart([]);
     setDiscountValue(0);
     setDiscountUnit("percent");
@@ -342,6 +367,7 @@ export function PosView({
       .map((line) => ({ ...line, qty: Math.min(line.qty, line.product.stock) }))
       .filter((line) => line.qty > 0);
     resetSale();
+    saleIdRef.current = unansweredSaleId(draft.id);
     setError(
       lines.length < draft.lines.length || draft.lines.length < draft.itemCount
         ? "Ayrim tovarlar omborda qolmagan yoki o'chirilgan, ular savatga qo'shilmadi"
@@ -372,17 +398,22 @@ export function PosView({
   /** The picked customer's id, saving a newly typed one first. */
   async function resolveCustomer(): Promise<{ id: string | undefined } | { error: string }> {
     if (customerMode !== "new" || !newCustomerName.trim()) return { id: customerId || undefined };
-    const res = await fetch("/api/customers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: newCustomerName.trim(),
-        phone: newCustomerPhone.trim(),
-        address: newCustomerAddress.trim(),
-        note: newCustomerNote.trim(),
-      }),
-    });
-    const data = await res.json();
+    let res: Response;
+    try {
+      res = await fetch("/api/customers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newCustomerName.trim(),
+          phone: newCustomerPhone.trim(),
+          address: newCustomerAddress.trim(),
+          note: newCustomerNote.trim(),
+        }),
+      });
+    } catch {
+      return { error: "Mijozni saqlab bo'lmadi" };
+    }
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) return { error: data.error ?? "Mijozni saqlab bo'lmadi" };
     // Picked from now on, so a refused sale doesn't save the same customer twice.
     setCustomerMode("existing");
@@ -396,28 +427,24 @@ export function PosView({
     const name = customerMode === "new" ? newCustomerName.trim() : (selectedCustomer?.name ?? null);
     const resolved = await resolveCustomer();
     if ("error" in resolved) return resolved.error;
-    const res = await fetch("/api/sales", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        items: cart.map((l) => ({ productId: l.product.id, qty: l.qty, unitPrice: cartUnitPrice(l) })),
-        discountAmount,
-        paymentMethod: "CREDIT",
-        customerId: resolved.id,
-        employeeId: employeeId || undefined,
-        cashAmount: terms.downMethod === "CASH" ? terms.downPayment : 0,
-        cardAmount: terms.downMethod === "CARD" ? terms.downPayment : 0,
-        installment: { months: terms.months, firstDueDate: terms.firstDueDate, markupPercent: terms.markupPercent },
-        needsDelivery,
-        deliveryAddress: deliveryAddress.trim(),
-        deliveryDate: needsDelivery ? new Date(`${deliveryDate}T${deliveryTime}`).toISOString() : undefined,
-      }),
+    const answer = await submitSale({
+      items: cart.map((l) => ({ productId: l.product.id, qty: l.qty, unitPrice: cartUnitPrice(l) })),
+      discountAmount,
+      paymentMethod: "CREDIT",
+      customerId: resolved.id,
+      employeeId: employeeId || undefined,
+      cashAmount: terms.downMethod === "CASH" ? terms.downPayment : 0,
+      cardAmount: terms.downMethod === "CARD" ? terms.downPayment : 0,
+      installment: { months: terms.months, firstDueDate: terms.firstDueDate, markupPercent: terms.markupPercent },
+      needsDelivery,
+      deliveryAddress: deliveryAddress.trim(),
+      deliveryDate: needsDelivery ? new Date(`${deliveryDate}T${deliveryTime}`).toISOString() : undefined,
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) return (data.error as string) ?? "Xatolik yuz berdi";
+    if (!answer.ok) return answer.error;
+    const { data } = answer;
     await finishSale({
-      items: data.items,
-      total: data.total,
+      items: data.items ?? [],
+      total: data.total ?? 0,
       discountAmount,
       method: `Nasiya · ${terms.months} oy`,
       customerName: name,
@@ -440,9 +467,13 @@ export function PosView({
     const params = new URLSearchParams();
     if (query) params.set("q", query);
     params.set("status", "available");
-    const refreshed = await fetch(`/api/products?${params.toString()}`);
-    const refreshedData = await refreshed.json();
-    setProducts(refreshedData.products ?? []);
+    try {
+      const refreshed = await fetch(`/api/products?${params.toString()}`);
+      const refreshedData = await refreshed.json();
+      setProducts(refreshedData.products ?? []);
+    } catch {
+      // The sale is saved; only the product list is a little old.
+    }
   }
 
   async function checkout() {
@@ -502,35 +533,30 @@ export function PosView({
           ? mixedCustomAmounts
           : {};
 
-    const res = await fetch("/api/sales", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        items: cart.map((l) => ({
-          productId: l.product.id,
-          qty: l.qty,
-          unitPrice: cartUnitPrice(l),
-        })),
-        discountAmount,
-        paymentMethod: debtOn ? "CREDIT" : standaloneCustomMethod ? "CUSTOM" : method,
-        debt: debtOn ? { dueDate: debtDue } : undefined,
-        customerId: resolvedCustomerId,
-        employeeId: employeeId || undefined,
-        cashAmount,
-        cardAmount,
-        customAmounts,
-        needsDelivery,
-        deliveryAddress: deliveryAddress.trim(),
-        // ISO with the browser's UTC offset: a bare local time would be read in the server's time zone.
-        deliveryDate: needsDelivery ? new Date(`${deliveryDate}T${deliveryTime}`).toISOString() : undefined,
-        settlementDate: hasDeferredSelection ? settlementDate : undefined,
-        settlementNote: hasDeferredSelection ? settlementNote.trim() : undefined,
-      }),
+    const answer = await submitSale({
+      items: cart.map((l) => ({
+        productId: l.product.id,
+        qty: l.qty,
+        unitPrice: cartUnitPrice(l),
+      })),
+      discountAmount,
+      paymentMethod: debtOn ? "CREDIT" : standaloneCustomMethod ? "CUSTOM" : method,
+      debt: debtOn ? { dueDate: debtDue } : undefined,
+      customerId: resolvedCustomerId,
+      employeeId: employeeId || undefined,
+      cashAmount,
+      cardAmount,
+      customAmounts,
+      needsDelivery,
+      deliveryAddress: deliveryAddress.trim(),
+      // ISO with the browser's UTC offset: a bare local time would be read in the server's time zone.
+      deliveryDate: needsDelivery ? new Date(`${deliveryDate}T${deliveryTime}`).toISOString() : undefined,
+      settlementDate: hasDeferredSelection ? settlementDate : undefined,
+      settlementNote: hasDeferredSelection ? settlementNote.trim() : undefined,
     });
     setSubmitting(false);
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error ?? "Xatolik yuz berdi");
+    if (!answer.ok) {
+      setError(answer.error);
       return;
     }
     const completedSale: LastSale = {
@@ -540,7 +566,7 @@ export function PosView({
       method: debtOn ? `Qarzga ${formatNumber(debtAmount)} so‘m · ${formatDay(debtDue)}` : (standaloneCustomMethod ?? method),
       customerName: customerMode === "new" ? newCustomerName.trim() || null : selectedCustomer?.name ?? null,
       createdAt: new Date(),
-      number: typeof data.saleId === "string" ? receiptNumber(data.saleId) : undefined,
+      number: receiptNumber(answer.data.saleId),
       soldByName: employees?.find((e) => e.id === employeeId)?.name ?? defaultSellerName,
       cashierName: currentUserName ?? null,
     };

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Minus, Plus, Search, Trash2, X } from "lucide-react";
 import { formatSom } from "@/lib/format";
+import { newSaleId, sendSale } from "@/lib/saleRequest";
 import { InstallmentModal, type InstallmentTerms } from "../pos/InstallmentModal";
 import { RfDrawer, RfField } from "./RfModal";
 
@@ -46,6 +47,8 @@ export function NewContract({
   const [lines, setLines] = useState<Line[]>([]);
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState("");
+  // The contract's sale id, the same for every try, so trying again never saves it twice.
+  const saleIdRef = useRef<string | null>(null);
 
   const q = query.trim();
   useEffect(() => {
@@ -100,29 +103,27 @@ export function NewContract({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim(), phone: phone.trim() }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) return (data.error as string) ?? "Mijozni saqlab bo‘lmadi";
+      }).catch(() => null);
+      const data = await res?.json().catch(() => ({}));
+      if (!res?.ok) return (data?.error as string) ?? "Mijozni saqlab bo‘lmadi";
       // Picked from now on, so a refused sale doesn't save the same customer twice.
       customerId = data.customer.id;
       setCustomer(data.customer);
       setAdding(false);
     }
-    const res = await fetch("/api/sales", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        items: lines.map((l) => ({ productId: l.product.id, qty: l.qty, unitPrice: priceOf(l.product) })),
-        paymentMethod: "CREDIT",
-        customerId,
-        cashAmount: chosen.downMethod === "CASH" ? chosen.downPayment : 0,
-        cardAmount: chosen.downMethod === "CARD" ? chosen.downPayment : 0,
-        installment: { months: chosen.months, firstDueDate: chosen.firstDueDate, markupPercent: chosen.markupPercent },
-      }),
+    const answer = await sendSale((saleIdRef.current ??= newSaleId()), {
+      items: lines.map((l) => ({ productId: l.product.id, qty: l.qty, unitPrice: priceOf(l.product) })),
+      paymentMethod: "CREDIT",
+      customerId,
+      cashAmount: chosen.downMethod === "CASH" ? chosen.downPayment : 0,
+      cardAmount: chosen.downMethod === "CARD" ? chosen.downPayment : 0,
+      installment: { months: chosen.months, firstDueDate: chosen.firstDueDate, markupPercent: chosen.markupPercent },
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) return (data.error as string) ?? "Xatolik yuz berdi";
-    onCreated(data.saleId);
+    if (!answer.ok) {
+      if (answer.saved) saleIdRef.current = null;
+      return answer.error;
+    }
+    onCreated(answer.data.saleId);
     return "";
   }
 
