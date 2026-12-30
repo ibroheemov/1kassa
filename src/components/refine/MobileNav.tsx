@@ -224,7 +224,7 @@ export function MenuIcon({ label }: { label: string }) {
   );
 }
 
-function Icon({ name }: { name: keyof typeof ICONS }) {
+export function Icon({ name }: { name: keyof typeof ICONS }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       {ICONS[name]}

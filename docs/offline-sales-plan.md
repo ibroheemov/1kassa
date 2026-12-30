@@ -1,7 +1,8 @@
 # Offline sales: build plan
 
 Status, 2026-12-30: all six steps are built. What is left is the trial on real devices in one store (see Release).
-Only for stores with the `offlineSales` feature, which is off everywhere.
+Only for stores with the `offlineSales` feature: on for Anjon texnika (the trial), off everywhere else.
+What comes after this, the rest of the app offline, is planned in `docs/offline-app-plan.md`.
 
 ## Goal
 

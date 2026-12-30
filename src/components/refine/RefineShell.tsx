@@ -49,7 +49,9 @@ import { MyAttendance, type MyAttendanceData } from "./MyAttendance";
 import { SidebarSubscription, type SidebarSubscriptionData } from "./SidebarSubscription";
 import { BillingLockProvider, type BillingLock } from "./billingLock";
 import { MenuIcon, MobileNav } from "./MobileNav";
+import { PinLock } from "./PinLock";
 import { UpdateBanner } from "./UpdateBanner";
+import { usePinLock } from "@/lib/pin";
 import { useOfflineApp } from "@/lib/offlineApp";
 import { SidebarMenuEditor } from "./SidebarMenuEditor";
 import {
@@ -175,6 +177,8 @@ export function RefineShell({
   kassaOnly = false,
   version,
   storeName,
+  userId,
+  pinSet,
   userName,
   features,
   branchSwitcher,
@@ -189,6 +193,9 @@ export function RefineShell({
   version: string;
   storeName: string;
   userName: string;
+  userId: string;
+  /** This device has a PIN for this person (its cookie), so the page is first drawn hidden. */
+  pinSet: boolean;
   /** Employee logins: only the Kassa page is open to them (src/proxy.ts). */
   kassaOnly?: boolean;
   /** Set only for admins of a store with several branches (and once branch data is separated). */
@@ -219,6 +226,7 @@ export function RefineShell({
   });
 
   useOfflineApp(version, features.offlineSales);
+  const locked = usePinLock(userId, !kassaOnly && pathname !== "/admin", pinSet);
 
   const dark = useDarkTheme();
   const lightSidebar = useLightSidebar() && !dark;
@@ -344,7 +352,8 @@ export function RefineShell({
 
   return (
     <div className={`refine-ds rf-root${dark ? " theme-dark" : ""}`}>
-      <div className={`shell rf-shell${bleed ? " is-bleed" : ""}${menuAt === pathname ? " is-menu" : ""}`}>
+      {locked && <PinLock userId={userId} saleHref="/admin" />}
+      <div className={`shell rf-shell${bleed ? " is-bleed" : ""}${menuAt === pathname ? " is-menu" : ""}${locked ? " is-pin-hidden" : ""}`} inert={locked}>
         <aside
           className={`sb${lightSidebar ? " sb-light" : ""}${collapsed ? " is-collapsed" : ""}`}
           aria-label="Asosiy navigatsiya"

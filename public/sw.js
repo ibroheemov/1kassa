@@ -6,6 +6,16 @@ const VERSION = new URL(self.location.href).searchParams.get("v") || "0";
 const PREFIX = "till-";
 const CACHE = PREFIX + VERSION;
 const PAGE = "/app/kassa";
+// The pages it can show besides the sale screen (components/pos/OfflineTill.tsx).
+const SECTIONS = {
+  "/admin/sotuvlar": "#sotuvlar",
+  "/admin/kassa": "#kassa",
+  "/admin/moliya": "#kirim-chiqim",
+  "/admin/nasiya": "#nasiya",
+  "/admin/mijozlar": "#mijozlar",
+  "/admin/qarz-daftari": "#qarz-daftari",
+  "/admin/ombor": "#mahsulotlar",
+};
 
 // A page that hasn't begun to arrive by then is taken as an outage.
 const PAGE_WAIT_MS = 10_000;
@@ -55,7 +65,7 @@ async function openPage(event) {
     event.waitUntil(kept(PAGE).then((saved) => saved || fill()).catch(() => undefined));
     return res;
   }
-  if (await kept(PAGE)) return Response.redirect(PAGE);
+  if (await kept(PAGE)) return Response.redirect(PAGE + (SECTIONS[new URL(event.request.url).pathname] || ""));
   return res || Response.error();
 }
 

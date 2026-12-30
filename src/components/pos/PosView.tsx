@@ -297,21 +297,26 @@ export function PosView({
 
   // While the server is away the cart is kept on the device; once it is back the draft on the server takes over.
   const keptCart = useRef(false);
+  /** Keeps the last change, not yet written, when the screen is left for another page. */
+  const keepNow = useRef<(() => void) | null>(null);
+  useEffect(() => () => keepNow.current?.(), []);
   const { owner } = till;
   const { save: saveDraft } = saleDrafts;
   useEffect(() => {
     if (!till.on || !owner) return;
     if (cart.length && offline) {
       keptCart.current = true;
-      const timer = setTimeout(
-        () =>
-          void keepCart({
-            owner, lines: cart, discountValue, discountUnit, customerId, employeeId, saleId: saleIdRef.current, draftId: activeDraftId,
-          }),
-        200,
-      );
+      const keep = () => {
+        keepNow.current = null;
+        void keepCart({
+          owner, lines: cart, discountValue, discountUnit, customerId, employeeId, saleId: saleIdRef.current, draftId: activeDraftId,
+        });
+      };
+      keepNow.current = keep;
+      const timer = setTimeout(keep, 200);
       return () => clearTimeout(timer);
     }
+    keepNow.current = null;
     if (!keptCart.current) return;
     if (!cart.length) {
       keptCart.current = false;

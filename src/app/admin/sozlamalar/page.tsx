@@ -27,6 +27,7 @@ export default async function NewDesignSozlamalarPage() {
       initialFeatures={storeFeatures(store.features, store.deferredPaymentMethods, await hasPendingSettlements(store.id))}
       lang={await requestLang()}
       loginPhone={user?.phone ?? null}
+      userId={session.userId}
       store={{
         // Only the fields the cards edit: the row also holds secrets (telegramWebhookSecret) that must stay on the server.
         id: store.id,

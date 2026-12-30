@@ -12,6 +12,7 @@ import {
   DatabaseBackup,
   DollarSign,
   KeyRound,
+  LockKeyhole,
   Link2,
   Loader2,
   Moon,
@@ -27,6 +28,7 @@ import {
 import { FEATURES, type FeatureKey, type Features } from "@/lib/features";
 import { LoginPhoneCard } from "./LoginPhoneCard";
 import { UnsentSalesCard } from "./sozlamalar/UnsentSalesCard";
+import { PinCard } from "./sozlamalar/PinCard";
 import { AccountCard } from "./sozlamalar/AccountCard";
 import { BrandColorCard } from "./sozlamalar/BrandColorCard";
 import { LanguageCard } from "./sozlamalar/LanguageCard";
@@ -161,6 +163,7 @@ const ic = (Icon: typeof Store) => <Icon className="ic" size={22} />;
 export function SozlamalarView({
   initialFeatures,
   loginPhone,
+  userId,
   store,
   subscription,
   lang,
@@ -168,6 +171,7 @@ export function SozlamalarView({
   lang: Lang;
   initialFeatures: Features;
   loginPhone: string | null;
+  userId: string;
   store: StoreSettings;
   subscription: SubscriptionView;
 }) {
@@ -186,6 +190,9 @@ export function SozlamalarView({
     { id: "korinish", group: "Hisob va xavfsizlik", icon: ic(Moon), title: "Ko‘rinish va hisob", description: "Qorong‘i rejim va tizimdan chiqish", content: <AccountCard /> },
     { id: "kirish", group: "Hisob va xavfsizlik", icon: ic(Smartphone), title: "Kirish", description: "Telefon raqam va xodimlar kirishi", content: <LoginPhoneCard initialPhone={loginPhone} storeSlug={store.slug} /> },
     { id: "parol", group: "Hisob va xavfsizlik", icon: ic(KeyRound), title: "Parol", description: "Kabinet parolini o‘zgartirish", content: <PasswordCard /> },
+    ...(initialFeatures.offlineSales
+      ? [{ id: "pin", group: "Hisob va xavfsizlik", icon: ic(LockKeyhole), title: "PIN kod", description: "Boshqalar ham ishlaydigan qurilmada sonlarni yashirish", content: <PinCard userId={userId} /> }]
+      : []),
     { id: "malumotlar", group: "Hisob va xavfsizlik", icon: ic(DatabaseBackup), title: "Ma’lumotlar", description: "Mahsulot va mijozlarni Excelga yuklab olish", content: <><DataExportCard />{initialFeatures.offlineSales && <UnsentSalesCard />}</> },
     { id: "xavfli", group: "Hisob va xavfsizlik", icon: ic(ShieldAlert), title: "Xavfli hudud", description: "Barcha ma’lumotlarni o‘chirish", danger: true, content: <WipeStoreCard storeName={store.name} /> },
   ];
