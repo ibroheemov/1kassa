@@ -69,6 +69,7 @@ export function PosView({
   features,
   deferredPaymentMethods = {},
   receipt,
+  onIdle,
 }: {
   initialProducts: ProductWithCategory[];
   customers: Customer[];
@@ -83,8 +84,15 @@ export function PosView({
   features?: Features;
   deferredPaymentMethods?: Record<string, boolean>;
   receipt?: ReceiptSettings;
+  /** For the page opened from the device (OfflineTill): told whether the till is between sales, so that the usual page may take over. */
+  onIdle?: (idle: boolean) => void;
 }) {
   const router = useRouter();
+  // The device's own page has nothing from the server in it, and a refresh that fails loads the whole page again.
+  const fromDevice = Boolean(onIdle);
+  const refreshPage = useCallback(() => {
+    if (!fromDevice) router.refresh();
+  }, [fromDevice, router]);
   const till = useTill();
   const { offline } = till;
   const [query, setQuery] = useState("");
@@ -363,10 +371,13 @@ export function PosView({
     } else if (behind.current) {
       behind.current = false;
       void saleDrafts.refresh();
-      router.refresh();
+      refreshPage();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offline, till.sending, unsentCount]);
+
+  const idle = cart.length === 0 && !success && !receiptPreviewOpen && !submitting && !query;
+  useEffect(() => onIdle?.(idle), [idle, onIdle]);
 
   async function submitSale(sale: Record<string, unknown>) {
     const id = (saleIdRef.current ??= newSaleId());
@@ -559,7 +570,7 @@ export function PosView({
       // The sale is saved; only the product list is a little old.
     }
     // With no server behind it, a refresh would end in the browser loading the page anew, and failing.
-    if (!tillState().offline) router.refresh();
+    if (!tillState().offline) refreshPage();
   }
 
   async function checkout() {
@@ -744,6 +755,7 @@ export function PosView({
   return (
     <>
       <FigmaPosView
+        refreshPage={refreshPage}
         products={sortedProducts}
         customers={customers}
         employees={employees}

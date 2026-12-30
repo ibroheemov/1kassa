@@ -16,7 +16,7 @@ export type CatalogPage = {
 };
 
 /** A stored product with what the copy leaves out filled in, so the sale screen can treat both the same. */
-function toProduct(p: CopyProduct, copy: DeviceCopy): ProductWithCategory {
+export function toProduct(p: CopyProduct, copy: DeviceCopy): ProductWithCategory {
   const category = copy.categories.find((c) => c.id === p.categoryId) ?? null;
   return { ...p, category, imageUrl: null, images: [], installmentMarkups: null } as unknown as ProductWithCategory;
 }

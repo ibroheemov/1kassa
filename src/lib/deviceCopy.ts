@@ -26,6 +26,10 @@ export type DeviceCopy = {
   categories: { id: string; name: string }[];
   customers: { id: string; name: string; phone: string | null }[];
   settings: PosSettings;
+  /** The store's own colour, if it picked one. */
+  primaryColor: string | null;
+  /** The subscription has run out, so the store may not sell. */
+  readOnly: boolean;
   shift: CurrentShift;
   /** The drawer sales go into; null when the till can't sell (no shift, or a drawer has to be picked). */
   drawerId: string | null;
@@ -35,7 +39,7 @@ export type DeviceCopy = {
 };
 
 /** The shape above; raise it when it changes, and copies in the old shape are dropped and taken again. */
-const SHAPE = 1;
+const SHAPE = 2;
 
 type Saved = { shape: number; copy: DeviceCopy; clockOffMs: number };
 

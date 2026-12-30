@@ -307,6 +307,9 @@ export async function startTill(owner: TillOwner, on: boolean) {
   set({ on, owner, ...(same && on ? {} : { copyAt: null, canSell: false }), ...(on ? {} : { offline: false }) });
   if (!on) await deleteDeviceCopy();
   await readQueue();
+  // What is already here can be sold from at once, without waiting for a server that may not answer.
+  const copy = on ? await ownCopy() : null;
+  if (copy && !state.copyAt) set({ copyAt: copy.takenAt, canSell: Boolean(copy.drawerId) });
   if (!same) await retryRefused();
   await (waitingSales(state).length ? tryNow() : refreshTill());
 }

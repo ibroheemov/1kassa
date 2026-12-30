@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { prisma } from "./prisma";
+import { storeIsReadOnly } from "./billing";
 import type { Scope } from "./scope";
 import { posSettings } from "./posSettings";
 import { currentShift } from "./shiftView";
@@ -20,7 +21,7 @@ export async function posSnapshot(scope: Scope): Promise<DeviceCopy | null> {
   if (!settings.features.offlineSales) return null;
 
   await syncUsdPrices(storeId);
-  const [products, categories, customers, shift, work] = await Promise.all([
+  const [products, categories, customers, shift, work, store, readOnly] = await Promise.all([
     prisma.product
       .findMany({
         where: { storeId, hidden: false },
@@ -39,6 +40,8 @@ export async function posSnapshot(scope: Scope): Promise<DeviceCopy | null> {
     prisma.customer.findMany({ where: { storeId }, orderBy: { name: "asc" }, select: { id: true, name: true, phone: true } }),
     currentShift(scope),
     workDrawer(session, branchId),
+    prisma.store.findUnique({ where: { id: storeId }, select: { primaryColor: true } }),
+    storeIsReadOnly(storeId),
   ]);
 
   const content = {
@@ -47,6 +50,8 @@ export async function posSnapshot(scope: Scope): Promise<DeviceCopy | null> {
     categories,
     customers,
     settings,
+    primaryColor: store?.primaryColor ?? null,
+    readOnly,
     shift,
     drawerId: work.ok ? work.drawerId : null,
   };

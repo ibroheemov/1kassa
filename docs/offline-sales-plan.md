@@ -1,7 +1,7 @@
 # Offline sales: build plan
 
-Status, 2026-12-30: steps 1 to 4 are built. A till whose sale screen is already open can sell through an outage;
-opening or reloading it without a connection needs step 5. Only for stores with the `offlineSales` feature.
+Status, 2026-12-30: steps 1 to 5 are built. A till can be opened, reloaded and sold from without a connection.
+Only for stores with the `offlineSales` feature, which is off everywhere. Step 6 is left, then a trial on real devices.
 
 ## Goal
 
@@ -77,7 +77,7 @@ This is useful alone: today a retry after a lost answer can record a sale twice.
   receipt settings, current shift and drawer. No cost prices or photos.
 - Kept in IndexedDB, one per browser: the last person and branch that worked there. Refreshed on opening, when the
   shift changes, about 20 seconds after a sale and every 5 minutes.
-- Only for stores with the `offlineSales` feature, which is off and hidden from Sozlamalar until step 5 is done.
+- Only for stores with the `offlineSales` feature, which is off and hidden from Sozlamalar.
 - Search it with the existing `src/lib/productSearch.ts`, which needs no database.
 - Ask the browser for persistent storage. Signing in or out deletes the copy.
 
@@ -95,11 +95,17 @@ This is useful alone: today a retry after a lost answer can record a sale twice.
 - Unsent sales can be saved to a file from the list, and an admin can send that file in Sozlamalar > Ma'lumotlar.
 - The page is refreshed only once the server has answered: with no server, Next's refresh reloads the whole page.
 
-### 5. Opening without a connection
-- Service worker: keep the `/app/kassa` page and its files; send a failed `/admin` visit there. Never cache API answers.
-- Start with a short trial of Serwist (the option the bundled Next.js guide names for Turbopack) against this Next version.
-- Keep the old build's files until the new set is complete, and work with the existing "Yangi versiya" banner.
-- Return to `/admin` once the server is back and the cart is empty.
+### 5. Opening without a connection (built: `public/sw.js`, `src/components/pos/OfflineTill.tsx`)
+- The service worker keeps the page `/app/kassa` and every file it names, about 2 MB, and opens it when `/admin`,
+  `/login` or `/` doesn't come within 10 seconds, fails, or answers 5xx. Answers of the server are never kept.
+- `/api/version` is asked alongside each page, so a parked domain's or a café's page is not taken for the app.
+- Written by hand instead of with Serwist: it is one page and one rule, and needs no build step.
+- The app's version is in the worker's address, so each release brings its own files. The old set serves until the new
+  one is complete, and stays one release longer for windows still open on it.
+- `lib/offlineApp.ts` registers it where the store sells offline, and removes it once that is switched off. Not in `next dev`.
+- `/app/kassa` goes back to `/admin` by itself once the server answers and the cart is empty, at most every 2 minutes in
+  case `/admin` keeps failing. It must never call `router.refresh()`: a refresh that fails reloads the page, over and over.
+- The feature stays hidden from Sozlamalar until it has been tried in one store on real devices (see Release).
 
 ### 6. Admin review
 - A list of issues with the sale, till, seller and shortage, a count on Sotuvlar, and an "Hal qilindi" button.

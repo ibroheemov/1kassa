@@ -50,6 +50,7 @@ import { SidebarSubscription, type SidebarSubscriptionData } from "./SidebarSubs
 import { BillingLockProvider, type BillingLock } from "./billingLock";
 import { MenuIcon, MobileNav } from "./MobileNav";
 import { UpdateBanner } from "./UpdateBanner";
+import { useOfflineApp } from "@/lib/offlineApp";
 import { SidebarMenuEditor } from "./SidebarMenuEditor";
 import {
   arrangeMenu,
@@ -216,6 +217,8 @@ export function RefineShell({
     notifyNewOrders: alerts?.notifyNewOrders ?? false,
     soundAlert: alerts?.soundAlert ?? true,
   });
+
+  useOfflineApp(version, features.offlineSales);
 
   const dark = useDarkTheme();
   const lightSidebar = useLightSidebar() && !dark;

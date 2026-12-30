@@ -93,6 +93,10 @@
   .refine-ds .ts-btn {
     flex: 1 1 auto;
   }
+  /* The cart's sheet covers the whole screen, and its title and close button are where the strip would be. */
+  .refine-ds.rf-root:has(.figma-checkout.is-sheet) .ts-strip {
+    display: none;
+  }
 }
 
 .refine-ds .ts-total {

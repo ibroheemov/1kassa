@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { openSubscription, useBillingLock } from "@/components/refine/billingLock";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Customer } from "@prisma/client";
 import { ShoppingCart, Banknote, CalendarClock, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Clock, CreditCard, MapPin, Minus, Plus, ScanLine, Search, Settings, Tag, Trash2, Wallet, X, NotebookPen, Lock, ArrowLeft, ImageIcon, LayoutGrid } from "lucide-react";
@@ -81,6 +80,8 @@ type FigmaPosViewProps = {
   defaultSellerName: string;
   /** The server can't be reached: what needs it is put away. */
   offline: boolean;
+  /** Reads the page's own data from the server again. */
+  refreshPage: () => void;
   query: string;
   loading: boolean;
   cart: CartLine[];
@@ -372,7 +373,7 @@ function customerInitials(name: string) {
 }
 
 export function FigmaPosView(props: FigmaPosViewProps) {
-  const router = useRouter();
+  const { refreshPage } = props;
   // Subscription ran out: the server refuses sales, so say so here instead of failing on "To'lash".
   const billingLock = useBillingLock();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -488,9 +489,9 @@ export function FigmaPosView(props: FigmaPosViewProps) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error ?? "To‘lov usullarini saqlab bo‘lmadi");
       }
-      router.refresh();
+      refreshPage();
     },
-    [router]
+    [refreshPage]
   );
 
   // A completed payment opens the success dialog with its receipt.
@@ -592,7 +593,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
 
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [props, openDrafts, openPostpone, router, selectedRow, draftsOpen, postponeOpen, newCustomerOpen, clearConfirmOpen, successOpen, paymentModalOpen]);
+  }, [props, openDrafts, openPostpone, selectedRow, draftsOpen, postponeOpen, newCustomerOpen, clearConfirmOpen, successOpen, paymentModalOpen]);
 
   function paymentAmount(method: string) {
     if (props.method !== "MIXED" || props.standaloneCustomMethod) {
