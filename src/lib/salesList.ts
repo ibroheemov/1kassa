@@ -31,6 +31,8 @@ export type SaleListRow = {
   /** Only filled in for users who may see profit (not employees). */
   profit: number | null;
   canceled: boolean;
+  /** Set on a sale made offline: when it reached the server. */
+  syncedAt: string | null;
   items: { name: string; qty: number; price: number }[];
 };
 
@@ -66,6 +68,32 @@ export function parseSalesQuery(params: URLSearchParams): SalesQuery {
     method: METHODS.includes(method as SalesMethodFilter) ? (method as SalesMethodFilter) : "all",
     page: Math.max(1, Number(params.get("page")) || 1),
     pageSize: Math.min(100, Math.max(5, Number(params.get("pageSize")) || 20)),
+  };
+}
+
+/** What a sale must be read with to make a list row of it. */
+export const saleRowInclude = {
+  items: true,
+  customer: { select: { name: true } },
+  soldBy: { select: { name: true } },
+  creditDebt: { select: { id: true } },
+  debtEntry: { select: { id: true } },
+} satisfies Prisma.SaleInclude;
+
+export function toSaleRow(sale: Prisma.SaleGetPayload<{ include: typeof saleRowInclude }>, canSeeProfit: boolean): SaleListRow {
+  return {
+    id: sale.id,
+    createdAt: sale.createdAt.toISOString(),
+    customerName: sale.customer?.name ?? null,
+    soldByName: sale.soldBy?.name ?? null,
+    paymentMethod: sale.debtEntry ? "DEBT" : sale.creditDebt ? "CREDIT" : sale.paymentMethod,
+    customAmounts: (sale.customAmounts as Record<string, number> | null) ?? null,
+    total: sale.total,
+    discountAmount: sale.discountAmount,
+    profit: canSeeProfit ? sale.profit : null,
+    canceled: sale.canceled,
+    syncedAt: sale.syncedAt?.toISOString() ?? null,
+    items: sale.items.map((item) => ({ name: item.name, qty: item.qty, price: item.price })),
   };
 }
 
@@ -118,13 +146,7 @@ export async function getSalesList(
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: {
-        items: true,
-        customer: { select: { name: true } },
-        soldBy: { select: { name: true } },
-        creditDebt: { select: { id: true } },
-        debtEntry: { select: { id: true } },
-      },
+      include: saleRowInclude,
     }),
     prisma.sale.count({ where: listWhere }),
     prisma.sale.aggregate({
@@ -137,19 +159,7 @@ export async function getSalesList(
   ]);
 
   return {
-    rows: rows.map((sale) => ({
-      id: sale.id,
-      createdAt: sale.createdAt.toISOString(),
-      customerName: sale.customer?.name ?? null,
-      soldByName: sale.soldBy?.name ?? null,
-      paymentMethod: sale.debtEntry ? "DEBT" : sale.creditDebt ? "CREDIT" : sale.paymentMethod,
-      customAmounts: (sale.customAmounts as Record<string, number> | null) ?? null,
-      total: sale.total,
-      discountAmount: sale.discountAmount,
-      profit: canSeeProfit ? sale.profit : null,
-      canceled: sale.canceled,
-      items: sale.items.map((item) => ({ name: item.name, qty: item.qty, price: item.price })),
-    })),
+    rows: rows.map((sale) => toSaleRow(sale, canSeeProfit)),
     page,
     pageSize,
     totalRows,

@@ -15,6 +15,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { FlaggedSales } from "./FlaggedSales";
 import { ReceiptPreviewModal } from "./ReceiptPreviewModal";
 import { formatCompact, formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import { periodToParams, toDateInputValue, toMonthInputValue, type PeriodValue } from "@/lib/period";
@@ -89,10 +90,16 @@ export function SotuvlarView({
   initial,
   canSeeProfit,
   receipt,
+  flagged,
+  branchKey,
 }: {
   initial: SalesListResult;
   canSeeProfit: boolean;
   receipt: ReceiptSettings;
+  /** Sales made offline that wait for an admin's look; 0 for everyone else. */
+  flagged: number;
+  /** The branch being looked at, or "all". */
+  branchKey: string;
 }) {
   const today = toDateInputValue(new Date());
   const [data, setData] = useState<SalesListResult>(initial);
@@ -232,6 +239,8 @@ export function SotuvlarView({
 
   return (
     <div className="sv-page xd-page">
+      {/* Another branch picked in the sidebar has its own number. */}
+      <FlaggedSales key={`${branchKey}:${flagged}`} initial={flagged} onReceipt={openReceipt} />
       <div ref={kpisRef} id="sv-kpis" className={`xd-kpis${kpisHidden ? " is-hidden" : ""}`} inert={kpisHidden}>
       <div className="xd-kpis-inner">
       <div className="sv-kpis">
@@ -509,7 +518,10 @@ export function SotuvlarView({
                     >
                       <td>
                         <div className="sv-cell">
-                          <b className="mono">{receiptNumber(row.id)}</b>
+                          <b className="mono sv-number">
+                            {receiptNumber(row.id)}
+                            {row.syncedAt && <i className="badge badge-sm badge-info">Oflayn</i>}
+                          </b>
                           <span>{formatDateTime(row.createdAt)}</span>
                         </div>
                       </td>
@@ -671,6 +683,12 @@ function SaleDrawer({
               <dt>To‘lov</dt>
               <dd>{resolveMethodLabel(row.paymentMethod, row.customAmounts)}</dd>
             </div>
+            {row.syncedAt && (
+              <div>
+                <dt>Oflayn, serverga keldi</dt>
+                <dd>{formatDateTime(row.syncedAt)}</dd>
+              </div>
+            )}
             {canSeeProfit && row.profit !== null && !row.canceled && (
               <div>
                 <dt>Daromad</dt>

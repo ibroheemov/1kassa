@@ -1,0 +1,196 @@
+/* Sales made offline that need an admin's look (FlaggedSales). No borders: tints and space (soft cards). */
+.refine-ds .fs-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: var(--warning-soft);
+}
+.refine-ds .fs-ic,
+.refine-ds .fs-issue-ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--warning-text);
+}
+.refine-ds .fs-ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.refine-ds .fs-text {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 2px;
+}
+.refine-ds .fs-text b {
+  color: var(--warning-text);
+  font-size: 20px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+}
+.refine-ds .fs-text span {
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.refine-ds .fs-btn,
+.refine-ds .fs-act {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 16px;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.refine-ds .fs-act.is-main {
+  background: var(--primary);
+  color: #fff;
+}
+.refine-ds .fs-act.is-main:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+.refine-ds .fs-act:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.refine-ds .fs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.refine-ds .fs-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--field);
+}
+.refine-ds .fs-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.refine-ds .fs-head > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.refine-ds .fs-head b,
+.refine-ds .fs-head strong {
+  color: var(--text-strong);
+  font-size: 20px;
+  font-weight: var(--fw-semibold);
+}
+.refine-ds .fs-head span span {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.refine-ds .fs-issue {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+.refine-ds .fs-issue-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--warning-soft);
+}
+.refine-ds .fs-issue > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.refine-ds .fs-issue b {
+  color: var(--text-strong);
+  font-size: 17px;
+  font-weight: var(--fw-semibold);
+}
+.refine-ds .fs-product {
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.refine-ds .fs-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.refine-ds .fs-done {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  color: var(--success-text);
+  font-size: 17px;
+  font-weight: var(--fw-semibold);
+}
+.refine-ds .fs-wait,
+.refine-ds .fs-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.refine-ds .fs-wait {
+  justify-content: center;
+  padding: 32px 0;
+  font-size: 18px;
+}
+.refine-ds .fs-note svg {
+  flex: none;
+}
+.refine-ds .fs-spin {
+  animation: fs-spin 0.9s linear infinite;
+}
+@keyframes fs-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .refine-ds .fs-spin { animation: none; }
+}
+@media (max-width: 700px) {
+  .refine-ds .fs-btn {
+    flex: 1 1 100%;
+  }
+  .refine-ds .fs-list li {
+    padding: 14px;
+  }
+  .refine-ds .fs-act {
+    flex: 1 1 0;
+    padding: 0 12px;
+  }
+}

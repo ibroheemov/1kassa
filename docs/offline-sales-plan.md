@@ -1,7 +1,7 @@
 # Offline sales: build plan
 
-Status, 2026-12-30: steps 1 to 5 are built. A till can be opened, reloaded and sold from without a connection.
-Only for stores with the `offlineSales` feature, which is off everywhere. Step 6 is left, then a trial on real devices.
+Status, 2026-12-30: all six steps are built. What is left is the trial on real devices in one store (see Release).
+Only for stores with the `offlineSales` feature, which is off everywhere.
 
 ## Goal
 
@@ -107,10 +107,14 @@ This is useful alone: today a retry after a lost answer can record a sale twice.
   case `/admin` keeps failing. It must never call `router.refresh()`: a refresh that fails reloads the page, over and over.
 - The feature stays hidden from Sozlamalar until it has been tried in one store on real devices (see Release).
 
-### 6. Admin review
-- A list of issues with the sale, till, seller and shortage, a count on Sotuvlar, and an "Hal qilindi" button.
-- An offline mark on the sale. Cancelling a sale resolves its issues.
-- Uzbek and Russian texts.
+### 6. Admin review (built: `src/lib/saleIssues.ts`, `FlaggedSales.tsx`, checked by `scripts/check-sale-issues.ts`)
+- A strip on Sotuvlar counts the flagged sales of the branch being looked at, whatever period is picked, and opens the
+  list: sale, till, seller, what went wrong and what to do about it. Nothing is shown when there are none.
+- "Hal qilindi" settles a sale with all its flags and keeps who did it and when; it can be taken back while the list is
+  open. It only removes the flag: stock and money are put right in Inventarizatsiya and Kassa.
+- For admins only, or a seller could clear the flags on their own sales.
+- Sales made offline carry an "Oflayn" mark in the list, and their details say when they reached the server.
+- Cancelling a sale settles its flags for good.
 
 ## Checks before release
 

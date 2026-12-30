@@ -141,6 +141,18 @@
   font-size: var(--fs-xs);
 }
 
+.refine-ds .sv-number {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.refine-ds .sv-number .badge {
+  font-family: var(--font-sans);
+  font-style: normal;
+}
+
 .refine-ds .sv-items {
   max-width: 280px;
 }
