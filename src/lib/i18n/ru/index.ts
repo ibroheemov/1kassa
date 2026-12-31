@@ -1759,6 +1759,8 @@ export const RU: Record<string, string> = {
   "Smenani uni ochgan kassir yoki administrator yopadi": "Закрыть смену может открывший её кассир или администратор",
   "Smenani yopish": "Закрыть смену",
   "Smenasiz sotishni taqiqlash": "Запретить продажи без смены",
+  "Kasr miqdorlar": "Дробное количество",
+  "Kg, litr, metr, m² va m³ da o‘lchanadigan tovarlar miqdorini kasr bilan kiritish mumkin (2,5 kg), o‘lchov birliklari ro‘yxati esa kengayadi.": "Количество товаров в кг, литрах, метрах, м² и м³ можно вводить дробью (2,5 кг), а список единиц измерения расширяется.",
   "So'm": "Сум",
   "So'm narxlari": "Цены в сумах",
   "So'mda hisoblangan": "Рассчитано в сумах",

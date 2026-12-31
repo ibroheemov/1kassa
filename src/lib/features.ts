@@ -98,7 +98,6 @@ export const FEATURES: FeatureDefinition[] = [
     description: "Kg, litr, metr, m² va m³ da o‘lchanadigan tovarlar miqdorini kasr bilan kiritish mumkin (2,5 kg), o‘lchov birliklari ro‘yxati esa kengayadi.",
     area: "Savdo",
     default: false,
-    hidden: true,
   },
 ];
 
