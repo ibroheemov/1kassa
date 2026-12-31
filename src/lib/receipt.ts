@@ -1,4 +1,5 @@
 import { formatSom, formatDateTime } from "./format";
+import { lineTotal } from "./qty";
 
 export type ReceiptSettings = {
   storeName: string;
@@ -103,7 +104,7 @@ export async function printReceipt(sale: ReceiptSale, settings: ReceiptSettings)
       (i) => `
       <div class="row">
         <span>${escapeHtml(i.name)} × ${i.qty}</span>
-        <span>${formatSom(i.price * i.qty)}</span>
+        <span>${formatSom(lineTotal(i.price, i.qty))}</span>
       </div>`
     )
     .join("");
@@ -183,7 +184,7 @@ export function printDraftSlip(slip: DraftSlip, settings: Pick<ReceiptSettings, 
   if (!win) return;
   const rows = slip.items
     .map(
-      (i) => `<div class="row"><span>${escapeHtml(i.name)} × ${i.qty}</span><span>${formatSom(i.price * i.qty)}</span></div>`
+      (i) => `<div class="row"><span>${escapeHtml(i.name)} × ${i.qty}</span><span>${formatSom(lineTotal(i.price, i.qty))}</span></div>`
     )
     .join("");
   win.document.write(`

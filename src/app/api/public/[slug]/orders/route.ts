@@ -6,6 +6,7 @@ import { applyInstallmentMarkup } from "@/lib/installment";
 import { routeOrderItems } from "@/lib/orderRouting";
 import { findStoreBySlug } from "@/lib/storefront";
 import { effectivePrice } from "@/lib/productPrice";
+import { lineTotal } from "@/lib/qty";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/public/[slug]/orders">) {
   const { slug } = await ctx.params;
@@ -92,7 +93,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/public/[slu
           paymentMethod: months ? "CUSTOM" : paymentMethod === "CARD" ? "CARD" : "CASH",
           installmentMonths: months,
           items: group.items,
-          total: group.items.reduce((sum, i) => sum + i.price * i.qty, 0),
+          total: group.items.reduce((sum, i) => sum + lineTotal(i.price, i.qty), 0),
         },
       })
     )

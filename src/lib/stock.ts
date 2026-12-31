@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
+import { roundQty } from "./qty";
 
 // Stock lives per branch in BranchStock. Product.stock is kept as the store-wide total (the sum over branches),
 // so every change goes through these helpers, which update both in the same transaction.
@@ -12,12 +13,22 @@ export async function changeStock(
   { productId, branchId, delta }: { productId: string; branchId: string; delta: number },
 ) {
   if (!delta) return;
-  await db.branchStock.upsert({
+  const row = await db.branchStock.upsert({
     where: { branchId_productId: { branchId, productId } },
     create: { branchId, productId, qty: delta },
     update: { qty: { increment: delta } },
+    select: { id: true, qty: true },
   });
-  await db.product.update({ where: { id: productId }, data: { stock: { increment: delta } } });
+  const product = await db.product.update({
+    where: { id: productId },
+    data: { stock: { increment: delta } },
+    select: { stock: true },
+  });
+  // Adding decimals leaves a trace (0.1 + 0.2 = 0.30000000000000004). Both rows are ours until the transaction ends.
+  if (row.qty !== roundQty(row.qty)) await db.branchStock.update({ where: { id: row.id }, data: { qty: roundQty(row.qty) } });
+  if (product.stock !== roundQty(product.stock)) {
+    await db.product.update({ where: { id: productId }, data: { stock: roundQty(product.stock) } });
+  }
 }
 
 /** Sets a branch's count of a product to `qty` (e.g. a hand-edited stock field or an import). */
@@ -29,7 +40,7 @@ export async function setStock(
     where: { branchId_productId: { branchId, productId } },
     select: { qty: true },
   });
-  await changeStock(db, { productId, branchId, delta: qty - (row?.qty ?? 0) });
+  await changeStock(db, { productId, branchId, delta: roundQty(qty - (row?.qty ?? 0)) });
 }
 
 /** A branch's count of a product (0 when the branch never had it). */

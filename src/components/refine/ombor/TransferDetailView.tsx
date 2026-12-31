@@ -20,6 +20,7 @@ import { formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import type { TransferRow } from "@/lib/transfers";
 import { RfModal } from "../RfModal";
 import { transferStatusBadge } from "./TransfersView";
+import { lineTotal, sumQty } from "@/lib/qty";
 import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
@@ -187,7 +188,7 @@ export function TransferDetailView({
       "Shtrix-kod": i.sku ?? "",
       Miqdori: i.qty,
       "Sotuv narxi": i.salePrice,
-      Jami: i.qty * i.salePrice,
+      Jami: lineTotal(i.salePrice, i.qty),
     }));
     const sheet = XLSX.utils.json_to_sheet(rows);
     sheet["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 12 }, { wch: 16 }, { wch: 16 }];
@@ -196,8 +197,8 @@ export function TransferDetailView({
     XLSX.writeFile(book, `transfer-${transfer.number}.xlsx`);
   }
 
-  const totalQty = (isNew ? items : transfer.items).reduce((s, i) => s + i.qty, 0);
-  const totalAmount = (isNew ? items : transfer.items).reduce((s, i) => s + i.qty * (i.salePrice || i.costPrice), 0);
+  const totalQty = sumQty(isNew ? items : transfer.items);
+  const totalAmount = (isNew ? items : transfer.items).reduce((s, i) => s + lineTotal(i.salePrice || i.costPrice, i.qty), 0);
 
   return (
     <div className="sv-page inv-page">
@@ -372,7 +373,7 @@ export function TransferDetailView({
                           />
                         </td>
                         <td className="r mono">{formatSom(item.salePrice)}</td>
-                        <td className="r mono strong">{formatSom(item.qty * item.salePrice)}</td>
+                        <td className="r mono strong">{formatSom(lineTotal(item.salePrice, item.qty))}</td>
                         <td className="r">
                           <button
                             type="button"
@@ -394,7 +395,7 @@ export function TransferDetailView({
                         <td className="r mono">{formatNumber(item.qty)} {item.unit}</td>
                         <td className="r mono">{formatNumber(item.receivedQty)} {item.unit}</td>
                         <td className="r mono">{formatSom(item.salePrice)}</td>
-                        <td className="r mono strong">{formatSom(item.qty * (item.salePrice || item.costPrice))}</td>
+                        <td className="r mono strong">{formatSom(lineTotal(item.salePrice || item.costPrice, item.qty))}</td>
                       </tr>
                     ))}
               </tbody>

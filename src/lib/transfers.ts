@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { lineTotal, roundQty, sumQty } from "./qty";
 
 export type TransferLineInput = { productId: string; qty: number };
 
@@ -56,7 +57,7 @@ export function parseTransferBody(raw: unknown): { error: string } | { toBranchI
     const qty = Number(line && typeof line === "object" ? (line as Record<string, unknown>).qty : 0);
     if (typeof productId !== "string" || !productId) continue;
     if (!Number.isInteger(qty) || qty <= 0) return { error: "Soni butun musbat son bo‘lsin" };
-    merged.set(productId, (merged.get(productId) ?? 0) + qty);
+    merged.set(productId, roundQty((merged.get(productId) ?? 0) + qty));
   }
   if (merged.size === 0) return { error: "Kamida bitta mahsulot qo‘shing" };
   return { toBranchId, note, items: [...merged].map(([productId, qty]) => ({ productId, qty })) };
@@ -89,7 +90,7 @@ function mapTransferRow(row: {
     salePrice: number;
   }[];
 }): TransferRow {
-  const computedAmount = row.items.reduce((sum, item) => sum + item.qty * (item.salePrice || item.costPrice), 0);
+  const computedAmount = row.items.reduce((sum, item) => sum + lineTotal(item.salePrice || item.costPrice, item.qty), 0);
   return {
     id: row.id,
     number: row.number,
@@ -106,7 +107,7 @@ function mapTransferRow(row: {
     createdByName: row.createdByName,
     receivedByName: row.receivedByName,
     items: row.items,
-    totalQty: row.items.reduce((sum, item) => sum + item.qty, 0),
+    totalQty: sumQty(row.items),
     totalAmount: row.totalAmount || computedAmount,
   };
 }

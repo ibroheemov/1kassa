@@ -6,6 +6,7 @@ import { formatSom } from "@/lib/format";
 import { newSaleId, sendSale } from "@/lib/saleRequest";
 import { InstallmentModal, type InstallmentTerms } from "../pos/InstallmentModal";
 import { RfDrawer, RfField } from "./RfModal";
+import { lineTotal } from "@/lib/qty";
 
 export type ContractCustomer = { id: string; name: string; phone: string | null };
 
@@ -73,7 +74,7 @@ export function NewContract({
   const cq = customerQuery.trim().toLowerCase();
   const matches = cq ? customers.filter((c) => `${c.name} ${c.phone ?? ""}`.toLowerCase().includes(cq)).slice(0, 6) : [];
   const customerName = adding ? name.trim() || null : (customer?.name ?? null);
-  const total = lines.reduce((sum, l) => sum + priceOf(l.product) * l.qty, 0);
+  const total = lines.reduce((sum, l) => sum + lineTotal(priceOf(l.product), l.qty), 0);
 
   function add(product: Product) {
     setLines((prev) =>
@@ -272,7 +273,7 @@ export function NewContract({
                   <Plus size={14} />
                 </button>
               </span>
-              <b className="mono">{formatSom(priceOf(l.product) * l.qty)}</b>
+              <b className="mono">{formatSom(lineTotal(priceOf(l.product), l.qty))}</b>
               <button
                 type="button"
                 className="x-btn"

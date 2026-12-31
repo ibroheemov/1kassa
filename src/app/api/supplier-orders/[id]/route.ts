@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { getSupplierOrderDetail } from "@/lib/supplierOrder";
+import { lineTotal } from "@/lib/qty";
 
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/supplier-orders/[id]">) {
   const scope = await getScope();
@@ -115,7 +116,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/supplier-o
           costPrice,
           costUsd,
           salePrice,
-          lineTotal: orderedQty * costPrice,
+          lineTotal: lineTotal(costPrice, orderedQty),
         };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);

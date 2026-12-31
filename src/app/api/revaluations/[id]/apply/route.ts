@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { getRevaluationDetail } from "@/lib/revaluation";
+import { lineTotal } from "@/lib/qty";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/revaluations/[id]/apply">) {
   const scope = await getScope();
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/revaluation
             include: { items: { select: { qty: true, costPrice: true } } },
           });
           for (const sale of sales) {
-            const cogs = sale.items.reduce((sum, si) => sum + si.qty * si.costPrice, 0);
+            const cogs = sale.items.reduce((sum, si) => sum + lineTotal(si.costPrice, si.qty), 0);
             await tx.sale.update({
               where: { id: sale.id },
               data: { profit: sale.total - cogs },

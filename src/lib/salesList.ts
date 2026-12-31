@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { resolvePeriodRange } from "./stats";
+import { roundQty } from "./qty";
 
 export type SalesStatusFilter = "all" | "active" | "canceled";
 /** DEBT is not a stored payment method: it is a sale made on debt into Qarz daftari (stored as CREDIT or MIXED). */
@@ -167,7 +168,7 @@ export async function getSalesList(
       totalSales: aggregate._sum.total ?? 0,
       totalProfit: canSeeProfit ? aggregate._sum.profit ?? 0 : null,
       receipts: aggregate._count._all,
-      itemsSold: itemAggregate._sum.qty ?? 0,
+      itemsSold: roundQty(itemAggregate._sum.qty ?? 0),
       discountTotal: aggregate._sum.discountAmount ?? 0,
       canceledCount,
       payments: {

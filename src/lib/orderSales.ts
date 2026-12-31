@@ -3,6 +3,7 @@ import { assertPayout } from "./payout";
 import { SALE_CANCEL_CATEGORY } from "./stats";
 import { changeStock } from "./stock";
 import { getMainBranchId } from "./branches";
+import { lineTotal } from "./qty";
 
 type OrderRow = {
   id: string;
@@ -44,12 +45,12 @@ export async function recordSaleForDeliveredOrder(tx: Prisma.TransactionClient, 
     .filter((i) => productMap.has(i.productId!))
     .map((i) => {
       const p = productMap.get(i.productId!)!;
-      return { productId: p.id, name: p.name, qty: i.qty!, price: i.price!, costPrice: p.costPrice };
+      return { productId: p.id, name: p.name, qty: i.qty!, unit: p.unit, price: i.price!, costPrice: p.costPrice };
     });
   if (lines.length === 0) return;
 
-  const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
-  const profit = lines.reduce((s, l) => s + (l.price - l.costPrice) * l.qty, 0);
+  const total = lines.reduce((s, l) => s + lineTotal(l.price, l.qty), 0);
+  const profit = lines.reduce((s, l) => s + lineTotal(l.price, l.qty) - lineTotal(l.costPrice, l.qty), 0);
   const isCard = order.paymentMethod === "CARD";
 
   // Link the sale to a known customer with the same phone (phones are stored as typed).

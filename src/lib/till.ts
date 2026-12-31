@@ -5,6 +5,7 @@ import type { LateSale } from "./lateSale";
 import { deleteDeviceCopy, readDeviceCopy, refreshDeviceCopy, serverNow, type DeviceCopy, type Reach } from "./deviceCopy";
 import { judgeLateAnswer } from "./lateAnswer";
 import { tillDb } from "./tillDb";
+import { roundQty } from "./qty";
 
 // The till's connection: whether the server can be reached, the sales made while it could not, and sending them.
 
@@ -112,9 +113,9 @@ export async function copyToSellFrom(): Promise<DeviceCopy | null> {
 export function lessUnsent<P extends { id: string; stock: number }>(products: P[], sales: QueuedSale[], branchId: string): P[] {
   const sold = new Map<string, number>();
   for (const { sale } of sales) {
-    if (sale.branchId === branchId) for (const item of sale.items) sold.set(item.productId, (sold.get(item.productId) ?? 0) + item.qty);
+    if (sale.branchId === branchId) for (const item of sale.items) sold.set(item.productId, roundQty((sold.get(item.productId) ?? 0) + item.qty));
   }
-  return sold.size ? products.map((p) => (sold.has(p.id) ? { ...p, stock: p.stock - sold.get(p.id)! } : p)) : products;
+  return sold.size ? products.map((p) => (sold.has(p.id) ? { ...p, stock: roundQty(p.stock - sold.get(p.id)!) } : p)) : products;
 }
 
 // ---- Connection

@@ -15,6 +15,7 @@ import {
 import { RfField, RfModal, RfSelect } from "../RfModal";
 import { Hero, TableFoot, exportCsv, usePaged } from "../xodimlar/shared";
 import { CardsToggle, EmptyState, HeroRow, RowMenu, ToolBtn, ToolSearch, useCardsHidden } from "./OmborChrome";
+import { roundQty } from "@/lib/qty";
 import "../ombor.css";
 import "./inventarizatsiya.css";
 
@@ -98,7 +99,7 @@ export function WriteOffsListView({
       count: writeOffs.length,
       fresh: writeOffs.filter((w) => w.status === "NEW").length,
       done: done.length,
-      qty: done.reduce((s, w) => s + w.totalQty, 0),
+      qty: roundQty(done.reduce((s, w) => s + w.totalQty, 0)),
       cost: done.reduce((s, w) => s + w.totalCost, 0),
       sale: done.reduce((s, w) => s + w.totalSale, 0),
     };

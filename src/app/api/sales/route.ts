@@ -12,6 +12,7 @@ import { resolveFeatures } from "@/lib/features";
 import { INSTALLMENT_MONTHS, installmentUnitPrice, type InstallmentMonths, MAX_MARKUP_PERCENT } from "@/lib/installment";
 import { addMonths, buildSchedule, isYmd } from "@/lib/installmentPlan";
 import { dueDateFromYmd, isValidYmd, todayYmd } from "@/lib/debtBook";
+import { isWholeQty, lineTotal } from "@/lib/qty";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -133,6 +134,9 @@ async function createSale(scope: Scope, body: any, named?: { id: string; request
   if (!items.length) {
     return NextResponse.json({ error: "Savatcha bo'sh" }, { status: 400 });
   }
+  if (!items.every((item) => isWholeQty(item.qty) && item.qty > 0)) {
+    return NextResponse.json({ error: "Mahsulot soni butun musbat son bo‘lsin" }, { status: 400 });
+  }
   const work = await workDrawer(session, branchId);
   if (!work.ok) return work.response;
   const drawerId = work.drawerId;
@@ -179,13 +183,15 @@ async function createSale(scope: Scope, body: any, named?: { id: string; request
       const markups = installment.markupPercent == null ? product.installmentMarkups : { [installment.months]: installment.markupPercent };
       unitPrice = installmentUnitPrice(basePrice, markups, installment.months);
     }
-    markupTotal += (unitPrice - basePrice) * item.qty;
-    total += unitPrice * item.qty;
-    profit += (unitPrice - product.costPrice) * item.qty;
+    const sum = lineTotal(unitPrice, item.qty);
+    markupTotal += sum - lineTotal(basePrice, item.qty);
+    total += sum;
+    profit += sum - lineTotal(product.costPrice, item.qty);
     return {
       productId: product.id,
       name: product.name,
       qty: item.qty,
+      unit: product.unit,
       price: unitPrice,
       costPrice: product.costPrice,
     };

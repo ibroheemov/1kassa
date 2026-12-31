@@ -23,6 +23,7 @@ import { formatDate, formatDateTime, formatNumber, formatSom } from "@/lib/forma
 import type { SupplierOrderDetail } from "@/lib/supplierOrder";
 import { RfField, RfModal, RfSelect } from "../RfModal";
 import { paymentBadge, statusBadge } from "./SupplierOrdersListView";
+import { lineTotal, roundQty } from "@/lib/qty";
 import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
@@ -138,8 +139,8 @@ export function SupplierOrderDetailView({
   }, [pickerQuery, catalogProducts]);
 
   const draftTotals = useMemo(() => {
-    const totalQty = lines.reduce((sum, l) => sum + l.orderedQty, 0);
-    const totalCost = lines.reduce((sum, l) => sum + l.orderedQty * l.costPrice, 0);
+    const totalQty = roundQty(lines.reduce((sum, l) => sum + l.orderedQty, 0));
+    const totalCost = lines.reduce((sum, l) => sum + lineTotal(l.costPrice, l.orderedQty), 0);
     const totalUsd =
       order.currency === "usd"
         ? Math.round(lines.reduce((sum, l) => sum + (l.costUsd ?? 0) * l.orderedQty, 0) * 100) / 100
@@ -298,8 +299,8 @@ export function SupplierOrderDetailView({
         productName: i.productName,
         sku: i.sku,
         unit: i.unit,
-        remainingQty: i.orderedQty - i.receivedQty,
-        qty: String(i.orderedQty - i.receivedQty),
+        remainingQty: roundQty(i.orderedQty - i.receivedQty),
+        qty: String(roundQty(i.orderedQty - i.receivedQty)),
         costPrice: String(i.costPrice),
         costUsd: String(i.costUsd ?? 0),
         salePrice: String(i.salePrice),
@@ -454,7 +455,7 @@ export function SupplierOrderDetailView({
       "Qabul qilingan": l.receivedQty,
       "Kelish narxi (so'm)": l.costPrice,
       "Sotuv narxi (so'm)": l.salePrice,
-      "Jami (so'm)": l.orderedQty * l.costPrice,
+      "Jami (so'm)": lineTotal(l.costPrice, l.orderedQty),
     }));
     const sheet = XLSX.utils.json_to_sheet(rows);
     sheet["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
@@ -727,7 +728,7 @@ export function SupplierOrderDetailView({
                         <span className="mono">{formatNumber(line.salePrice)}</span>
                       )}
                     </td>
-                    <td className="r mono strong">{formatSom(line.orderedQty * line.costPrice)}</td>
+                    <td className="r mono strong">{formatSom(lineTotal(line.costPrice, line.orderedQty))}</td>
                     {isEditable && (
                       <td className="r">
                         <button

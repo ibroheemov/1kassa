@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
+import { lineTotal } from "@/lib/qty";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id]/deliver">) {
   const scope = await getScope();
@@ -33,13 +34,14 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/layaway/[id
             customerId: order.customerId,
             total: order.totalCost,
             paymentMethod: "CUSTOM",
-            profit: order.totalCost - product.costPrice * order.qty,
+            profit: order.totalCost - lineTotal(product.costPrice, order.qty),
             items: {
               create: [
                 {
                   productId: product.id,
                   name: order.productName,
                   qty: order.qty,
+                  unit: product.unit,
                   price: unitPrice,
                   costPrice: product.costPrice,
                 },

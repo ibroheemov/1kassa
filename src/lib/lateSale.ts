@@ -8,6 +8,7 @@ import { mainDrawerId } from "./drawers";
 import { shiftRequired } from "./shift";
 import { saleIncomeRows, writeSaleRows } from "./saleLedger";
 import { isSaleId } from "./saleRepeat";
+import { lineTotal, sumQty } from "./qty";
 
 // Sales made while the till was offline, sent once the server can be reached again. They are cash and card only.
 
@@ -115,7 +116,7 @@ export async function saveLateSale(scope: Scope, input: LateSale) {
   const productIds = [...new Set(input.items.map((i) => i.productId))].sort();
   const employeeId = session.role === "EMPLOYEE" ? session.employeeId : input.employeeId;
   const [products, seller, customer, needsShift] = await Promise.all([
-    prisma.product.findMany({ where: { id: { in: productIds }, storeId }, select: { id: true, name: true, costPrice: true } }),
+    prisma.product.findMany({ where: { id: { in: productIds }, storeId }, select: { id: true, name: true, unit: true, costPrice: true } }),
     // Switched off since is fine: they were selling at the time.
     employeeId ? prisma.employee.findFirst({ where: { id: employeeId, storeId }, select: { id: true } }) : null,
     input.customerId ? prisma.customer.findFirst({ where: { id: input.customerId, storeId }, select: { id: true } }) : null,
@@ -125,11 +126,11 @@ export async function saveLateSale(scope: Scope, input: LateSale) {
   if (products.length !== productIds.length) return refuse(409, "Savdodagi mahsulot o'chirib yuborilgan");
 
   const { cashAmount, cardAmount, discountAmount } = input;
-  const subtotal = input.items.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
+  const subtotal = input.items.reduce((sum, i) => sum + lineTotal(i.unitPrice, i.qty), 0);
   const total = subtotal - discountAmount;
   if (total < 0 || total > MAX_SOM) return refuse(400, "Savdo summasi noto'g'ri");
   if (cashAmount + cardAmount !== total) return refuse(400, "To'lov summalari jami summaga teng emas");
-  const cost = input.items.reduce((sum, i) => sum + productById.get(i.productId)!.costPrice * i.qty, 0);
+  const cost = input.items.reduce((sum, i) => sum + lineTotal(productById.get(i.productId)!.costPrice, i.qty), 0);
 
   const issues = await prisma.$transaction(async (tx) => {
     const found: Issue[] = [];
@@ -157,7 +158,7 @@ export async function saveLateSale(scope: Scope, input: LateSale) {
         items: {
           create: input.items.map((i) => {
             const product = productById.get(i.productId)!;
-            return { productId: i.productId, name: product.name, qty: i.qty, price: i.unitPrice, costPrice: product.costPrice };
+            return { productId: i.productId, name: product.name, qty: i.qty, unit: product.unit, price: i.unitPrice, costPrice: product.costPrice };
           }),
         },
       },
@@ -165,7 +166,7 @@ export async function saveLateSale(scope: Scope, input: LateSale) {
 
     // In id order, so two sales of the same goods arriving together can't block each other.
     for (const productId of productIds) {
-      const qty = input.items.reduce((sum, i) => sum + (i.productId === productId ? i.qty : 0), 0);
+      const qty = sumQty(input.items.filter((i) => i.productId === productId));
       await changeStock(tx, { productId, branchId, delta: -qty });
       // Read after the change: the row is ours until the end, so sales arriving together each see their own shortage.
       const left = await branchStockQty(tx, productId, branchId);

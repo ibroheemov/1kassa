@@ -6,6 +6,7 @@ import { setStock } from "@/lib/stock";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { installmentMarkupsForStorage } from "@/lib/installment";
 import { productImageOmit, resolveSubmittedImages } from "@/lib/productImageUrls";
+import { isWholeQty } from "@/lib/qty";
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[id]">) {
   const scope = await getScope();
@@ -35,6 +36,8 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
   // The stock field is the active branch's count. In the "all branches" view it shows the store total and can't be
   // changed there, since it isn't clear which branch the difference belongs to.
   const stockQty = body.stock === undefined ? null : Number(body.stock);
+  const lowStockAt = Number(body.lowStockAt ?? 3);
+  if ((stockQty !== null && !isWholeQty(stockQty)) || !isWholeQty(lowStockAt)) return NextResponse.json({ error: "Soni butun son bo‘lsin" }, { status: 400 });
   if (stockQty !== null && !scope.branchId && stockQty !== product.stock) {
     return NextResponse.json({ error: "Qoldiqni o‘zgartirish uchun avval filialni tanlang" }, { status: 400 });
   }
@@ -52,7 +55,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
         sku: body.sku,
         price: Number(body.price),
         costPrice: Number(body.costPrice ?? 0),
-        lowStockAt: Number(body.lowStockAt ?? 3),
+        lowStockAt,
         categoryId: body.categoryId || null,
         imageUrl: images[0] ?? null,
         // The first photo already lives in imageUrl; only keep the list when there are several.

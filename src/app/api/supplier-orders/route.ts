@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { defaultOrderName, listSupplierOrders } from "@/lib/supplierOrder";
+import { lineTotal } from "@/lib/qty";
 
 export async function GET() {
   const scope = await getScope();
@@ -90,7 +91,7 @@ export async function POST(req: NextRequest) {
         costPrice: unitCostSom,
         costUsd,
         salePrice,
-        lineTotal: orderedQty * unitCostSom,
+        lineTotal: lineTotal(unitCostSom, orderedQty),
       };
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);

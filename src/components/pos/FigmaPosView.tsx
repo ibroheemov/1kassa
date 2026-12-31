@@ -31,6 +31,7 @@ import { isValidUzPhone } from "@/lib/phone";
 import { ShiftStatus } from "../shift/ShiftGate";
 import { SwipeCard } from "./SwipeCard";
 import { useIsPhone } from "./useIsPhone";
+import { lineTotal as lineSum } from "@/lib/qty";
 import "./FigmaPosView.css";
 import "./pos-mobile.css";
 
@@ -230,7 +231,7 @@ function LineTotal({
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const cancelled = useRef(false);
-  const total = Math.round(unitPrice * qty);
+  const total = lineSum(unitPrice, qty);
 
   if (draft === null) {
     return (

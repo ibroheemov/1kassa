@@ -11,6 +11,7 @@ import { receiptNumber, resolveMethodLabel } from "@/lib/receipt";
 import { useTill } from "@/lib/till";
 import { useKpiToggle } from "../refine/xodimlar/shared";
 import { Call, Empty, Lead, Missing, moment, More, Page, STEP } from "./OfflinePages";
+import { lineTotal } from "@/lib/qty";
 
 // Nasiya, Qarz daftari and Sotuvlar from the till's own copy, for looking only. Today's date decides what is late.
 
@@ -397,7 +398,7 @@ export function OfflineSales({ copy, records }: { copy: DeviceCopy; records: Ope
                     <span>
                       {item.name} · {item.qty} × {formatNumber(item.price)}
                     </span>
-                    <b className="mono">{formatSom(item.qty * item.price)}</b>
+                    <b className="mono">{formatSom(lineTotal(item.price, item.qty))}</b>
                   </li>
                 ))}
               </ul>

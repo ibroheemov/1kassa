@@ -375,6 +375,7 @@ async function main() {
         productId: productFor(item),
         name: clean(item.product?.name ?? item.productName) || "Noma’lum mahsulot",
         qty,
+        unit: clean(item.product?.unit) || "dona",
         price,
         costPrice: Math.round(item.product?.costPrice ?? 0),
       });

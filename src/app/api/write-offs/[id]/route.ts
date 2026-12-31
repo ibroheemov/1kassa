@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { getWriteOffDetail, isWriteOffReason } from "@/lib/writeOff";
+import { roundQty } from "@/lib/qty";
 
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/write-offs/[id]">) {
   const scope = await getScope();
@@ -44,7 +45,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/write-offs
       const productId = typeof raw?.productId === "string" ? raw.productId : "";
       const qty = Math.floor(Number(raw?.qty));
       if (!productId || !Number.isFinite(qty) || qty <= 0) continue;
-      byProduct.set(productId, (byProduct.get(productId) ?? 0) + qty);
+      byProduct.set(productId, roundQty((byProduct.get(productId) ?? 0) + qty));
     }
     lines = [...byProduct].map(([productId, qty]) => ({ productId, qty }));
   }

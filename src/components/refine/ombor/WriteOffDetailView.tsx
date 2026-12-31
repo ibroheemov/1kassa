@@ -11,6 +11,7 @@ import { RfField, RfModal, RfSelect } from "../RfModal";
 import { Hero, exportCsv } from "../xodimlar/shared";
 import { CardsToggle, EmptyState, HeroRow, ToolMenu, ToolSearch, useCardsHidden } from "./OmborChrome";
 import { writeOffStatusBadge } from "./WriteOffsListView";
+import { lineTotal, sumQty } from "@/lib/qty";
 import "../ombor.css";
 import "./inventarizatsiya.css";
 
@@ -129,9 +130,9 @@ export function WriteOffDetailView({
 
   const totals = useMemo(
     () => ({
-      qty: lines.reduce((s, l) => s + l.qty, 0),
-      cost: lines.reduce((s, l) => s + l.qty * l.costPrice, 0),
-      sale: lines.reduce((s, l) => s + l.qty * l.salePrice, 0),
+      qty: sumQty(lines),
+      cost: lines.reduce((s, l) => s + lineTotal(l.costPrice, l.qty), 0),
+      sale: lines.reduce((s, l) => s + lineTotal(l.salePrice, l.qty), 0),
     }),
     [lines],
   );
@@ -205,7 +206,7 @@ export function WriteOffDetailView({
     exportCsv(
       `hisobdan-chiqarish-${writeOff.code}.csv`,
       ["Nomi", "Artikul", "Birlik", "Miqdor", "Tan narx", "Sotuv narx", "Tan narxda jami"],
-      lines.map((l) => [l.name, l.sku ?? "", l.unit, l.qty, l.costPrice, l.salePrice, l.qty * l.costPrice]),
+      lines.map((l) => [l.name, l.sku ?? "", l.unit, l.qty, l.costPrice, l.salePrice, lineTotal(l.costPrice, l.qty)]),
     );
   }
 
@@ -374,7 +375,7 @@ export function WriteOffDetailView({
                       </td>
                       <td className="r mono">{formatSom(l.costPrice)}</td>
                       <td className="r mono">{formatSom(l.salePrice)}</td>
-                      <td className="r mono strong">{formatSom(l.qty * l.costPrice)}</td>
+                      <td className="r mono strong">{formatSom(lineTotal(l.costPrice, l.qty))}</td>
                       {isNew && (
                         <td className="om-col-act r">
                           <button

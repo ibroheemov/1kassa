@@ -10,6 +10,7 @@ import { actingDrawerId } from "@/lib/shift";
 import { getScope } from "@/lib/scope";
 import { generateBarcode } from "@/lib/barcode";
 import { matchingProductIds } from "@/lib/productSearchDb";
+import { isWholeQty, lineTotal } from "@/lib/qty";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -88,6 +89,8 @@ export async function POST(req: NextRequest) {
   );
   const supplierId: string | undefined = body.supplierId || undefined;
   const intakeQty = Number(body.stock ?? 0);
+  const lowStockAt = Number(body.lowStockAt ?? 3);
+  if (!isWholeQty(intakeQty) || !isWholeQty(lowStockAt)) return NextResponse.json({ error: "Soni butun son bo‘lsin" }, { status: 400 });
   if (intakeQty > 0 && !branchId) {
     return NextResponse.json({ error: "Qoldiq kiritish uchun avval filialni tanlang" }, { status: 400 });
   }
@@ -114,7 +117,7 @@ export async function POST(req: NextRequest) {
         price: Number(body.price),
         costPrice,
         stock: 0,
-        lowStockAt: Number(body.lowStockAt ?? 3),
+        lowStockAt,
         categoryId: body.categoryId || null,
         imageUrl: images[0] ?? body.imageUrl ?? null,
         // The first photo already lives in imageUrl; only keep the list when there are several.
@@ -135,7 +138,7 @@ export async function POST(req: NextRequest) {
 
     // intakeQty > 0 always comes with a branch (checked above).
     if (supplier && intakeQty > 0 && branchId) {
-      const totalCost = costPrice * intakeQty;
+      const totalCost = lineTotal(costPrice, intakeQty);
       await tx.goodsReceipt.create({
         data: {
           storeId: session.storeId,

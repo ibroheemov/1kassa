@@ -1,4 +1,5 @@
 import { formatSom } from "./format";
+import { lineTotal } from "./qty";
 
 type OrderNotification = {
   storeName: string;
@@ -28,7 +29,7 @@ export async function notifyNewOrder(
     order.extraPhone ? `Qo'shimcha tel: ${order.extraPhone}` : null,
     order.branchName ? `Filial: ${order.branchName}` : null,
     "",
-    ...order.items.map((i) => `• ${i.name} × ${i.qty} = ${formatSom(i.price * i.qty)}`),
+    ...order.items.map((i) => `• ${i.name} × ${i.qty} = ${formatSom(lineTotal(i.price, i.qty))}`),
     "",
     `*Jami: ${formatSom(order.total)}*`,
     order.installmentMonths
