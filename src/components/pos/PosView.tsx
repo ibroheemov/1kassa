@@ -23,7 +23,8 @@ import { notifyScanNotFound } from "@/lib/scanFeedback";
 import { playScanBeep } from "@/lib/alertSound";
 import { receiptNumber, type ReceiptSettings, type ReceiptSale } from "@/lib/receipt";
 import { warnStockLimit } from "./stockToast";
-import { lineTotal, sumQty } from "@/lib/qty";
+import { lineTotal, roundQty } from "@/lib/qty";
+import { roundToUnit, sellableQty, totalOf } from "@/lib/units";
 
 export type ProductWithCategory = Product & { category: Category | null };
 
@@ -180,20 +181,23 @@ export function PosView({
     [products, query]
   );
 
+  const fractions = features?.fractionalQty ?? false;
+
   function addToCart(product: ProductWithCategory) {
-    if (product.stock <= 0) return;
+    const most = sellableQty(product, fractions);
+    if (most <= 0) return;
     setCart((prev) => {
       const existing = prev.find((l) => l.product.id === product.id);
       if (existing) {
-        if (existing.qty >= product.stock) {
+        if (existing.qty >= most) {
           warnStockLimit(product);
           return prev;
         }
         return prev.map((l) =>
-          l.product.id === product.id ? { ...l, qty: l.qty + 1 } : l
+          l.product.id === product.id ? { ...l, qty: roundQty(Math.min(most, l.qty + 1)) } : l
         );
       }
-      return [...prev, { product, qty: 1, adjustment: null }];
+      return [...prev, { product, qty: Math.min(most, 1), adjustment: null }];
     });
   }
 
@@ -217,11 +221,11 @@ export function PosView({
   function changeQty(productId: string, delta: number) {
     setCart((prev) => {
       const line = prev.find((l) => l.product.id === productId);
-      if (line && delta > 0 && line.qty + delta > line.product.stock) warnStockLimit(line.product);
+      if (line && delta > 0 && roundQty(line.qty + delta) > sellableQty(line.product, fractions)) warnStockLimit(line.product);
       return prev
         .map((l) =>
           l.product.id === productId
-            ? { ...l, qty: Math.min(l.product.stock, Math.max(0, l.qty + delta)) }
+            ? { ...l, qty: Math.min(sellableQty(l.product, fractions), Math.max(0, roundQty(l.qty + delta))) }
             : l
         )
         .filter((l) => l.qty > 0);
@@ -266,7 +270,7 @@ export function PosView({
     Math.round(discountUnit === "percent" ? (subtotal * Math.min(100, Math.max(0, discountValue))) / 100 : Math.max(0, discountValue))
   );
   const total = Math.max(0, subtotal - discountAmount);
-  const totalQty = useMemo(() => sumQty(cart), [cart]);
+  const cartTotal = useMemo(() => totalOf(cart.map((l) => ({ qty: l.qty, unit: l.product.unit }))), [cart]);
 
   // The active cart is autosaved as a draft; see useSaleDrafts.
   const draftSnapshot = useMemo(
@@ -471,12 +475,12 @@ export function PosView({
     // Keep what is in the cart now: it stays in the list as a draft.
     await saleDrafts.save();
     const lines = draft.lines
-      .map((line) => ({ ...line, qty: Math.min(line.qty, line.product.stock) }))
+      .map((line) => ({ ...line, qty: Math.min(roundToUnit(line.qty, line.product.unit, fractions), sellableQty(line.product, fractions)) }))
       .filter((line) => line.qty > 0);
     resetSale();
     saleIdRef.current = unansweredSaleId(draft.id);
     setError(
-      lines.length < draft.lines.length || draft.lines.length < draft.itemCount
+      lines.length < draft.positions
         ? "Ayrim tovarlar omborda qolmagan yoki o'chirilgan, ular savatga qo'shilmadi"
         : ""
     );
@@ -702,7 +706,7 @@ export function PosView({
     }
     setSubmitting(false);
     const completedSale: LastSale = {
-      items: cart.map((l) => ({ name: l.product.name, qty: l.qty, price: cartUnitPrice(l) })),
+      items: cart.map((l) => ({ name: l.product.name, qty: l.qty, unit: l.product.unit, price: cartUnitPrice(l) })),
       total,
       discountAmount,
       method: debtOn ? `Qarzga ${formatNumber(debtAmount)} so‘m · ${formatDay(debtDue)}` : (standaloneCustomMethod ?? method),
@@ -773,7 +777,7 @@ export function PosView({
         activeBasketIndex={activeBasketIndex}
         subtotal={subtotal}
         total={total}
-        totalQty={totalQty}
+        cartTotal={cartTotal}
         discountValue={discountValue}
         discountUnit={discountUnit}
         discountAmount={discountAmount}

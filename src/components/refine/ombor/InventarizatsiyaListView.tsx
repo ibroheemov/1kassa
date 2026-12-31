@@ -26,6 +26,7 @@ import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
 import { CardsToggle, EmptyState, HeroRow, RowMenu, ToolBtn, ToolSearch, useCardsHidden } from "./OmborChrome";
+import { totalText } from "@/lib/units";
 
 type BranchOption = { id: string; name: string };
 type CategoryOption = { id: string; name: string };
@@ -464,7 +465,7 @@ export function InventarizatsiyaListView({
                         </td>
                       )}
                       {visibleCols.has("branch") && <td>{row.branchName}</td>}
-                      {visibleCols.has("qty") && <td className="r mono">{formatNumber(row.stats.totalExpectedQty)}</td>}
+                      {visibleCols.has("qty") && <td className="r mono">{totalText(row.stats.expected)}</td>}
                       {visibleCols.has("diff") && (
                         <td>
                           <div className="inv-diff-stack">
@@ -472,10 +473,10 @@ export function InventarizatsiyaListView({
                               +{formatNumber(row.stats.matchedCount)}
                             </span>
                             <span className="inv-pill-stat is-short" title="Kamomad">
-                              &lt;{formatNumber(row.stats.shortageQty)}
+                              &lt;{totalText(row.stats.shortage)}
                             </span>
                             <span className="inv-pill-stat is-over" title="Ortiqcha">
-                              &gt;{formatNumber(row.stats.surplusQty)}
+                              &gt;{totalText(row.stats.surplus)}
                             </span>
                           </div>
                         </td>

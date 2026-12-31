@@ -26,6 +26,16 @@ export function isWholeQty(qty: unknown): qty is number {
   return typeof qty === "number" && Number.isInteger(qty) && Math.abs(qty) <= MAX_QTY;
 }
 
+/**
+ * What a quantity field keeps of what is typed: digits and one point ("2,5" becomes "2.5"). Where only whole ones are
+ * allowed the point stays and nothing follows it: were it dropped, "3,5" would turn into 35.
+ */
+export function cleanQty(typed: string, decimals: boolean) {
+  const text = typed.includes(".") ? typed.replace(/,/g, "") : typed.replace(",", ".");
+  const [whole, ...rest] = text.replace(/[^\d.]/g, "").split(".");
+  return rest.length > 0 ? `${whole || "0"}.${decimals ? rest.join("").slice(0, 3) : ""}` : whole;
+}
+
 /** A typed quantity, with a point or a comma before the decimals ("2,5"); null when it isn't one. */
 export function parseQty(text: string): number | null {
   const typed = text.replace(/\s/g, "").replace(",", ".");

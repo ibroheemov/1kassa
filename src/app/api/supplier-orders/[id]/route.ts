@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { getSupplierOrderDetail } from "@/lib/supplierOrder";
 import { lineTotal } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { lineQty, normalizeUnit } from "@/lib/units";
 
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/supplier-orders/[id]">) {
   const scope = await getScope();
@@ -76,6 +78,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/supplier-o
         : existing.status;
 
   if (Array.isArray(body.items)) {
+    const fractions = await fractionsOn(scope.storeId);
     const rawItems = body.items as PatchItemInput[];
     const prevById = new Map(existing.items.map((item) => [item.id, item]));
     const productIds = rawItems
@@ -93,12 +96,13 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/supplier-o
       .map((raw) => {
         const productName = typeof raw.productName === "string" ? raw.productName.trim() : "";
         const prev = typeof raw.id === "string" ? prevById.get(raw.id) : undefined;
-        const minQty = prev ? Math.max(1, prev.receivedQty) : 1;
-        const orderedQty = Math.max(minQty, Math.round(Number(raw.orderedQty) || 0));
         if (!productName) return null;
 
         const pid = typeof raw.productId === "string" && productMap.has(raw.productId) ? raw.productId : null;
         const matchedProduct = pid ? productMap.get(pid) : undefined;
+        const typedUnit = (typeof raw.unit === "string" && raw.unit.trim()) || matchedProduct?.unit || "dona";
+        const unit = !fractions ? typedUnit : (matchedProduct?.unit ?? normalizeUnit(typedUnit));
+        const orderedQty = Math.max(prev?.receivedQty ?? 0, lineQty(raw.orderedQty, unit, fractions));
         const costUsd = currency === "usd" ? Math.max(0, Number(raw.costUsd) || 0) : null;
         const costPrice =
           currency === "usd" && usdRate && costUsd != null
@@ -110,7 +114,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/supplier-o
           productId: pid,
           productName,
           sku: (typeof raw.sku === "string" && raw.sku.trim()) || matchedProduct?.sku || null,
-          unit: (typeof raw.unit === "string" && raw.unit.trim()) || matchedProduct?.unit || "dona",
+          unit,
           orderedQty,
           receivedQty: prev?.receivedQty ?? 0,
           costPrice,

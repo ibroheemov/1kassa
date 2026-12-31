@@ -7,6 +7,8 @@ import { useEffect, useRef } from "react";
 // MIN_LENGTH characters with tiny gaps, closed by Enter or Tab, is a scan, whatever has focus.
 const MAX_GAP_MS = 60;
 const MIN_LENGTH = 4;
+/** "110,25": typed fast into a quantity it is still an amount, as no barcode looks like this. */
+const DECIMAL = /^\d+[.,]\d{1,3}$/;
 
 type Options = {
   /** False while a dialog or drawer is open, so a scan never lands behind it. */
@@ -73,7 +75,8 @@ export function useBarcodeScanner(options: Options) {
 
       // End of a scan.
       if (event.key === "Enter" || event.key === "Tab") {
-        if (buffer.length >= MIN_LENGTH && now - last <= MAX_GAP_MS) {
+        const typedAmount = field?.dataset.quantity !== undefined && DECIMAL.test(buffer);
+        if (buffer.length >= MIN_LENGTH && now - last <= MAX_GAP_MS && !typedAmount) {
           event.preventDefault();
           event.stopPropagation();
           const code = buffer;
@@ -120,7 +123,9 @@ export function useBarcodeScanner(options: Options) {
         }
       }
 
-      // Clearly a burst now: keep the characters away from whatever has focus (a button, a field).
+      // Clearly a burst now: keep the characters away from whatever has focus (a button, a field). Not from a quantity:
+      // "2,5" typed fast would lose its last digit unseen, and a scan's characters are taken back out when it ends.
+      if (editing && target.dataset.quantity !== undefined) return;
       if (buffer.length >= (editing ? 3 : 2)) {
         event.preventDefault();
         event.stopPropagation();

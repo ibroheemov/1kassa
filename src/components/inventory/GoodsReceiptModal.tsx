@@ -8,7 +8,7 @@ import { Field, Input, Select } from "@/components/ui/Field";
 import { cn } from "@/lib/cn";
 
 export type SupplierOption = { id: string; name: string };
-export type ProductOption = { id: string; name: string };
+export type ProductOption = { id: string; name: string; unit?: string };
 
 export function GoodsReceiptModal({
   open,

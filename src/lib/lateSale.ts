@@ -8,7 +8,7 @@ import { mainDrawerId } from "./drawers";
 import { shiftRequired } from "./shift";
 import { saleIncomeRows, writeSaleRows } from "./saleLedger";
 import { isSaleId } from "./saleRepeat";
-import { lineTotal, sumQty } from "./qty";
+import { lineTotal, roundQty, sumQty } from "./qty";
 
 // Sales made while the till was offline, sent once the server can be reached again. They are cash and card only.
 
@@ -19,6 +19,9 @@ const CLOCK_AHEAD_MS = 5 * 60 * 1000;
 const MAX_SOM = 2_000_000_000;
 
 const som = z.number().int().min(0).max(MAX_SOM);
+
+// The goods have left the shop, so decimals are taken whatever the unit and the store's switch say by now.
+const soldQty = z.number().positive().max(1_000_000).refine((qty) => roundQty(qty) === qty);
 
 export const lateSaleInput = z.strictObject({
   id: z.string().refine(isSaleId),
@@ -33,7 +36,7 @@ export const lateSaleInput = z.strictObject({
   employeeId: z.string().min(1).nullish(),
   customerId: z.string().min(1).nullish(),
   items: z
-    .array(z.strictObject({ productId: z.string().min(1), qty: z.number().int().min(1).max(1_000_000), unitPrice: som }))
+    .array(z.strictObject({ productId: z.string().min(1), qty: soldQty, unitPrice: som }))
     .min(1)
     .max(500),
   discountAmount: som.default(0),

@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { branchStockQty, changeStock } from "@/lib/stock";
 import { workDrawer } from "@/lib/shift";
-import { isWholeQty } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { fitsUnit, misfitMessage } from "@/lib/units";
 
 export async function GET() {
   const scope = await getScope();
@@ -34,8 +35,9 @@ export async function POST(req: NextRequest) {
   const customerId: string | undefined = body.customerId || undefined;
   const productId: string | undefined = body.productId || undefined;
   const productName: string = typeof body.productName === "string" ? body.productName.trim() : "";
-  const qty = Math.max(1, Number(body.qty) || 1);
-  if (!isWholeQty(qty)) return NextResponse.json({ error: "Soni butun son bo‘lsin" }, { status: 400 });
+  const fractions = await fractionsOn(session.storeId);
+  const typedQty = Number(body.qty) || 1;
+  const qty = fractions && typedQty > 0 ? typedQty : Math.max(1, typedQty);
   const totalCost = Math.round(Number(body.totalCost) || 0);
   const totalUsd = Number(body.totalUsd) > 0 ? Number(body.totalUsd) : null;
   const initialPayment = Math.max(0, Math.round(Number(body.initialPayment) || 0));
@@ -56,13 +58,16 @@ export async function POST(req: NextRequest) {
   if (productId) {
     product = await prisma.product.findFirst({ where: { id: productId, storeId: session.storeId } });
     if (!product) return NextResponse.json({ error: "Mahsulot topilmadi" }, { status: 400 });
+    if (!fitsUnit(qty, product.unit, fractions)) return NextResponse.json({ error: misfitMessage(product.unit, fractions) }, { status: 400 });
     const available = await branchStockQty(prisma, product.id, branchId);
     if (available < qty) {
       return NextResponse.json(
-        { error: `Bu filialda yetarli mahsulot yo'q (${available} dona qoldi)` },
+        { error: `Bu filialda yetarli mahsulot yo'q (${available} ${product.unit} qoldi)` },
         { status: 400 }
       );
     }
+  } else if (!fitsUnit(qty, null, fractions)) {
+    return NextResponse.json({ error: misfitMessage(null, fractions) }, { status: 400 });
   }
 
   const order = await prisma.$transaction(async (tx) => {

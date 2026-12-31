@@ -5,7 +5,8 @@ import { branchWhere, getScope } from "@/lib/scope";
 import { withBranchStock } from "@/lib/stock";
 import { getUsdRate } from "@/lib/usdRate";
 import { parseSupplierInput } from "@/lib/supplierInput";
-import { lineTotal, sumQty } from "@/lib/qty";
+import { lineTotal } from "@/lib/qty";
+import { totalOf } from "@/lib/units";
 
 export async function GET() {
   const scope = await getScope();
@@ -34,7 +35,7 @@ export async function GET() {
     ? await withBranchStock(
         await prisma.product.findMany({
           where: { id: { in: productIds } },
-          select: { id: true, stock: true, costPrice: true },
+          select: { id: true, unit: true, stock: true, costPrice: true },
         }),
         scope.branchId
       )
@@ -43,7 +44,7 @@ export async function GET() {
 
   const rows = suppliers.map((s) => {
     const distinctProducts = new Set(s.receipts.map((r) => r.productId ?? r.productName)).size;
-    const totalUnits = sumQty(s.receipts);
+    const received = totalOf(s.receipts.map((r) => ({ qty: r.qty, unit: r.productId ? productMap.get(r.productId)?.unit : null })));
     const totalAmount = s.receipts.reduce((sum, r) => sum + r.totalCost, 0);
     const totalUsd = s.receipts.reduce((sum, r) => sum + (r.currency === "usd" ? (r.costUsd ?? 0) : 0), 0);
     const paid = s.receipts.reduce(
@@ -79,7 +80,7 @@ export async function GET() {
       phone: s.phone,
       markupPercent: s.markupPercent,
       distinctProducts,
-      totalUnits,
+      received,
       totalAmount,
       totalUsd,
       cash,

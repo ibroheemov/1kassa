@@ -30,7 +30,7 @@ export async function repeatedSale(id: string, storeId: string, requestHash: str
       canceled: true,
       total: true,
       creditDebt: { select: { id: true } },
-      items: { select: { name: true, qty: true, price: true }, orderBy: { id: "asc" } },
+      items: { select: { name: true, qty: true, unit: true, price: true }, orderBy: { id: "asc" } },
     },
   });
   if (!sale) return null;

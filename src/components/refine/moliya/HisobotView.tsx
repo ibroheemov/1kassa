@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, Info, Loader2, Package, PackageX, TrendingUp, TriangleAlert, Wallet } from "lucide-react";
 import Link from "next/link";
 import { formatCompact, formatSom } from "@/lib/format";
+import { qtyText } from "@/lib/units";
 import { todayYmd } from "@/lib/debtBook";
 import { monthRange, rangeLabel } from "@/lib/dateRange";
 import { DateRangePicker } from "../DateRangePicker";
@@ -18,7 +19,7 @@ type Report = {
   writtenOff: number;
   cashShortage: number;
   netProfit: number;
-  uncosted: { name: string; qty: number; amount: number }[];
+  uncosted: { name: string; qty: number; unit: string; amount: number }[];
   paymentBreakdown: { method: string; amount: number; pct: number }[];
 };
 
@@ -100,7 +101,7 @@ function ProfitCard({ report, periodText }: { report: Report | null; periodText:
             {uncosted.map((p, i) => (
               <li key={`${p.name}-${i}`}>
                 <span className="rf-ellipsis">{p.name}</span>
-                <em>{p.qty} dona</em>
+                <em>{qtyText(p.qty, p.unit)}</em>
                 <b className="mono">{formatSom(p.amount)}</b>
               </li>
             ))}

@@ -51,6 +51,7 @@ import { BillingLockProvider, type BillingLock } from "./billingLock";
 import { MenuIcon, MobileNav } from "./MobileNav";
 import { PinLock } from "./PinLock";
 import { UpdateBanner } from "./UpdateBanner";
+import { FractionsProvider } from "./QtyInput";
 import { usePinLock } from "@/lib/pin";
 import { useOfflineApp } from "@/lib/offlineApp";
 import { SidebarMenuEditor } from "./SidebarMenuEditor";
@@ -487,6 +488,7 @@ export function RefineShell({
           <div className="sb-foot">
             {branchSwitcher && <BranchSwitcher branches={branchSwitcher.branches} activeId={branchSwitcher.activeId} />}
             {subscription && <SidebarSubscription data={subscription} />}
+            <UpdateBanner version={version} />
             {/* Cashier logins can't open Sozlamalar, so their sign-out and theme stay here; everyone else finds them in Sozlamalar. */}
             {kassaOnly && (
               <>
@@ -537,12 +539,13 @@ export function RefineShell({
 
         <div className="main">
           <main className="content">
-            <BillingLockProvider value={billingLock ?? NO_LOCK}>{children}</BillingLockProvider>
+            <FractionsProvider value={features.fractionalQty}>
+              <BillingLockProvider value={billingLock ?? NO_LOCK}>{children}</BillingLockProvider>
+            </FractionsProvider>
           </main>
         </div>
         <DeliveryToasts reminders={shellAlerts.reminders} now={shellAlerts.now} onAcknowledge={shellAlerts.acknowledge} />
       </div>
-      <UpdateBanner version={version} />
       <MobileNav kassaOnly={kassaOnly} labels={layout?.labels} menuOpen={menuAt === pathname} onMenu={(open) => setMenuAt(open ? pathname : null)} />
     </div>
   );

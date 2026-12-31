@@ -5,15 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ChevronLeft, Download, MoreHorizontal, PackageMinus, Pencil, Trash2, X, XCircle } from "lucide-react";
 import toast from "@/lib/i18n/toast";
+import { totalOf, totalText } from "@/lib/units";
 import { formatCompact, formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import { WRITE_OFF_REASONS, WRITE_OFF_REASON_LABEL, type WriteOffDetail } from "@/lib/writeOff";
 import { RfField, RfModal, RfSelect } from "../RfModal";
 import { Hero, exportCsv } from "../xodimlar/shared";
 import { CardsToggle, EmptyState, HeroRow, ToolMenu, ToolSearch, useCardsHidden } from "./OmborChrome";
 import { writeOffStatusBadge } from "./WriteOffsListView";
-import { lineTotal, sumQty } from "@/lib/qty";
+import { formatQty, lineTotal, roundQty, sumQty } from "@/lib/qty";
 import "../ombor.css";
 import "./inventarizatsiya.css";
+import { QtyNumberInput } from "../QtyInput";
 
 type BranchProduct = { id: string; name: string; sku: string; unit: string; costPrice: number; price: number; stock: number };
 
@@ -119,10 +121,10 @@ export function WriteOffDetailView({
   function addProduct(p: BranchProduct) {
     changeLines((prev) => {
       const at = prev.findIndex((l) => l.productId === p.id);
-      if (at >= 0) return prev.map((l, i) => (i === at ? { ...l, qty: Math.min(p.stock, l.qty + 1) } : l));
+      if (at >= 0) return prev.map((l, i) => (i === at ? { ...l, qty: Math.min(p.stock, roundQty(l.qty + 1)) } : l));
       return [
         ...prev,
-        { productId: p.id, name: p.name, sku: p.sku, unit: p.unit || "dona", qty: 1, costPrice: p.costPrice, salePrice: p.price },
+        { productId: p.id, name: p.name, sku: p.sku, unit: p.unit || "dona", qty: Math.min(1, p.stock), costPrice: p.costPrice, salePrice: p.price },
       ];
     });
     setQuery("");
@@ -202,6 +204,8 @@ export function WriteOffDetailView({
     setEditOpen(false);
   }
 
+  const goods = totalOf(lines);
+
   function exportRows() {
     exportCsv(
       `hisobdan-chiqarish-${writeOff.code}.csv`,
@@ -242,7 +246,7 @@ export function WriteOffDetailView({
       </div>
 
       <HeroRow id="wo-doc-kpis" hidden={cardsHidden}>
-        <Hero tone="primary" label="Pozitsiyalar" value={formatNumber(lines.length)} unit="xil" foot={`${formatNumber(totals.qty)} dona mahsulot`} />
+        <Hero tone="primary" label="Pozitsiyalar" value={formatNumber(lines.length)} unit="xil" foot={goods.unit === null ? "Turli birliklarda" : <>{totalText(goods)} mahsulot</>} />
         <Hero tone="secondary" label="Tan narxda" value={formatCompact(totals.cost)} unit="UZS" foot="Ombor uchun zarar" />
         <Hero tone="brand" label="Sotuv narxida" value={formatCompact(totals.sale)} unit="UZS" foot="Yo‘qotilgan savdo" />
       </HeroRow>
@@ -270,7 +274,7 @@ export function WriteOffDetailView({
                     <div className="sv-cell" style={{ flex: 1 }}>
                       <b>{p.name}</b>
                       <span className="mono">
-                        {p.sku} · Mavjud: {formatNumber(p.stock)} {p.unit}
+                        {p.sku} · Mavjud: {formatQty(p.stock)} {p.unit}
                       </span>
                     </div>
                   </button>
@@ -348,28 +352,25 @@ export function WriteOffDetailView({
                       </td>
                       {isNew && (
                         <td className="r mono">
-                          {formatNumber(have)} {l.unit}
+                          {formatQty(have)} {l.unit}
                         </td>
                       )}
                       <td className="r">
                         {isNew ? (
                           <span className={`control control-sm wo-qty${over ? " is-error" : ""}`}>
-                            <input
-                              type="number"
-                              min={1}
+                            <QtyNumberInput
                               max={have || undefined}
-                              inputMode="numeric"
+                              unit={l.unit}
                               value={l.qty}
                               aria-label={`${l.name}: miqdor`}
-                              onChange={(e) => {
-                                const qty = Math.max(1, Math.floor(Number(e.target.value) || 1));
-                                changeLines((prev) => prev.map((x) => (x.productId === l.productId ? { ...x, qty } : x)));
-                              }}
+                              onChange={(qty) =>
+                                changeLines((prev) => prev.map((x) => (x.productId === l.productId ? { ...x, qty } : x)))
+                              }
                             />
                           </span>
                         ) : (
                           <span className="mono">
-                            {formatNumber(l.qty)} {l.unit}
+                            {formatQty(l.qty)} {l.unit}
                           </span>
                         )}
                       </td>
@@ -425,7 +426,7 @@ export function WriteOffDetailView({
         }
       >
         <p className="t-body-sm">
-          «{writeOff.branchName}» filialidan {formatNumber(totals.qty)} dona mahsulot ({formatSom(totals.cost)} tan narxda)
+          «{writeOff.branchName}» filialidan {totalText(goods)} mahsulot ({formatSom(totals.cost)} tan narxda)
           ombordan chiqariladi. Yakunlangan hujjatni o‘zgartirib bo‘lmaydi.
         </p>
         {overStock.length > 0 && (

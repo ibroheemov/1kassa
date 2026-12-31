@@ -26,9 +26,16 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/suppliers/[i
     },
     orderBy: { createdAt: "desc" },
   });
+  const products = await prisma.product.findMany({
+    where: { id: { in: receipts.flatMap((r) => r.productId ?? []) }, storeId: session.storeId },
+    select: { id: true, unit: true },
+  });
+  const unitOf = new Map(products.map((p) => [p.id, p.unit]));
 
   type ProductEntry = {
     productName: string;
+    /** Null when the product was deleted or typed by hand. */
+    unit: string | null;
     qty: number;
     totalCost: number;
     usdAmount: number;
@@ -68,6 +75,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/suppliers/[i
     const productKey = r.productId ?? r.productName;
     const product = group.products.get(productKey) ?? {
       productName: r.productName,
+      unit: (r.productId && unitOf.get(r.productId)) || null,
       qty: 0,
       totalCost: 0,
       usdAmount: 0,

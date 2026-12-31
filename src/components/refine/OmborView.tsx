@@ -34,6 +34,7 @@ import { NoImageIcon } from "@/components/ui/NoImageIcon";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { PeriodSelect } from "@/components/pos/PeriodSelect";
 import type { PeriodValue } from "@/lib/period";
+import { totalOf, totalParts } from "@/lib/units";
 import { periodToParams, toMonthInputValue } from "@/lib/period";
 import { formatCompact, formatDateTime, formatNumber, formatSom, formatUsd } from "@/lib/format";
 import { productImages } from "@/lib/productImages";
@@ -331,7 +332,8 @@ export function OmborView({
 
   // Types are different products; units are how many pieces of them there are.
   const typesInStock = initialProducts.filter((p) => p.stock > 0).length;
-  const unitsInStock = initialProducts.reduce((sum, p) => sum + Math.max(0, p.stock), 0);
+  const stockTotal = totalOf(initialProducts.filter((p) => p.stock > 0).map((p) => ({ qty: p.stock, unit: p.unit })));
+  const [inStock, inStockUnit] = totalParts(stockTotal);
 
   const usdSub = usdRateInfo
     ? usdRateInfo.source === "cbu"
@@ -356,8 +358,10 @@ export function OmborView({
         <div className="card kpi sv-kpi sv-hero sv-hero-brand">
           <div className="sv-kpi-body">
             <span className="kpi-label">Ombordagi qoldiq</span>
-            <span className="kpi-val">{formatNumber(unitsInStock)}<small>dona</small></span>
-            <span className="kpi-foot">{formatNumber(typesInStock)} turdagi mahsulotning jami soni</span>
+            <span className="kpi-val">{inStock}<small>{inStockUnit}</small></span>
+            <span className="kpi-foot">
+              {stockTotal.unit === null ? "Turli birliklarda" : <>{formatNumber(typesInStock)} turdagi mahsulotning jami soni</>}
+            </span>
           </div>
         </div>
         <div

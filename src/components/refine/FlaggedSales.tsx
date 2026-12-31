@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Check, Info, Loader2, PackageX, Receipt, Undo2, Wallet } from "lucide-react";
 import { formatDateTime, formatNumber, formatSom } from "@/lib/format";
+import { qtyText } from "@/lib/units";
 import { receiptNumber } from "@/lib/receipt";
 import type { FlaggedSale, FlaggedSales as Answer } from "@/lib/saleIssues";
 import type { SaleListRow } from "@/lib/salesList";
@@ -40,10 +41,10 @@ export function FlaggedSales({ initial, onReceipt }: { initial: number; onReceip
 function explain(issue: FlaggedSale["issues"][number], cash: number): [title: string, hint: string] {
   switch (issue.kind) {
     case "OVERSOLD":
-      return [`Omborda ${issue.qty} dona yetmadi`, `Hozirgi qoldiq: ${issue.stockNow}. Mahsulotni sanab, qoldiqni to‘g‘rilang`];
+      return [`Omborda ${qtyText(issue.qty ?? 0, issue.unit)} yetmadi`, `Hozirgi qoldiq: ${issue.stockNow}. Mahsulotni sanab, qoldiqni to‘g‘rilang`];
     case "STOCK_COUNTED":
       return [
-        `${issue.qty} dona ikki marta ayrilgan bo‘lishi mumkin`,
+        `${qtyText(issue.qty ?? 0, issue.unit)} ikki marta ayrilgan bo‘lishi mumkin`,
         `Savdo yetib kelguncha ombor sanab bo‘lingan. Hozirgi qoldiq: ${issue.stockNow}. Mahsulotni qayta sanang`,
       ];
     case "SHIFT":

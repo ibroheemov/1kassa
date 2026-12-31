@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { defaultOrderName, listSupplierOrders } from "@/lib/supplierOrder";
 import { lineTotal } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { lineQty, normalizeUnit } from "@/lib/units";
 
 export async function GET() {
   const scope = await getScope();
@@ -55,6 +57,7 @@ export async function POST(req: NextRequest) {
   const note = typeof body.note === "string" && body.note.trim() ? body.note.trim().slice(0, 1000) : null;
   const fromFile = Boolean(body.fromFile);
 
+  const fractions = await fractionsOn(scope.storeId);
   const rawItems = Array.isArray(body.items) ? (body.items as RawOrderItem[]) : [];
   const storeProducts = rawItems.length
     ? await prisma.product.findMany({
@@ -71,8 +74,11 @@ export async function POST(req: NextRequest) {
       const skuRaw = typeof raw.sku === "string" ? raw.sku.trim() : "";
       const matched = (pid ? byId.get(pid) : undefined) ?? (skuRaw ? bySku.get(skuRaw.toLowerCase()) : undefined);
       const productName = (typeof raw.productName === "string" ? raw.productName.trim() : "") || matched?.name || "";
-      const orderedQty = Math.max(1, Math.round(Number(raw.orderedQty) || 0));
-      if (!productName || !orderedQty) return null;
+      if (!productName) return null;
+      // Goods from the catalog are counted in their own unit; others in the one typed or found in the file.
+      const typedUnit = (typeof raw.unit === "string" && raw.unit.trim()) || matched?.unit || "dona";
+      const unit = !fractions ? typedUnit : (matched?.unit ?? normalizeUnit(typedUnit));
+      const orderedQty = lineQty(raw.orderedQty, unit, fractions);
 
       const costUsd = currency === "usd" ? Math.max(0, Number(raw.costUsd) || 0) : null;
       const unitCostSom =
@@ -85,7 +91,7 @@ export async function POST(req: NextRequest) {
         productId: matched?.id ?? null,
         productName,
         sku: skuRaw || matched?.sku || null,
-        unit: (typeof raw.unit === "string" && raw.unit.trim()) || matched?.unit || "dona",
+        unit,
         orderedQty,
         receivedQty: 0,
         costPrice: unitCostSom,

@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { getWriteOffDetail, isWriteOffReason } from "@/lib/writeOff";
 import { roundQty } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { roundToUnit } from "@/lib/units";
 
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/write-offs/[id]">) {
   const scope = await getScope();
@@ -37,13 +39,21 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/write-offs
   const comment =
     typeof body.comment === "string" ? body.comment.trim().slice(0, 1000) || null : existing.comment;
 
-  // Lines: one per product, positive whole quantities.
+  // Lines: one per product, positive quantities in the product's unit.
   let lines: { productId: string; qty: number }[] | null = null;
   if (Array.isArray(body.items)) {
+    const items = body.items as ItemInput[];
+    const fractions = await fractionsOn(scope.storeId);
+    const units = new Map(
+      (await prisma.product.findMany({
+        where: { storeId: scope.storeId, id: { in: items.map((raw) => raw?.productId).filter((pid) => typeof pid === "string") } },
+        select: { id: true, unit: true },
+      })).map((p) => [p.id, p.unit])
+    );
     const byProduct = new Map<string, number>();
-    for (const raw of body.items as ItemInput[]) {
+    for (const raw of items) {
       const productId = typeof raw?.productId === "string" ? raw.productId : "";
-      const qty = Math.floor(Number(raw?.qty));
+      const qty = roundToUnit(raw?.qty, units.get(productId) ?? "dona", fractions);
       if (!productId || !Number.isFinite(qty) || qty <= 0) continue;
       byProduct.set(productId, roundQty((byProduct.get(productId) ?? 0) + qty));
     }

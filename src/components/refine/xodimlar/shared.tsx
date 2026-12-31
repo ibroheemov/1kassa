@@ -48,7 +48,7 @@ export function Hero({
   label: string;
   value: ReactNode;
   unit?: string;
-  foot?: string;
+  foot?: ReactNode;
   /** A small button in the card's top-right corner (e.g. edit the balance). */
   action?: ReactNode;
 }) {

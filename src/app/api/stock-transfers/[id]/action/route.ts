@@ -4,6 +4,8 @@ import { getScope } from "@/lib/scope";
 import { changeStock } from "@/lib/stock";
 import { getTransferDetail } from "@/lib/transfers";
 import { roundQty } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { roundToUnit, qtyText } from "@/lib/units";
 
 class TransferActionError extends Error {}
 
@@ -40,7 +42,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/stock-trans
           });
           if (left.qty < 0) {
             throw new TransferActionError(
-              `${item.name}: jo‘natuvchi filialda yetarli emas (${roundQty(left.qty + item.qty)} dona bor)`
+              `${item.name}: jo‘natuvchi filialda yetarli emas (${qtyText(roundQty(left.qty + item.qty), item.unit)} bor)`
             );
           }
         }
@@ -61,11 +63,13 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/stock-trans
       if (transfer.status !== "PENDING" && transfer.status !== "VERIFYING") {
         throw new TransferActionError("Bu transferni qabul qilib bo‘lmaydi");
       }
+      const fractions = await fractionsOn(scope.storeId);
+      const unitOf = new Map(transfer.items.map((item) => [item.id, item.unit]));
       const receivedMap = new Map<string, number>();
       if (Array.isArray(body.items)) {
         for (const row of body.items as { itemId?: unknown; receivedQty?: unknown }[]) {
           if (typeof row.itemId === "string") {
-            receivedMap.set(row.itemId, Math.max(0, Math.round(Number(row.receivedQty) || 0)));
+            receivedMap.set(row.itemId, Math.max(0, roundToUnit(row.receivedQty, unitOf.get(row.itemId) ?? "dona", fractions)));
           }
         }
       }

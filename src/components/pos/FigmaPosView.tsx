@@ -31,7 +31,9 @@ import { isValidUzPhone } from "@/lib/phone";
 import { ShiftStatus } from "../shift/ShiftGate";
 import { SwipeCard } from "./SwipeCard";
 import { useIsPhone } from "./useIsPhone";
-import { lineTotal as lineSum } from "@/lib/qty";
+import { cleanQty, lineTotal as lineSum, parseQty } from "@/lib/qty";
+import { PerUnit } from "./PerUnit";
+import { allowsFractions, qtyText, sellableQty, shownUnit, totalText, type QtyTotal } from "@/lib/units";
 import "./FigmaPosView.css";
 import "./pos-mobile.css";
 
@@ -89,7 +91,7 @@ type FigmaPosViewProps = {
   activeBasketIndex: number;
   subtotal: number;
   total: number;
-  totalQty: number;
+  cartTotal: QtyTotal;
   discountValue: number;
   discountUnit: "percent" | "amount";
   discountAmount: number;
@@ -289,39 +291,52 @@ function QuantityInput({
   name,
   qty,
   stock,
+  unit,
+  fractions,
   onQty,
   onOverStock,
 }: {
   name: string;
   qty: number;
   stock: number;
+  unit: string;
+  /** The store's “Kasr miqdorlar” switch. */
+  fractions: boolean;
   onQty: (qty: number) => void;
   onOverStock: () => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const cancelled = useRef(false);
+  /** What the field held when it was entered: a product scanned meanwhile changes `qty`, which must not be put back. */
+  const before = useRef("");
+  const decimals = fractions && allowsFractions(unit);
+  const shown = shownUnit(unit);
+  const value = draft ?? String(qty);
 
   function save() {
-    const typed = Number(draft ?? "");
-    if (!cancelled.current && typed > 0 && typed !== qty) {
+    const typed = parseQty(draft ?? "") ?? 0;
+    if (!cancelled.current && draft !== before.current && typed > 0 && typed !== qty) {
       if (typed > stock) onOverStock();
       onQty(Math.min(typed, stock));
     }
     setDraft(null);
   }
 
-  return (
+  const input = (
     <input
       className="mono"
-      inputMode="numeric"
-      value={draft ?? String(qty)}
+      style={shown ? { width: `${Math.max(value.length, 1) + 0.5}ch` } : undefined}
+      inputMode={decimals ? "decimal" : "numeric"}
+      value={value}
       aria-label={`${name} miqdori`}
+      data-quantity=""
       onFocus={(event) => {
         cancelled.current = false;
+        before.current = String(qty);
         setDraft(String(qty));
         event.currentTarget.select();
       }}
-      onChange={(event) => setDraft(event.target.value.replace(/\D/g, ""))}
+      onChange={(event) => setDraft(fractions ? cleanQty(event.target.value, decimals) : event.target.value.replace(/\D/g, ""))}
       onBlur={save}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== "Escape") return;
@@ -331,7 +346,20 @@ function QuantityInput({
       }}
     />
   );
+
+  // The unit stands beside the number, out of the typed text; a tap anywhere between the buttons starts typing.
+  return shown ? (
+    <label className="figma-quantity-field">
+      {input}
+      <span>{shown}</span>
+    </label>
+  ) : (
+    input
+  );
 }
+
+/** As long as the phone cart's way down in pos-mobile.css. */
+const SHEET_CLOSE_MS = 240;
 
 /** How long a debt is given for, in one tap. */
 const DEBT_TERMS: [string, (today: string) => string][] = [
@@ -411,7 +439,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   // On a phone the cart and the payment are two screens. "back" is the cart reached from payment, which slides in.
   const isPhone = useIsPhone();
   const [step, setStep] = useState<"cart" | "pay" | "back">("cart");
-  if (step === "pay" && !props.cart.length) setStep("back");
   const payStep = isPhone && step === "pay" && props.cart.length > 0;
 
   // The product view: products fill the middle, the cart takes the right panel, and payment is one step further.
@@ -423,7 +450,25 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   if (returned && (paying || !props.cart.length)) setReturned(false);
   // On a phone the cart is a sheet that comes up over the products.
   const [phoneCart, setPhoneCart] = useState(false);
-  if (phoneCart && !props.cart.length) setPhoneCart(false);
+  // It stays on screen while it slides back down, also when its last line was taken out.
+  const [sheetClosing, setSheetClosing] = useState(false);
+  if (step === "pay" && !props.cart.length) {
+    // Paid: the payment screen covers the sheet, so there is nothing to slide.
+    setStep("back");
+    setPhoneCart(false);
+  } else if (phoneCart && !props.cart.length && !sheetClosing) setSheetClosing(true);
+  useEffect(() => {
+    if (!sheetClosing) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = setTimeout(
+      () => {
+        setPhoneCart(false);
+        setSheetClosing(false);
+      },
+      still ? 0 : SHEET_CLOSE_MS
+    );
+    return () => clearTimeout(timer);
+  }, [sheetClosing]);
   const showCatalog = catalog;
   const cartSheet = catalog && isPhone && phoneCart && !payStep;
   const [categorySlot, setCategorySlot] = useState<HTMLDivElement | null>(null);
@@ -695,7 +740,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
       {
         title: draft.kind === "POSTPONED" ? "Kechiktirish" : "Qoralama",
         number: formatDraftNumber(draft.number),
-        items: draft.lines.map((line) => ({ name: line.product.name, qty: line.qty, price: props.unitPrice(line) })),
+        items: draft.lines.map((line) => ({ name: line.product.name, qty: line.qty, unit: line.product.unit, price: props.unitPrice(line) })),
         total: draft.total,
         customerName: draft.customerName,
         note: draft.note,
@@ -820,7 +865,9 @@ export function FigmaPosView(props: FigmaPosViewProps) {
         <QuantityInput
           name={line.product.name}
           qty={line.qty}
-          stock={line.product.stock}
+          stock={sellableQty(line.product, props.features.fractionalQty)}
+          unit={line.product.unit}
+          fractions={props.features.fractionalQty}
           onQty={(qty) => props.changeQty(line.product.id, qty - line.qty)}
           onOverStock={() => warnStockLimit(line.product)}
         />
@@ -834,6 +881,15 @@ export function FigmaPosView(props: FigmaPosViewProps) {
         </button>
       </div>
     );
+  }
+
+  /** "18,000 so‘m / kg" under a name in the cart; pieces have none, as before. */
+  function unitPriceNote(line: CartLine) {
+    return shownUnit(line.product.unit) ? (
+      <small className="figma-unit-price">
+        {formatFigmaAmount(props.unitPrice(line))} so‘m <PerUnit unit={line.product.unit} />
+      </small>
+    ) : null;
   }
 
   function lineTotal(line: CartLine) {
@@ -1021,7 +1077,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                 </div>
                 {isPhone && props.cart.length > 0 && (
                   <button type="button" className="figma-catalog-bar" onClick={() => setPhoneCart(true)}>
-                    <span>Savat: {props.totalQty} dona</span>
+                    <span>Savat: {totalText(props.cartTotal)}</span>
                     <strong>{formatFigmaAmount(props.total)} so‘m</strong>
                   </button>
                 )}
@@ -1045,7 +1101,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                       tone={avatarTone}
                       initials={customerInitials}
                     />
-                    <strong>{props.cart.length} pozitsiya · {props.totalQty} dona</strong>
+                    <strong>{props.cartTotal.unit === null ? totalText(props.cartTotal) : `${props.cart.length} pozitsiya · ${totalText(props.cartTotal)}`}</strong>
                     <span className="figma-receipt-id">Savat #{String(props.activeBasketIndex + 1).padStart(2, "0")}</span>
                   </div>
                 </div>
@@ -1101,13 +1157,14 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                           </span>
                           <span className="figma-product-info">
                             <strong title={line.product.name}>{line.product.name}</strong>
+                            {unitPriceNote(line)}
                             <small>
                               <FigmaIcon index={18} size={13} />
                               {selectedEmployeeName}
                               <i />
                               {line.product.unit.toLowerCase() === "xizmat"
                                 ? "Xizmat"
-                                : `Omborda: ${line.product.stock} dona`}
+                                : `Omborda: ${qtyText(line.product.stock, line.product.unit)}`}
                             </small>
                           </span>
                         </div>
@@ -1136,7 +1193,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                         {(remove) => (
                           <>
                             <span className="m-pill">
-                              {line.product.unit.toLowerCase() === "xizmat" ? "Xizmat" : `${line.product.stock} dona`}
+                              {line.product.unit.toLowerCase() === "xizmat" ? "Xizmat" : qtyText(line.product.stock, line.product.unit)}
                             </span>
                             <div className="m-img">
                               {line.product.imageUrl ? (
@@ -1153,7 +1210,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                               </svg>
                             </button>
                             <div className="m-meta">
-                              {formatFigmaAmount(props.unitPrice(line))} so‘m · {selectedEmployeeName}
+                              {formatFigmaAmount(props.unitPrice(line))} so‘m <PerUnit unit={line.product.unit} /> · {selectedEmployeeName}
                             </div>
                             {lineTotal(line)}
                             {quantityStepper(line)}
@@ -1220,13 +1277,13 @@ export function FigmaPosView(props: FigmaPosViewProps) {
             </div>
           </section>
 
-          {cartSheet && <div className="figma-sheet-scrim" onClick={() => setPhoneCart(false)} aria-hidden="true" />}
+          {cartSheet && <div className={`figma-sheet-scrim${sheetClosing ? " is-closing" : ""}`} onClick={() => setSheetClosing(true)} aria-hidden="true" />}
 
-          <aside className={`figma-checkout${cartSheet ? " is-sheet" : ""}${sideCart ? " is-side-cart" : ""}${catalog && !isPhone && paying ? " is-side-pay" : ""}${sideCart && returned ? " is-returned" : ""}`}>
+          <aside className={`figma-checkout${cartSheet ? ` is-sheet${sheetClosing ? " is-closing" : ""}` : ""}${sideCart ? " is-side-cart" : ""}${catalog && !isPhone && paying ? " is-side-pay" : ""}${sideCart && returned ? " is-returned" : ""}`}>
             {sideCart && (
               <div className="figma-side-cart">
                 <div className="figma-side-head">
-                  <h2>Savat{props.cart.length > 0 && <small>{props.totalQty} dona</small>}</h2>
+                  <h2>Savat{props.cart.length > 0 && <small>{totalText(props.cartTotal)}</small>}</h2>
                   {props.cart.length > 0 && (
                     <button type="button" className="figma-side-clear" onClick={() => setClearConfirmOpen(true)}>
                       <Trash2 size={16} aria-hidden="true" />
@@ -1235,7 +1292,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   )}
                   {cartSheet && (
                     <>
-                      <button type="button" className="figma-sheet-close" onClick={() => setPhoneCart(false)} aria-label="Savatni yopish">
+                      <button type="button" className="figma-sheet-close" onClick={() => setSheetClosing(true)} aria-label="Savatni yopish">
                         <ChevronDown size={22} aria-hidden="true" />
                       </button>
                       <SellerSelect
@@ -1263,6 +1320,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                       <button type="button" className="figma-remove-line" onClick={() => props.removeLine(line.product.id)} aria-label={`${line.product.name}ni savatdan olib tashlash`}>
                         <X size={18} aria-hidden="true" />
                       </button>
+                      {unitPriceNote(line)}
                       {quantityStepper(line)}
                       {lineTotal(line)}
                     </li>
@@ -1757,7 +1815,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
 
             <div className="figma-checkout-footer">
               <div className="figma-summary-row">
-                <span>Oraliq jami <small>{props.totalQty} dona</small></span>
+                <span>Oraliq jami <small>{totalText(props.cartTotal)}</small></span>
                 <strong>{formatFigmaAmount(props.subtotal)} UZS</strong>
               </div>
               <div className="figma-summary-row">

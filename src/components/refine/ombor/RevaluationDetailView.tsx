@@ -32,6 +32,7 @@ import { revaluationStatusBadge } from "./RevaluationsListView";
 import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
+import { formatQty } from "@/lib/qty";
 
 type ColKey = "name" | "sku" | "rate" | "cost" | "sale" | "markup" | "stock";
 
@@ -282,11 +283,12 @@ export function RevaluationDetailView({
       "Eski sotuv narxi": i.oldSalePrice,
       "Yangi sotuv narxi": i.newSalePrice ?? "",
       Miqdori: i.stockQty,
+      Birlik: i.unit,
       Tanlangan: i.selected ? "Ha" : "Yo'q",
     }));
     const sheet = XLSX.utils.json_to_sheet(rows);
     sheet["!cols"] = [
-      { wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 10 },
+      { wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 8 }, { wch: 10 },
     ];
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, sheet, "QaytaBaholash");
@@ -444,7 +446,7 @@ export function RevaluationDetailView({
           <div className="card kpi sv-kpi sv-hero sv-hero-brand">
             <div className="sv-kpi-body">
               <span className="kpi-label">Nomlar</span>
-              <span className="kpi-val">{formatNumber(rev.selectedCount)}<small>dona</small></span>
+              <span className="kpi-val">{formatNumber(rev.selectedCount)}<small>xil</small></span>
             </div>
           </div>
           <div className="card kpi sv-kpi sv-hero sv-hero-secondary">
@@ -675,7 +677,7 @@ export function RevaluationDetailView({
                         </td>
                       )}
                       {visibleCols.has("stock") && (
-                        <td className="r mono">{formatNumber(item.stockQty)} {item.unit}</td>
+                        <td className="r mono">{formatQty(item.stockQty)} {item.unit}</td>
                       )}
                     </tr>
                   );

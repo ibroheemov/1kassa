@@ -12,7 +12,8 @@ import { resolveFeatures } from "@/lib/features";
 import { INSTALLMENT_MONTHS, installmentUnitPrice, type InstallmentMonths, MAX_MARKUP_PERCENT } from "@/lib/installment";
 import { addMonths, buildSchedule, isYmd } from "@/lib/installmentPlan";
 import { dueDateFromYmd, isValidYmd, todayYmd } from "@/lib/debtBook";
-import { isWholeQty, lineTotal } from "@/lib/qty";
+import { lineTotal } from "@/lib/qty";
+import { fitsUnit, misfitMessage, qtyText, timesText } from "@/lib/units";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -134,7 +135,7 @@ async function createSale(scope: Scope, body: any, named?: { id: string; request
   if (!items.length) {
     return NextResponse.json({ error: "Savatcha bo'sh" }, { status: 400 });
   }
-  if (!items.every((item) => isWholeQty(item.qty) && item.qty > 0)) {
+  if (!items.every((item) => typeof item.qty === "number" && item.qty > 0)) {
     return NextResponse.json({ error: "Mahsulot soni butun musbat son bo‘lsin" }, { status: 400 });
   }
   const work = await workDrawer(session, branchId);
@@ -153,17 +154,22 @@ async function createSale(scope: Scope, body: any, named?: { id: string; request
     where: { id: { in: productIds }, storeId: session.storeId },
   });
   const productMap = new Map(products.map((p) => [p.id, p]));
+  const fractions = resolveFeatures(store?.features).fractionalQty;
 
   for (const item of items) {
     const product = productMap.get(item.productId);
     if (!product) {
       return NextResponse.json({ error: "Mahsulot topilmadi" }, { status: 400 });
     }
+    if (!fitsUnit(item.qty, product.unit, fractions)) {
+      const error = fractions ? `${product.name}: ${misfitMessage(product.unit, fractions)}` : "Mahsulot soni butun musbat son bo‘lsin";
+      return NextResponse.json({ error }, { status: 400 });
+    }
     // Only this branch's own stock can be sold.
     const available = await branchStockQty(prisma, product.id, branchId);
     if (available < item.qty) {
       return NextResponse.json(
-        { error: `${product.name} uchun bu filialda yetarli zaxira yo'q (${available} dona qoldi)` },
+        { error: `${product.name} uchun bu filialda yetarli zaxira yo'q (${qtyText(available, product.unit)} qoldi)` },
         { status: 400 }
       );
     }
@@ -292,7 +298,7 @@ async function createSale(scope: Scope, body: any, named?: { id: string; request
           customerId: debtor.id,
           debtorName: debtor.name,
           phone: debtor.phone,
-          item: saleItemsData.map((i) => (i.qty > 1 ? `${i.name} × ${i.qty}` : i.name)).join(", "),
+          item: saleItemsData.map((i) => (i.qty !== 1 ? `${i.name} × ${timesText(i.qty, i.unit)}` : i.name)).join(", "),
           totalAmount: creditAmount,
           dueDate: dueDateFromYmd(debt.dueDate),
         },
@@ -358,6 +364,6 @@ async function createSale(scope: Scope, body: any, named?: { id: string; request
     ok: true,
     saleId: sale.id,
     // The installment's own prices, for the receipt: the till only knows the ones without the markup.
-    ...(installment ? { total, items: saleItemsData.map((i) => ({ name: i.name, qty: i.qty, price: i.price })) } : {}),
+    ...(installment ? { total, items: saleItemsData.map((i) => ({ name: i.name, qty: i.qty, unit: i.unit, price: i.price })) } : {}),
   });
 }

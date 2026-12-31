@@ -38,6 +38,7 @@ export async function hydrateDrafts(storeId: string, rows: Row[], branchId: stri
     number: row.number,
     kind: row.kind,
     itemCount: row.itemCount,
+    positions: itemsOf(row).length,
     total: row.total,
     discountValue: row.discountValue,
     discountUnit: row.discountUnit === "amount" ? "amount" : "percent",

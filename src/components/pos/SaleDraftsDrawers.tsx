@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Download, Filter, Printer, Search, Trash2, X, Flag } from "lucide-react";
 import { formatSom } from "@/lib/format";
+import { timesText, totalCells, totalOf, totalText, type QtyTotal } from "@/lib/units";
 import { formatDraftNumber, isDraftExpired, type SaleDraftDto, type SaleDraftKindName, type SaleDraftLine } from "@/lib/saleDrafts";
 import { DatePicker } from "./DatePicker";
 import { lineTotal } from "@/lib/qty";
@@ -138,14 +139,14 @@ function SaleDraftsDrawerBody({
     !!filters.date || !!filters.customerId || (tab === "POSTPONED" && !(filters.active && filters.expired));
 
   function exportCsv() {
-    const header = ["Raqam", "Turi", "Sana", "Mijoz", "Kassir", "Birlik", "Summa", "Muddati", "Holat"];
+    const header = ["Raqam", "Turi", "Sana", "Mijoz", "Kassir", "Miqdor", "Birlik", "Summa", "Muddati", "Holat"];
     const rows = filtered.map((draft) => [
       formatDraftNumber(draft.number),
       KIND_TITLE[draft.kind],
       fmtDateTime(draft.createdAt),
       draft.customerName ?? "",
       draft.createdByName,
-      String(draft.itemCount),
+      ...totalCells(draftGoods(draft)).map(String),
       String(draft.total),
       draft.expiresAt ? fmtDateTime(draft.expiresAt) : "",
       draft.kind === "POSTPONED" ? (isDraftExpired(draft) ? "Muddati o'tgan" : "Faol") : "",
@@ -411,10 +412,17 @@ function StatusBadge({ draft }: { draft: SaleDraftDto }) {
   );
 }
 
+/** Products deleted since are only known by their number. */
+function draftGoods(draft: SaleDraftDto): QtyTotal {
+  return draft.lines.length < draft.positions
+    ? { qty: 0, unit: null, kinds: draft.positions }
+    : totalOf(draft.lines.map((line) => ({ qty: line.qty, unit: line.product.unit })));
+}
+
 function DraftRow({ draft, onOpen }: { draft: SaleDraftDto; onOpen: () => void }) {
   return (
     <button type="button" className="sd-row" onClick={onOpen}>
-      <span className="badge badge-primary sd-count">{draft.itemCount} birlik.</span>
+      <span className="badge badge-primary sd-count">{totalText(draftGoods(draft))}</span>
       <span className="sd-row-main">
         <b>
           {KIND_TITLE[draft.kind]} #{formatDraftNumber(draft.number)}
@@ -497,7 +505,7 @@ function DraftDetail({
                 <div className="sd-line" key={line.product.id}>
                   <div className="sd-line-main">
                     <b>
-                      {line.qty} <span className="muted">×</span> {line.product.name}
+                      {timesText(line.qty, line.product.unit)} <span className="muted">×</span> {line.product.name}
                     </b>
                     <small>{line.product.sku}</small>
                   </div>

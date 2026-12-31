@@ -9,6 +9,7 @@ import {
   Layers, Loader2, PackageMinus, PackageX, TrendingDown, Trophy, Wallet, type LucideIcon,
 } from "lucide-react";
 import { formatNumber, formatSom } from "@/lib/format";
+import { qtyText, totalText } from "@/lib/units";
 import { todayYmd } from "@/lib/debtBook";
 import { formatDay, rangeLabel, type DateRange } from "@/lib/dateRange";
 import type { ReportData, ReportKind } from "@/lib/reports";
@@ -326,14 +327,14 @@ function Top({ data }: { data: ReportData<"top"> }) {
       ) : (
         <>
           <Lead label="Mahsulotlardan foyda" value={formatSom(data.profit)}>
-            {formatNumber(data.count)} xil mahsulot, {formatNumber(data.qty)} dona sotildi
+            {formatNumber(data.count)} xil mahsulot, {totalText(data.sold)} sotildi
           </Lead>
           <Rows
             rows={rows.map((r, i) => ({
               key: `${by}${i}`,
               title: `${i + 1}. ${r.name}`,
-              hint: by === "profit" ? `${formatNumber(r.qty)} dona · tushum ${formatSom(r.revenue)}` : `Foyda ${formatSom(r.profit)}`,
-              value: by === "profit" ? formatSom(r.profit) : `${formatNumber(r.qty)} dona`,
+              hint: by === "profit" ? `${qtyText(r.qty, r.unit)} · tushum ${formatSom(r.revenue)}` : `Foyda ${formatSom(r.profit)}`,
+              value: by === "profit" ? formatSom(r.profit) : qtyText(r.qty, r.unit),
               bad: by === "profit" && r.profit < 0,
               bar: r[by] / max,
             }))}
@@ -381,7 +382,7 @@ function BelowCost({ data }: { data: ReportData<"below-cost"> }) {
         rows={data.rows.map((r) => ({
           key: r.id,
           title: r.name,
-          hint: `${formatDay(r.date)}${r.seller ? ` · ${r.seller}` : ""} · ${r.qty} dona`,
+          hint: <>{formatDay(r.date)}{r.seller ? ` · ${r.seller}` : ""} · {qtyText(r.qty, r.unit)}</>,
           value: r.loss > 0 ? `−${formatSom(r.loss)}` : "Foydasiz",
           bad: r.loss > 0,
           under: `${formatNumber(r.price)} / tannarx ${formatNumber(r.cost)}`,
@@ -406,7 +407,7 @@ function Unsold({ data }: { data: ReportData<"unsold"> }) {
           title: r.name,
           hint: r.lastSold ? `Oxirgi savdo: ${formatDay(r.lastSold)}` : "Hali sotilmagan",
           value: formatSom(r.value),
-          under: `${formatNumber(r.qty)} dona`,
+          under: qtyText(r.qty, r.unit),
         }))}
       />
       <More total={data.count} shown={data.rows.length} />
@@ -426,8 +427,8 @@ function RunningOut({ data }: { data: ReportData<"running-out"> }) {
         rows={data.rows.map((r) => ({
           key: r.id,
           title: r.name,
-          hint: r.sold ? `Oxirgi 30 kunda ${formatNumber(r.sold)} dona sotilgan` : "Oxirgi 30 kunda sotilmagan",
-          value: r.qty === 0 ? "Tugagan" : `${formatNumber(r.qty)} dona`,
+          hint: r.sold ? `Oxirgi 30 kunda ${qtyText(r.sold, r.unit)} sotilgan` : "Oxirgi 30 kunda sotilmagan",
+          value: r.qty === 0 ? "Tugagan" : qtyText(r.qty, r.unit),
           bad: r.qty === 0,
           under: r.qty > 0 && r.daysLeft !== null ? (r.daysLeft < 1 ? "1 kunga ham yetmaydi" : `≈ ${formatNumber(r.daysLeft)} kunga yetadi`) : undefined,
         }))}

@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { formatCompact, formatDate, formatNumber, formatSom } from "@/lib/format";
+import { qtyText, totalText, type QtyTotal } from "@/lib/units";
 import { formatUzLocalInput, isValidUzPhone } from "@/lib/phone";
 import { HeroCardsIcon, useKpiToggle } from "./xodimlar/shared";
 import "./sotuvlar.css";
@@ -27,7 +28,7 @@ type SupplierRow = {
   phone: string | null;
   markupPercent: number;
   distinctProducts: number;
-  totalUnits: number;
+  received: QtyTotal;
   totalAmount: number;
   totalUsd: number;
   cash: number;
@@ -41,7 +42,7 @@ type SupplierRow = {
 
 type ReceiptGroup = {
   date: string;
-  products: { productName: string; qty: number; totalCost: number; debt: number; debtUsd: number }[];
+  products: { productName: string; qty: number; unit: string | null; totalCost: number; debt: number; debtUsd: number }[];
   totalCost: number;
   debt: number;
   debtUsd: number;
@@ -599,7 +600,7 @@ function SupplierDrawer({
                 </div>
                 <div>
                   <dt>Mahsulotlar</dt>
-                  <dd>{formatNumber(supplier.distinctProducts)} xil · {formatNumber(supplier.totalUnits)} dona</dd>
+                  <dd>{formatNumber(supplier.distinctProducts)} xil{supplier.received.unit !== null && <> · {totalText(supplier.received)}</>}</dd>
                 </div>
                 <div>
                   <dt>Kirimlar soni</dt>
@@ -658,7 +659,7 @@ function SupplierDrawer({
                       {group.products.map((product) => (
                         <li key={product.productName}>
                           <span className="rf-ellipsis">{product.productName}</span>
-                          <span className="muted">{formatNumber(product.qty)} dona</span>
+                          <span className="muted">{qtyText(product.qty, product.unit)}</span>
                           <b className="mono">{formatNumber(product.totalCost)}</b>
                         </li>
                       ))}

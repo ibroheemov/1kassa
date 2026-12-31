@@ -1,7 +1,7 @@
 // Optional features of the New design. A store switches each one on in Sozlamalar; until then it stays hidden.
 // Turning a feature off only hides it: the data behind it (groups, tags, loyalty tiers, orders) is kept.
 
-export type FeatureKey = "requireShift" | "offlineSales" | "installments" | "wholesale" | "delivery" | "customerGroups" | "loyalty" | "debtBook" | "xaqdorlar" | "thirdParty" | "customerOrders";
+export type FeatureKey = "requireShift" | "offlineSales" | "installments" | "wholesale" | "delivery" | "customerGroups" | "loyalty" | "debtBook" | "xaqdorlar" | "thirdParty" | "customerOrders" | "fractionalQty";
 
 export type FeatureDefinition = {
   key: FeatureKey;
@@ -90,6 +90,13 @@ export const FEATURES: FeatureDefinition[] = [
     label: "Buyurtmalar",
     description: "Mijozlar bo‘limida “Buyurtmalar” sahifasi ochiladi: do‘kon sahifasidan va yetkazib berish uchun kelgan buyurtmalar, yangi buyurtma va yetkazish eslatmalari.",
     area: "Mijozlar",
+    default: false,
+  },
+  {
+    key: "fractionalQty",
+    label: "Kasr miqdorlar",
+    description: "Kg, litr, metr, m² va m³ da o‘lchanadigan tovarlar miqdorini kasr bilan kiritish mumkin (2,5 kg), o‘lchov birliklari ro‘yxati esa kengayadi.",
+    area: "Savdo",
     default: false,
   },
 ];

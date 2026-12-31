@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { roundQty } from "./qty";
+import { orderProgress, orderTotals } from "./units";
 
 export function formatOrderNumber(number: number) {
   return `#${String(number).padStart(6, "0")}`;
@@ -31,8 +31,10 @@ export type SupplierOrderListRow = {
   totalUsd: number;
   paidAmount: number;
   itemCount: number;
-  orderedQty: number;
-  receivedQty: number;
+  /** "2.5 / 10 kg", or how many kinds have fully come when the units differ. */
+  progress: string;
+  /** The same in numbers, for spreadsheets: 2.5 of 10 kg, or kinds. */
+  goods: { ordered: number; received: number; unit: string };
   createdByName: string;
   createdAt: string;
 };
@@ -45,7 +47,7 @@ export async function listSupplierOrders(storeId: string, branchId: string | nul
     include: {
       supplier: { select: { name: true, markupPercent: true } },
       branch: { select: { name: true } },
-      items: { select: { orderedQty: true, receivedQty: true } },
+      items: { select: { unit: true, orderedQty: true, receivedQty: true } },
     },
   });
 
@@ -70,8 +72,8 @@ export async function listSupplierOrders(storeId: string, branchId: string | nul
     totalUsd: row.totalUsd,
     paidAmount: row.paidAmount,
     itemCount: row.items.length,
-    orderedQty: roundQty(row.items.reduce((sum, i) => sum + i.orderedQty, 0)),
-    receivedQty: roundQty(row.items.reduce((sum, i) => sum + i.receivedQty, 0)),
+    progress: orderProgress(row.items),
+    goods: orderTotals(row.items),
     createdByName: row.createdByName,
     createdAt: row.createdAt.toISOString(),
   }));
@@ -114,8 +116,6 @@ export type SupplierOrderDetail = {
   totalCost: number;
   totalUsd: number;
   paidAmount: number;
-  orderedQty: number;
-  receivedQty: number;
   receiptDebtSom: number;
   createdByName: string;
   createdAt: string;
@@ -123,6 +123,7 @@ export type SupplierOrderDetail = {
   receipts: {
     id: string;
     productName: string;
+    unit: string;
     qty: number;
     totalCost: number;
     paidAmount: number;
@@ -178,8 +179,6 @@ export async function getSupplierOrderDetail(storeId: string, orderId: string): 
     totalCost: order.totalCost,
     totalUsd: order.totalUsd,
     paidAmount: order.paidAmount,
-    orderedQty: roundQty(order.items.reduce((sum, i) => sum + i.orderedQty, 0)),
-    receivedQty: roundQty(order.items.reduce((sum, i) => sum + i.receivedQty, 0)),
     receiptDebtSom,
     createdByName: order.createdByName,
     createdAt: order.createdAt.toISOString(),
@@ -200,6 +199,7 @@ export async function getSupplierOrderDetail(storeId: string, orderId: string): 
     receipts: order.receipts.map((r) => ({
       id: r.id,
       productName: r.productName,
+      unit: order.items.find((i) => (r.productId ? i.productId === r.productId : i.productName === r.productName))?.unit ?? "dona",
       qty: r.qty,
       totalCost: r.totalCost,
       paidAmount: r.paidAmount,

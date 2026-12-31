@@ -52,6 +52,15 @@ export async function branchStockQty(db: Pick<Prisma.TransactionClient, "branchS
   return row?.qty ?? 0;
 }
 
+/** Whether a branch (other than `exceptBranchId`) holds part of one, so the product can't move to a unit counted whole. */
+export async function hasFractionalStock(db: Pick<Prisma.TransactionClient, "branchStock">, productId: string, exceptBranchId?: string | null) {
+  const rows = await db.branchStock.findMany({
+    where: { productId, ...(exceptBranchId ? { branchId: { not: exceptBranchId } } : {}) },
+    select: { qty: true },
+  });
+  return rows.some((row) => !Number.isInteger(row.qty));
+}
+
 /**
  * Swaps each product's `stock` (the store-wide total) for one branch's count. With no branch (an admin's
  * "all branches" view) the totals are kept.

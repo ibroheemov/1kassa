@@ -23,7 +23,7 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/api/customers/[
     customAmounts: s.customAmounts,
     total: s.total,
     canceled: s.canceled,
-    items: s.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price })),
+    items: s.items.map((i) => ({ name: i.name, qty: i.qty, unit: i.unit, price: i.price })),
   }));
 
   const activeSales = sales.filter((s) => !s.canceled);

@@ -9,7 +9,7 @@ export function newSaleId() {
 }
 
 export type SaleAnswer =
-  | { ok: true; data: { saleId: string; total?: number; items?: { name: string; qty: number; price: number }[] } }
+  | { ok: true; data: { saleId: string; total?: number; items?: { name: string; qty: number; unit?: string; price: number }[] } }
   /** `lost`: the sale may or may not be saved. `saved`: this id already belongs to a saved sale that differs. */
   | { ok: false; error: string; lost?: boolean; saved?: boolean };
 

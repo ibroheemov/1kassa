@@ -4,6 +4,8 @@ import { getScope } from "@/lib/scope";
 import { changeStock } from "@/lib/stock";
 import { defaultTransferName, listTransfers, parseTransferBody } from "@/lib/transfers";
 import { lineTotal, roundQty } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { fitsUnit, lineQty, misfitMessage } from "@/lib/units";
 
 export async function GET() {
   const scope = await getScope();
@@ -28,6 +30,7 @@ export async function POST(req: NextRequest) {
   const { session } = scope;
   if (session.role !== "ADMIN") return NextResponse.json({ error: "Faqat administrator uchun" }, { status: 403 });
 
+  const fractions = await fractionsOn(scope.storeId);
   const rawBody = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } });
   const actorName = user?.name ?? "Admin";
@@ -70,8 +73,8 @@ export async function POST(req: NextRequest) {
       const pid = typeof line.productId === "string" ? line.productId : "";
       const sku = typeof line.sku === "string" ? line.sku.trim() : "";
       const product = (pid ? byId.get(pid) : undefined) ?? (sku ? bySku.get(sku.toLowerCase()) : undefined);
-      const qty = Math.max(1, Math.round(Number(line.qty) || 0));
-      if (!product || qty <= 0) continue;
+      if (!product) continue;
+      const qty = lineQty(line.qty, product.unit, fractions);
       const prev = merged.get(product.id);
       if (prev) prev.qty = roundQty(prev.qty + qty);
       else {
@@ -141,6 +144,10 @@ export async function POST(req: NextRequest) {
   });
   const productMap = new Map(products.map((p) => [p.id, p]));
   if (products.length !== items.length) return NextResponse.json({ error: "Mahsulot topilmadi" }, { status: 404 });
+  for (const item of items) {
+    const { name, unit } = productMap.get(item.productId)!;
+    if (!fitsUnit(item.qty, unit, fractions)) return NextResponse.json({ error: `${name}: ${misfitMessage(unit, fractions)}` }, { status: 400 });
+  }
 
   const now = new Date();
   const totalAmount = items.reduce((sum, item) => sum + lineTotal(productMap.get(item.productId)?.price ?? 0, item.qty), 0);
@@ -156,7 +163,7 @@ export async function POST(req: NextRequest) {
         });
         if (left.qty < 0) {
           throw new TransferError(
-            `${p.name}: bu filialda yetarli emas (${roundQty(left.qty + item.qty)} dona bor)`
+            `${p.name}: bu filialda yetarli emas (${roundQty(left.qty + item.qty)} ${p.unit} bor)`
           );
         }
         await changeStock(tx, { productId: item.productId, branchId: toBranchId, delta: item.qty });

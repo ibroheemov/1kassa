@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import type { PriceAdjustment, ProductWithCategory } from "@/components/pos/PosView";
-import { sumQty } from "./qty";
+import { roundQty, sumQty } from "./qty";
 
 // Kassa "Qoralamalar / Kechiktirilganlar": autosaved drafts and postponed sales (SaleDraft in schema.prisma).
 
@@ -15,6 +15,8 @@ export type SaleDraftDto = {
   number: number;
   kind: SaleDraftKindName;
   itemCount: number;
+  /** How many products were in it; `lines` has only those that still exist. */
+  positions: number;
   total: number;
   discountValue: number;
   discountUnit: "percent" | "amount";
@@ -78,8 +80,9 @@ export function parseDraftFields(raw: unknown): { error: string } | { data: Draf
   for (const entry of body.items) {
     if (!entry || typeof entry !== "object") return { error: "Noto'g'ri tovar" };
     const { productId, qty, adjustment } = entry as Record<string, unknown>;
-    const quantity = toInt(qty, 1_000_000);
-    if (typeof productId !== "string" || !productId || quantity < 1) return { error: "Noto'g'ri tovar" };
+    // Whether decimals are allowed is checked when it is sold.
+    const quantity = Math.min(1_000_000, roundQty(Number(qty) || 0));
+    if (typeof productId !== "string" || !productId || quantity <= 0) return { error: "Noto'g'ri tovar" };
     items.push({ productId, qty: quantity, adjustment: parseAdjustment(adjustment) });
   }
 

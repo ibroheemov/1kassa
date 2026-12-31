@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
-import { lineTotal, roundQty, sumQty } from "./qty";
+import { totalOf, type QtyTotal } from "./units";
+import { lineTotal, roundQty } from "./qty";
 
 export type TransferLineInput = { productId: string; qty: number };
 
@@ -31,7 +32,7 @@ export type TransferRow = {
     costPrice: number;
     salePrice: number;
   }[];
-  totalQty: number;
+  total: QtyTotal;
   totalAmount: number;
 };
 
@@ -44,7 +45,7 @@ export function defaultTransferName(date = new Date()) {
   return `Transfer ${date.getFullYear()}.${p(date.getMonth() + 1)}.${p(date.getDate())} ${p(date.getHours())}:${p(date.getMinutes())}`;
 }
 
-/** Reads `{ toBranchId, note, items: [{ productId, qty }] }`, merging repeated products. */
+/** Reads `{ toBranchId, note, items: [{ productId, qty }] }`, merging repeated products. The caller checks each quantity against its unit. */
 export function parseTransferBody(raw: unknown): { error: string } | { toBranchId: string; note: string | null; items: TransferLineInput[] } {
   const body = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const toBranchId = typeof body.toBranchId === "string" ? body.toBranchId : "";
@@ -56,8 +57,9 @@ export function parseTransferBody(raw: unknown): { error: string } | { toBranchI
     const productId = line && typeof line === "object" ? (line as Record<string, unknown>).productId : null;
     const qty = Number(line && typeof line === "object" ? (line as Record<string, unknown>).qty : 0);
     if (typeof productId !== "string" || !productId) continue;
-    if (!Number.isInteger(qty) || qty <= 0) return { error: "Soni butun musbat son bo‘lsin" };
-    merged.set(productId, roundQty((merged.get(productId) ?? 0) + qty));
+    if (!Number.isFinite(qty) || qty <= 0) return { error: "Soni musbat son bo‘lsin" };
+    const before = merged.get(productId);
+    merged.set(productId, before === undefined ? qty : roundQty(before + qty));
   }
   if (merged.size === 0) return { error: "Kamida bitta mahsulot qo‘shing" };
   return { toBranchId, note, items: [...merged].map(([productId, qty]) => ({ productId, qty })) };
@@ -107,7 +109,7 @@ function mapTransferRow(row: {
     createdByName: row.createdByName,
     receivedByName: row.receivedByName,
     items: row.items,
-    totalQty: sumQty(row.items),
+    total: totalOf(row.items),
     totalAmount: row.totalAmount || computedAmount,
   };
 }

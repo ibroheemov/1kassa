@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { History, Loader2, ShoppingBag } from "lucide-react";
 import { RfModal } from "../RfModal";
 import { formatDateTime, formatSom } from "@/lib/format";
+import { timesText } from "@/lib/units";
 import { resolveMethodLabel } from "@/lib/receipt";
 import { lineTotal } from "@/lib/qty";
 
@@ -14,7 +15,7 @@ type SaleRow = {
   customAmounts: Record<string, number> | null;
   total: number;
   canceled: boolean;
-  items: { name: string; qty: number; price: number }[];
+  items: { name: string; qty: number; unit?: string; price: number }[];
 };
 
 type ResponseData = { sales: SaleRow[]; totals: { ordersCount: number; totalSpent: number } };
@@ -97,7 +98,7 @@ export function CustomerHistoryModal({ customer, onClose }: { customer: { id: st
                   {s.items.map((item, idx) => (
                     <div key={idx}>
                       <span>
-                        {item.name} <span className="mj-muted">× {item.qty}</span>
+                        {item.name} <span className="mj-muted">× {timesText(item.qty, item.unit)}</span>
                       </span>
                       <span className="mono">{formatSom(lineTotal(item.price, item.qty))}</span>
                     </div>

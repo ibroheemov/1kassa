@@ -3,6 +3,7 @@
 // customer shopping flow whenever an update's chat id matches that configured chat.
 
 import { prisma } from "./prisma";
+import { totalText } from "./units";
 import { sendTelegramHtml, editMessage, answerCallbackQuery, type InlineKeyboard } from "./telegram";
 import { getDaySummary, getRangeSummary, getInventorySummary, startOfDay, endOfDay } from "./stats";
 import { ymd, todayYmd } from "./debtBook";
@@ -57,7 +58,7 @@ async function commandSotuv(storeId: string) {
     `Jami: ${formatSom(s.totalSales)}`,
     `Foyda: ${formatSom(s.totalProfit)}`,
     `Cheklar: ${formatNumber(s.receipts)} ta`,
-    `Sotilgan birliklar: ${formatNumber(s.itemsSold)} ta`,
+    `Sotilgan mahsulot: ${totalText(s.itemsSold)}`,
   ].join("\n");
 }
 

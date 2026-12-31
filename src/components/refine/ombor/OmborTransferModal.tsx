@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { ArrowLeftRight, Info, Plus, Trash2 } from "lucide-react";
 import { RfField, RfModal, RfSelect } from "../RfModal";
+import { fitsUnit, totalOf, totalText } from "@/lib/units";
+import { QtyInput, useFractions } from "../QtyInput";
 
 export type TransferBranch = { id: string; name: string };
 type StockProduct = { id: string; name: string; stock: number; unit?: string | null };
@@ -58,6 +60,7 @@ function TransferForm({
   branches: TransferBranch[];
   initialProductId?: string;
 }) {
+  const fractions = useFractions();
   const inStock = products.filter((p) => p.stock > 0);
   const byId = new Map(products.map((p) => [p.id, p]));
   const [toBranchId, setToBranchId] = useState(branches.length === 1 ? branches[0].id : "");
@@ -71,7 +74,7 @@ function TransferForm({
   }
 
   const chosen = lines.filter((line) => line.productId);
-  const totalQty = chosen.reduce((sum, line) => sum + (Number(line.qty) || 0), 0);
+  const goods = totalOf(chosen.map((line) => ({ qty: Number(line.qty) || 0, unit: byId.get(line.productId)?.unit })));
 
   async function save() {
     if (!toBranchId) return setError("Qaysi filialga o‘tkazishni tanlang");
@@ -79,8 +82,9 @@ function TransferForm({
     for (const line of chosen) {
       const qty = Number(line.qty);
       const product = byId.get(line.productId);
-      if (!Number.isInteger(qty) || qty <= 0) return setError("Soni butun musbat son bo‘lsin");
-      if (product && qty > product.stock) return setError(`${product.name}: bu filialda ${product.stock} dona bor`);
+      if (!(qty > 0)) return setError("Sonini kiriting");
+      if (!fitsUnit(qty, product?.unit || "dona", fractions)) return setError("Soni butun musbat son bo‘lsin");
+      if (product && qty > product.stock) return setError(`${product.name}: bu filialda ${product.stock} ${product.unit || "dona"} bor`);
     }
     setSaving(true);
     setError("");
@@ -120,7 +124,7 @@ function TransferForm({
           </button>
           <button type="submit" className={`btn btn-primary${saving ? " is-loading" : ""}`} disabled={saving}>
             <ArrowLeftRight className="ic" size={18} />
-            O‘tkazish{totalQty > 0 ? ` · ${totalQty} dona` : ""}
+            O‘tkazish{goods.qty > 0 ? ` · ${totalText(goods)}` : ""}
           </button>
         </>
       }
@@ -164,13 +168,12 @@ function TransferForm({
             </RfField>
             <RfField label={index === 0 ? "Soni" : <span className="om-sr-only">Soni</span>} required={index === 0}>
               <span className="control">
-                <input
-                  type="number"
-                  inputMode="numeric"
+                <QtyInput
                   min={1}
                   max={product?.stock}
+                  unit={product?.unit || "dona"}
                   value={line.qty}
-                  onChange={(event) => update(line.key, { qty: event.target.value })}
+                  onChange={(qty) => update(line.key, { qty })}
                 />
               </span>
             </RfField>

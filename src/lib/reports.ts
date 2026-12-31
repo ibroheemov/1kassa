@@ -9,7 +9,8 @@ import { listContracts } from "./installmentPlans";
 import { getFinanceReport, rangeInstants } from "./stats";
 import { inStockWhere, withBranchStock } from "./stock";
 import { WRITE_OFF_REASON_LABEL } from "./writeOff";
-import { lineTotal, roundQty, sumQty } from "./qty";
+import { lineTotal, roundQty } from "./qty";
+import { totalOf } from "./units";
 
 const DAY = 86400000;
 /** Long lists are cut to this many rows; totals always cover everything. */
@@ -29,7 +30,7 @@ async function soldLines(at: Where, range: DateRange) {
       createdAt: true,
       soldBy: { select: { name: true } },
       items: {
-        select: { id: true, productId: true, name: true, qty: true, price: true, costPrice: true, product: { select: { category: { select: { name: true } } } } },
+        select: { id: true, productId: true, name: true, qty: true, unit: true, price: true, costPrice: true, product: { select: { category: { select: { name: true } } } } },
       },
     },
   });
@@ -42,6 +43,7 @@ async function soldLines(at: Where, range: DateRange) {
       name: i.name,
       category: i.product.category?.name ?? "Toifasiz",
       qty: i.qty,
+      unit: i.unit,
       costPrice: i.costPrice,
       unitPrice: i.price * ratio,
       revenue: lineTotal(i.price, i.qty) * ratio,
@@ -122,9 +124,9 @@ async function money(at: Where) {
 }
 
 async function topProducts(at: Where, range: DateRange) {
-  const products = new Map<string, { name: string; qty: number; revenue: number; profit: number }>();
+  const products = new Map<string, { name: string; qty: number; unit: string; revenue: number; profit: number }>();
   for (const line of await soldLines(at, range)) {
-    const row = products.get(line.productId) ?? { name: line.name, qty: 0, revenue: 0, profit: 0 };
+    const row = products.get(line.productId) ?? { name: line.name, qty: 0, unit: line.unit, revenue: 0, profit: 0 };
     row.qty = roundQty(row.qty + line.qty);
     row.revenue += line.revenue;
     row.profit += line.revenue - line.cost;
@@ -134,7 +136,7 @@ async function topProducts(at: Where, range: DateRange) {
   return {
     count: rows.length,
     profit: rows.reduce((s, r) => s + r.profit, 0),
-    qty: sumQty(rows),
+    sold: totalOf(rows),
     byProfit: [...rows].sort((a, b) => b.profit - a.profit).slice(0, 20),
     byQty: [...rows].sort((a, b) => b.qty - a.qty || b.profit - a.profit).slice(0, 20),
   };
@@ -163,6 +165,7 @@ async function belowCost(at: Where, range: DateRange) {
     date: l.date,
     seller: l.seller,
     qty: l.qty,
+    unit: l.unit,
     price: Math.round(l.unitPrice),
     cost: l.costPrice,
     loss: Math.round(l.cost - l.revenue),
@@ -181,12 +184,12 @@ async function unsold(at: Where, days: number) {
   const products = await withBranchStock(
     await prisma.product.findMany({
       where: { storeId: at.storeId, hidden: false, ...inStockWhere(at.branchId), createdAt: { lt: since }, id: { notIn: sold.map((s) => s.productId) } },
-      select: { id: true, name: true, stock: true, costPrice: true },
+      select: { id: true, name: true, unit: true, stock: true, costPrice: true },
     }),
     at.branchId,
   );
   const rows = products
-    .map((p) => ({ id: p.id, name: p.name, qty: p.stock, value: lineTotal(p.costPrice, p.stock) }))
+    .map((p) => ({ id: p.id, name: p.name, unit: p.unit, qty: p.stock, value: lineTotal(p.costPrice, p.stock) }))
     .sort((a, b) => b.value - a.value || b.qty - a.qty);
   const shown = rows.slice(0, LIMIT);
   const last = await prisma.saleItem.findMany({
@@ -219,7 +222,7 @@ async function runningOut(at: Where) {
   const products = await withBranchStock(
     await prisma.product.findMany({
       where: { storeId: at.storeId, hidden: false, id: { in: [...monthSales.keys()] } },
-      select: { id: true, name: true, stock: true, lowStockAt: true, createdAt: true },
+      select: { id: true, name: true, unit: true, stock: true, lowStockAt: true, createdAt: true },
     }),
     at.branchId,
   );
@@ -229,7 +232,7 @@ async function runningOut(at: Where) {
       // A newer product sold its month's units in less than a month; a week is the least to judge a pace by.
       const window = Math.min(30, Math.max(7, Math.ceil((now - p.createdAt.getTime()) / DAY)));
       const daysLeft = p.stock <= 0 ? 0 : sold > 0 ? Math.floor(p.stock / (sold / window)) : null;
-      return { id: p.id, name: p.name, qty: Math.max(0, p.stock), sold, daysLeft, low: p.stock <= p.lowStockAt };
+      return { id: p.id, name: p.name, unit: p.unit, qty: Math.max(0, p.stock), sold, daysLeft, low: p.stock <= p.lowStockAt };
     })
     .filter((r) => r.low || (r.daysLeft !== null && r.daysLeft <= 14))
     .sort((a, b) => (a.daysLeft ?? 999) - (b.daysLeft ?? 999) || b.sold - a.sold);

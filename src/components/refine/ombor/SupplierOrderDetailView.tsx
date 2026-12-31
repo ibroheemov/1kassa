@@ -23,10 +23,13 @@ import { formatDate, formatDateTime, formatNumber, formatSom } from "@/lib/forma
 import type { SupplierOrderDetail } from "@/lib/supplierOrder";
 import { RfField, RfModal, RfSelect } from "../RfModal";
 import { paymentBadge, statusBadge } from "./SupplierOrdersListView";
-import { lineTotal, roundQty } from "@/lib/qty";
+import { formatQty, lineTotal, roundQty } from "@/lib/qty";
 import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
+import { SHEET_OPTIONS, sheetNumber } from "@/lib/sheetNumber";
+import { UNITS, lineQty, normalizeUnit, orderPercent, orderProgress, totalOf, totalText } from "@/lib/units";
+import { QtyInput, QtyNumberInput, useFractions } from "../QtyInput";
 
 type CatalogProduct = {
   id: string;
@@ -98,7 +101,9 @@ export function SupplierOrderDetailView({
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [customName, setCustomName] = useState("");
   const [customSku, setCustomSku] = useState("");
+  const fractions = useFractions();
   const [customQty, setCustomQty] = useState("1");
+  const [customUnit, setCustomUnit] = useState("dona");
   const [customCost, setCustomCost] = useState("");
   const [customSale, setCustomSale] = useState("");
 
@@ -139,13 +144,13 @@ export function SupplierOrderDetailView({
   }, [pickerQuery, catalogProducts]);
 
   const draftTotals = useMemo(() => {
-    const totalQty = roundQty(lines.reduce((sum, l) => sum + l.orderedQty, 0));
+    const goods = totalOf(lines.map((l) => ({ qty: l.orderedQty, unit: l.unit })));
     const totalCost = lines.reduce((sum, l) => sum + lineTotal(l.costPrice, l.orderedQty), 0);
     const totalUsd =
       order.currency === "usd"
         ? Math.round(lines.reduce((sum, l) => sum + (l.costUsd ?? 0) * l.orderedQty, 0) * 100) / 100
         : 0;
-    return { totalQty, totalCost, totalUsd };
+    return { goods, totalCost, totalUsd };
   }, [lines, order.currency]);
 
   function syncFromOrder(next: SupplierOrderDetail) {
@@ -173,7 +178,7 @@ export function SupplierOrderDetailView({
     const existingIdx = lines.findIndex((l) => l.productId === p.id);
     if (existingIdx >= 0) {
       setLines((prev) =>
-        prev.map((l, idx) => (idx === existingIdx ? { ...l, orderedQty: l.orderedQty + 1 } : l))
+        prev.map((l, idx) => (idx === existingIdx ? { ...l, orderedQty: roundQty(l.orderedQty + 1) } : l))
       );
     } else {
       const defaultCostSom = p.costPrice;
@@ -208,7 +213,7 @@ export function SupplierOrderDetailView({
   function addCustomLine() {
     const name = customName.trim();
     if (!name) return;
-    const qty = Math.max(1, Math.round(Number(customQty) || 1));
+    const qty = lineQty(customQty, customUnit, fractions);
     const costInput = Math.max(0, Number(customCost) || 0);
     const costUsd = order.currency === "usd" ? costInput : null;
     const costPrice =
@@ -222,7 +227,7 @@ export function SupplierOrderDetailView({
         productId: null,
         productName: name,
         sku: customSku.trim() || null,
-        unit: "dona",
+        unit: customUnit,
         orderedQty: qty,
         receivedQty: 0,
         costPrice,
@@ -234,6 +239,7 @@ export function SupplierOrderDetailView({
     setCustomName("");
     setCustomSku("");
     setCustomQty("1");
+    setCustomUnit("dona");
     setCustomCost("");
     setCustomSale("");
     setCustomModalOpen(false);
@@ -391,7 +397,7 @@ export function SupplierOrderDetailView({
     try {
       const XLSX = await import("xlsx");
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array" });
+      const wb = XLSX.read(buf, SHEET_OPTIONS);
       const sheet = wb.Sheets[wb.SheetNames[0]];
       const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
       if (json.length === 0) {
@@ -402,6 +408,7 @@ export function SupplierOrderDetailView({
       const skuKey = headers.find((h) => /shtrix|barcode|sku|kod/i.test(h));
       const nameKey = headers.find((h) => /nom|name|mahsulot/i.test(h)) ?? headers[0];
       const qtyKey = headers.find((h) => /miqdor|soni|qty|count/i.test(h)) ?? headers[1];
+      const unitKey = headers.find((h) => /birlik|o.?lcha?ov|unit|единиц|ед\.?\s*изм/i.test(h));
       const costKey = headers.find((h) => /kelish|tan|cost|xarid/i.test(h));
       const saleKey = headers.find((h) => /sotuv|sale|price/i.test(h));
 
@@ -412,22 +419,23 @@ export function SupplierOrderDetailView({
         const sku = skuKey ? String(r[skuKey] ?? "").trim() : "";
         const matched = sku ? bySku.get(sku.toLowerCase()) : undefined;
         const name = String(r[nameKey] ?? "").trim() || matched?.name || "";
-        const qty = Math.max(1, Math.round(Number(r[qtyKey] ?? 1)));
+        const unit = matched?.unit || (fractions && unitKey && normalizeUnit(String(r[unitKey] ?? ""))) || "dona";
+        const qty = lineQty(sheetNumber(r[qtyKey]), unit, fractions);
         if (!name) continue;
-        const rawCost = costKey ? Math.max(0, Number(r[costKey] ?? 0)) : 0;
+        const rawCost = costKey ? Math.max(0, sheetNumber(r[costKey])) : 0;
         const costUsd = order.currency === "usd" ? rawCost : null;
         const costPrice =
           order.currency === "usd" && usdRate > 0
             ? Math.round(rawCost * usdRate)
             : Math.round(rawCost || matched?.costPrice || 0);
-        const salePrice = Math.max(0, Math.round((saleKey ? Number(r[saleKey] ?? 0) : 0) || matched?.price || 0));
+        const salePrice = Math.max(0, Math.round((saleKey ? sheetNumber(r[saleKey]) : 0) || matched?.price || 0));
 
         parsed.push({
           key: `imp-${i}-${Date.now()}`,
           productId: matched?.id ?? null,
           productName: matched?.name ?? name,
           sku: sku || matched?.sku || null,
-          unit: matched?.unit ?? "dona",
+          unit,
           orderedQty: qty,
           receivedQty: 0,
           costPrice,
@@ -453,19 +461,19 @@ export function SupplierOrderDetailView({
       "Shtrix-kod": l.sku ?? "",
       "Buyurtma miqdori": l.orderedQty,
       "Qabul qilingan": l.receivedQty,
+      Birlik: l.unit,
       "Kelish narxi (so'm)": l.costPrice,
       "Sotuv narxi (so'm)": l.salePrice,
       "Jami (so'm)": lineTotal(l.costPrice, l.orderedQty),
     }));
     const sheet = XLSX.utils.json_to_sheet(rows);
-    sheet["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
+    sheet["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 8 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, sheet, "Buyurtma");
     XLSX.writeFile(book, `buyurtma-${order.number}.xlsx`);
   }
 
-  const receivedPct =
-    order.orderedQty > 0 ? Math.min(100, Math.round((order.receivedQty / order.orderedQty) * 100)) : 0;
+  const receivedPct = orderPercent(order.items);
 
   return (
     <div className="sv-page inv-page">
@@ -534,7 +542,7 @@ export function SupplierOrderDetailView({
           <div className="sv-kpi-body">
             <span className="kpi-label">Pozitsiyalar</span>
             <span className="kpi-val">{formatNumber(lines.length)}<small>xil</small></span>
-            <span className="kpi-foot">{formatNumber(draftTotals.totalQty)} dona buyurtma</span>
+            <span className="kpi-foot">{draftTotals.goods.unit === null ? "Turli birliklarda" : <>{totalText(draftTotals.goods)} buyurtma</>}</span>
           </div>
         </div>
         <div className="card kpi sv-kpi sv-hero sv-hero-secondary">
@@ -552,7 +560,7 @@ export function SupplierOrderDetailView({
           <div className="sv-kpi-body">
             <span className="kpi-label">Qabul qilingan</span>
             <span className="kpi-val">{receivedPct}<small>%</small></span>
-            <span className="kpi-foot">{order.receivedQty} / {order.orderedQty} dona omborda</span>
+            <span className="kpi-foot">{orderProgress(order.items)} omborda</span>
           </div>
         </div>
         <div className={`card kpi sv-kpi sv-hero ${order.receiptDebtSom > 0 ? "sv-hero-danger" : "sv-hero-info"}`}>
@@ -663,23 +671,19 @@ export function SupplierOrderDetailView({
                     <td className="mono">{line.sku ?? "—"}</td>
                     <td className="r">
                       {isEditable ? (
-                        <input
-                          type="number"
-                          min={Math.max(1, line.receivedQty)}
+                        <QtyNumberInput
+                          min={line.receivedQty}
                           className="ord-num-in ord-num-qty"
+                          unit={line.unit}
                           value={line.orderedQty}
-                          onChange={(e) =>
-                            updateLine(line.key, {
-                              orderedQty: Math.max(Math.max(1, line.receivedQty), Math.round(Number(e.target.value) || 1)),
-                            })
-                          }
+                          onChange={(orderedQty) => updateLine(line.key, { orderedQty })}
                         />
                       ) : (
-                        <span className="mono">{formatNumber(line.orderedQty)}</span>
+                        <span className="mono">{formatQty(line.orderedQty)}</span>
                       )}
                     </td>
                     <td className="r mono">
-                      {formatNumber(line.receivedQty)} / {formatNumber(line.orderedQty)}
+                      {formatQty(line.receivedQty)} / {formatQty(line.orderedQty)}
                     </td>
                     <td className="r">
                       {isEditable ? (
@@ -772,7 +776,7 @@ export function SupplierOrderDetailView({
                   <tr key={r.id}>
                     <td className="mono">{formatDateTime(r.createdAt)}</td>
                     <td><b>{r.productName}</b></td>
-                    <td className="r mono">{formatNumber(r.qty)}</td>
+                    <td className="r mono">{formatQty(r.qty)} {r.unit}</td>
                     <td>
                       <span className="badge badge-sm">
                         {r.paymentMethod === "CASH" ? "Naqd" : r.paymentMethod === "CARD" ? "Karta" : "Nasiya"}
@@ -816,10 +820,21 @@ export function SupplierOrderDetailView({
             </RfField>
             <RfField label="Miqdori" required>
               <span className="control">
-                <input type="number" min={1} value={customQty} onChange={(e) => setCustomQty(e.target.value)} />
+                <QtyInput min={1} unit={customUnit} value={customQty} onChange={setCustomQty} />
               </span>
             </RfField>
           </div>
+          {fractions && (
+            <RfField label="O‘lchov birligi">
+              <RfSelect value={customUnit} onChange={setCustomUnit}>
+                {UNITS.map((known) => (
+                  <option key={known.value} value={known.value}>
+                    {known.label}
+                  </option>
+                ))}
+              </RfSelect>
+            </RfField>
+          )}
           <div className="rfm-grid-2">
             <RfField label={`Kelish narxi (${order.currency === "usd" ? "$" : "so‘m"})`}>
               <span className="control">
@@ -924,15 +939,13 @@ export function SupplierOrderDetailView({
                     <td><b>{rl.productName}</b></td>
                     <td className="r mono">{rl.remainingQty} {rl.unit}</td>
                     <td className="r">
-                      <input
-                        type="number"
+                      <QtyInput
                         min={0}
                         className="ord-num-in ord-num-qty"
+                        unit={rl.unit}
                         value={rl.qty}
-                        onChange={(e) =>
-                          setReceiveLines((prev) =>
-                            prev.map((x, i) => (i === idx ? { ...x, qty: e.target.value } : x))
-                          )
+                        onChange={(qty) =>
+                          setReceiveLines((prev) => prev.map((x, i) => (i === idx ? { ...x, qty } : x)))
                         }
                       />
                     </td>

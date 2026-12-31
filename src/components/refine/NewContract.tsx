@@ -6,7 +6,9 @@ import { formatSom } from "@/lib/format";
 import { newSaleId, sendSale } from "@/lib/saleRequest";
 import { InstallmentModal, type InstallmentTerms } from "../pos/InstallmentModal";
 import { RfDrawer, RfField } from "./RfModal";
-import { lineTotal } from "@/lib/qty";
+import { lineTotal, roundQty } from "@/lib/qty";
+import { allowsFractions, qtyText, sellableQty } from "@/lib/units";
+import { QtyNumberInput, useFractions } from "./QtyInput";
 
 export type ContractCustomer = { id: string; name: string; phone: string | null };
 
@@ -18,6 +20,7 @@ type Product = {
   onSale: boolean;
   salePrice: number | null;
   stock: number;
+  unit: string;
   installmentMarkups: unknown;
 };
 
@@ -74,20 +77,26 @@ export function NewContract({
   const cq = customerQuery.trim().toLowerCase();
   const matches = cq ? customers.filter((c) => `${c.name} ${c.phone ?? ""}`.toLowerCase().includes(cq)).slice(0, 6) : [];
   const customerName = adding ? name.trim() || null : (customer?.name ?? null);
+  const fractions = useFractions();
   const total = lines.reduce((sum, l) => sum + lineTotal(priceOf(l.product), l.qty), 0);
 
+  const setQty = (id: string, qty: (now: number) => number) =>
+    setLines((prev) => prev.map((l) => (l.product.id === id ? { ...l, qty: Math.min(sellableQty(l.product, fractions), roundQty(qty(l.qty))) } : l)));
+
   function add(product: Product) {
+    const most = sellableQty(product, fractions);
+    if (most <= 0) return setError(`${product.name}: omborda boshqa yo‘q (${qtyText(product.stock, product.unit)} bor)`);
     setLines((prev) =>
       prev.some((l) => l.product.id === product.id)
-        ? prev.map((l) => (l.product.id === product.id ? { ...l, qty: Math.min(product.stock, l.qty + 1) } : l))
-        : [...prev, { product, qty: 1 }],
+        ? prev.map((l) => (l.product.id === product.id ? { ...l, qty: roundQty(Math.min(most, l.qty + 1)) } : l))
+        : [...prev, { product, qty: Math.min(most, 1) }],
     );
     setQuery("");
     setError("");
   }
 
-  const change = (id: string, delta: number) =>
-    setLines((prev) => prev.map((l) => (l.product.id === id ? { ...l, qty: Math.min(l.product.stock, Math.max(1, l.qty + delta)) } : l)));
+  // Stepping down stops at one; less than that is typed.
+  const change = (id: string, delta: number) => setQty(id, (now) => (delta < 0 ? Math.max(Math.min(now, 1), now + delta) : now + delta));
 
   function next() {
     if (!customerName) return setError("Mijozni tanlang yoki yangi mijoz kiriting");
@@ -253,7 +262,7 @@ export function NewContract({
           <button key={p.id} type="button" className="ins-result" onClick={() => add(p)}>
             <b>{p.name}</b>
             <span>
-              {formatSom(priceOf(p))} · qoldiq {p.stock}
+              {formatSom(priceOf(p))} · qoldiq {qtyText(p.stock, p.unit)}
             </span>
           </button>
         ))}
@@ -268,7 +277,17 @@ export function NewContract({
                 <button type="button" className="btn btn-outline btn-sm" onClick={() => change(l.product.id, -1)} aria-label="Kamaytirish">
                   <Minus size={14} />
                 </button>
-                <b className="mono">{l.qty}</b>
+                {fractions && allowsFractions(l.product.unit) ? (
+                  <QtyNumberInput
+                    className="mono"
+                    unit={l.product.unit}
+                    value={l.qty}
+                    onChange={(qty) => setQty(l.product.id, () => qty)}
+                    aria-label={`${l.product.name} miqdori`}
+                  />
+                ) : (
+                  <b className="mono">{l.qty}</b>
+                )}
                 <button type="button" className="btn btn-outline btn-sm" onClick={() => change(l.product.id, 1)} aria-label="Ko‘paytirish">
                   <Plus size={14} />
                 </button>

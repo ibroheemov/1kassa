@@ -1,6 +1,6 @@
 // Uzbek is what the code is written in; Russian is looked up by the Uzbek phrase (ru/*.ts). A phrase that isn't in
 // the dictionary stays as it is, which is also what keeps product and customer names untouched.
-import { RU } from "./ru";
+import { RU, UNITS_RU } from "./ru";
 
 const clean = (text: string) => text.replace(/[’‘ʻʼ`]/g, "'").replace(/\s+/g, " ").trim();
 
@@ -20,6 +20,11 @@ for (const [uz, ru] of Object.entries(RU)) {
   const blank = literal < 5 ? "([\\d\\s.,:+\\-$%#№≈~/]+?)" : "(.*?)";
   const source = parts.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(blank);
   patterns.push({ match: new RegExp(`^${source}$`), to: ru, literal });
+}
+// "2.5 kg", "1 / 3 rulon", "· 5 dona": only after a number, so that a product called "Oq rulon" stays as it is.
+for (const [uz, ru] of Object.entries(UNITS_RU)) {
+  exact.set(clean(uz), ru);
+  patterns.push({ match: new RegExp(`^(· )?(\\d[\\d.,/ ]*) ${clean(uz)}$`), to: `{0}{1} ${ru}`, literal: 100 });
 }
 patterns.sort((a, b) => b.literal - a.literal);
 

@@ -16,6 +16,7 @@ export type FlaggedSale = {
     kind: SaleIssueKind;
     productName: string | null;
     qty: number | null;
+    unit: string | null;
     /** The product's stock in that branch now. */
     stockNow: number | null;
   }[];
@@ -45,7 +46,7 @@ export async function flaggedSales(scope: Scope): Promise<FlaggedSales> {
         ...saleRowInclude,
         branch: { select: { name: true } },
         drawer: { select: { name: true } },
-        issues: { where: { resolvedAt: null }, orderBy: { id: "asc" }, include: { product: { select: { name: true } } } },
+        issues: { where: { resolvedAt: null }, orderBy: { id: "asc" }, include: { product: { select: { name: true, unit: true } } } },
       },
     }),
     countFlaggedSales(scope),
@@ -73,6 +74,7 @@ export async function flaggedSales(scope: Scope): Promise<FlaggedSales> {
         kind: issue.kind,
         productName: issue.product?.name ?? null,
         qty: issue.qty,
+        unit: issue.product?.unit ?? null,
         stockNow: issue.productId ? (stockOf.get(`${issue.branchId}|${issue.productId}`) ?? 0) : null,
       })),
     })),
