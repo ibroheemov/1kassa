@@ -36,15 +36,19 @@ export async function dropCart() {
   await tillDb("cart", "readwrite", (store) => store.delete(tabId())).catch(() => undefined);
 }
 
-/** A cart this person left in this branch when a tab was closed or crashed, now this tab's; null when there is none. */
+/**
+ * The cart this tab kept when it left the sale screen, or one this person left in this branch when a tab was closed or
+ * crashed, which is now this tab's; null when there is none.
+ */
 export async function takeLeftCart(owner: TillOwner): Promise<KeptCart | null> {
   try {
     const keys = (await tillDb("cart", "readonly", (store) => store.getAllKeys())) as string[];
     const locks = navigator.locks ? ((await navigator.locks.query()).held ?? []).map((lock) => lock.name) : [];
-    for (const key of keys) {
-      if (locks.includes(lockName(key))) continue;
+    for (const key of keys.sort((a, b) => Number(b === tab) - Number(a === tab))) {
+      if (key !== tab && locks.includes(lockName(key))) continue;
       const cart = (await tillDb("cart", "readonly", (store) => store.get(key))) as KeptCart | undefined;
       if (!cart || cart.owner.storeId !== owner.storeId || cart.owner.branchId !== owner.branchId || cart.owner.userId !== owner.userId) continue;
+      if (key === tab) return cart;
       await keepCart(cart);
       await tillDb("cart", "readwrite", (store) => store.delete(key));
       return cart;

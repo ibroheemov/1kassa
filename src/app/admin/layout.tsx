@@ -1,4 +1,5 @@
 import type { Viewport } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +9,7 @@ import { BillingBanner } from "@/components/billing/BillingBanner";
 import { monthlyAmount, storeBilling } from "@/lib/billing";
 import { resolveFeatures, storeFeatures } from "@/lib/features";
 import { hasPendingSettlements } from "@/lib/thirdParty";
+import { PIN_COOKIE } from "@/lib/pinCookie";
 import { getScope } from "@/lib/scope";
 import { checkInPlace } from "@/lib/branchLocation";
 import { parseMenuLayout } from "@/lib/menuLayout";
@@ -82,6 +84,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         version={appVersion()}
         storeName={store.name}
         userName={user.name}
+        userId={session.userId}
+        pinSet={(await cookies()).get(PIN_COOKIE)?.value === session.userId}
         menuLayout={"menuLayout" in user ? parseMenuLayout(user.menuLayout) : null}
         features={storeFeatures(store.features, store.deferredPaymentMethods, await hasPendingSettlements(store.id))}
         branchSwitcher={branchSwitcher}

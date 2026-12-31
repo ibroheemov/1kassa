@@ -1,5 +1,7 @@
 import type { CurrentShift } from "./shiftView";
 import type { PosSettings } from "./posSettings";
+import { joinParts, writeKnown, type PartHashes, type PartsAnswer } from "./copyParts";
+import { recordHashes, writeRecords } from "./deviceRecords";
 import { isGatewayDown } from "./lateAnswer";
 import { tillDb } from "./tillDb";
 
@@ -33,12 +35,17 @@ export type DeviceCopy = {
   shift: CurrentShift;
   /** The drawer sales go into; null when the till can't sell (no shift, or a drawer has to be picked). */
   drawerId: string | null;
-  /** Of everything above, to skip downloading the same copy again. */
+  /** Of everything above. Only versions of the app from before the parts ask with it. */
   hash: string;
+  /** Of each part (lib/copyParts.ts), to download only what changed. Missing on a copy taken by such a version. */
+  parts?: PartHashes;
   takenAt: string;
 };
 
-/** The shape above; raise it when it changes, and copies in the old shape are dropped and taken again. */
+/**
+ * The shape above; raise it when it changes, and copies in the old shape are dropped and taken again. A till that
+ * updates and then loses the server before taking a new copy can't sell, so prefer adding optional fields.
+ */
 const SHAPE = 2;
 
 type Saved = { shape: number; copy: DeviceCopy; clockOffMs: number };
@@ -65,17 +72,18 @@ export async function serverNow(): Promise<Date> {
 // Goes up with every delete, so a download that was on its way when the person signed out is not written after it.
 let era = 0;
 
-async function write(copy: DeviceCopy, startedIn: number) {
+async function write(copy: DeviceCopy, startedIn: number, records?: () => Promise<void>) {
   if (startedIn !== era) return;
   const saved: Saved = { shape: SHAPE, copy, clockOffMs: new Date(copy.takenAt).getTime() - Date.now() };
   await tillDb("copy", "readwrite", (store) => store.put(saved, "current"));
+  await records?.();
   if (startedIn !== era) await deleteDeviceCopy();
 }
 
 export async function deleteDeviceCopy() {
   era++;
   try {
-    await tillDb("copy", "readwrite", (store) => store.delete("current"));
+    await tillDb("copy", "readwrite", (store) => store.clear());
   } catch {
     // Nothing could have been stored either.
   }
@@ -88,11 +96,14 @@ const TIMEOUT_MS = 10_000;
 
 async function refresh(): Promise<Reach> {
   const startedIn = era;
-  let answer: { copy?: DeviceCopy | null; unchanged?: true; takenAt?: string; error?: string };
+  let answer: Partial<PartsAnswer> & { copy?: DeviceCopy | null; unchanged?: true; error?: string };
   let status: number;
   const saved = await readDeviceCopy();
+  const records = await recordHashes();
+  const known = writeKnown({ ...saved?.parts, ...records });
   try {
-    const res = await fetch(`/api/pos/snapshot${saved ? `?known=${saved.hash}` : ""}`, {
+    // `known` is for a server still on the version before the parts, as after a release is taken back.
+    const res = await fetch(`/api/pos/snapshot?parts=${known}${saved ? `&known=${saved.hash}` : ""}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
@@ -110,7 +121,11 @@ async function refresh(): Promise<Reach> {
   }
   if (status !== 200) return answer.error ? "failed" : "unreached";
   try {
-    if (answer.unchanged && saved && answer.takenAt) await write({ ...saved, takenAt: answer.takenAt }, startedIn);
+    if (answer.parts) {
+      const copy = joinParts(answer as PartsAnswer, saved);
+      if (!copy) return "failed";
+      await write(copy, startedIn, () => writeRecords(answer.records, records, copy.owner, copy.takenAt));
+    } else if (answer.unchanged && saved && answer.takenAt) await write({ ...saved, takenAt: answer.takenAt }, startedIn);
     else if (answer.copy) await write(answer.copy, startedIn);
     // Only a clear "no copy" deletes it: a stray page answering in the server's place must not.
     else if (answer.copy === null) await deleteDeviceCopy();

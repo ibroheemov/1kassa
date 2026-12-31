@@ -1,0 +1,289 @@
+/* Pages shown from the device while the server is away (OfflinePages). No borders: tints and space (soft cards). */
+.refine-ds .main:has(.op-page) { background: var(--surface); }
+.refine-ds.theme-dark .main:has(.op-page) { background: var(--bg-app); }
+.refine-ds .main:has(.op-page) .ts-strip { margin: 0; }
+.refine-ds .op-page {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+.refine-ds .op-head h1 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 28px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+}
+.refine-ds .op-head p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.refine-ds .op-search {
+  display: flex;
+  height: 56px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  border-radius: 18px;
+  background: var(--field);
+  color: var(--text-3);
+}
+.refine-ds .op-search:focus-within { box-shadow: var(--ring); }
+.refine-ds .op-search svg { flex: none; }
+.refine-ds .op-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 18px;
+}
+.refine-ds .op-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.refine-ds .op-tabs button,
+.refine-ds .op-more {
+  min-height: 48px;
+  flex: none;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.refine-ds .op-tabs button:hover,
+.refine-ds .op-more:hover { background: var(--field-hover); }
+.refine-ds .op-tabs button[aria-pressed="true"] {
+  background: var(--primary);
+  color: #fff;
+}
+.refine-ds .op-tabs.is-quiet button { min-height: 44px; font-size: 15px; }
+.refine-ds .op-tabs.is-quiet button[aria-pressed="true"] {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.refine-ds .op-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 20px 24px;
+  border-radius: 22px;
+  background: linear-gradient(120deg, #c2334f, #e0506b);
+  color: #fff;
+}
+.refine-ds .op-lead.is-good { background: linear-gradient(120deg, #1d4fd8, #3b74f5); }
+.refine-ds .op-lead span { font-size: 18px; }
+.refine-ds .op-lead strong { font-size: 32px; font-weight: var(--fw-semibold); }
+.refine-ds .op-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.refine-ds .op-list li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--field);
+}
+.refine-ds .op-main,
+.refine-ds .op-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.refine-ds .op-side {
+  flex: none;
+  align-items: flex-end;
+  gap: 6px;
+}
+.refine-ds .op-main b {
+  overflow-wrap: anywhere;
+  color: var(--text-strong);
+  font-size: 18px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.3;
+}
+.refine-ds .op-main > span,
+.refine-ds .op-call {
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+  font-size: 15px;
+}
+.refine-ds a.op-call {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary-text);
+  text-decoration: none;
+}
+.refine-ds .op-sum,
+.refine-ds .op-sum b {
+  color: var(--text-strong);
+  font-size: 18px;
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+}
+.refine-ds .op-sum s { margin-left: 8px; color: var(--text-3); font-size: 14px; font-weight: var(--fw-regular); }
+.refine-ds .op-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+.refine-ds .op-tag.is-success { background: var(--success-soft); color: var(--success-text); }
+.refine-ds .op-tag.is-warning { background: var(--warning-soft); color: var(--warning-text); }
+.refine-ds .op-tag.is-danger { background: var(--danger-soft); color: var(--danger-text); }
+.refine-ds .op-note,
+.refine-ds .op-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.refine-ds .op-note svg { flex: none; }
+.refine-ds .op-empty {
+  flex-direction: column;
+  padding: 48px 18px;
+  color: var(--text-2);
+  font-size: 18px;
+}
+.refine-ds .op-empty p { margin: 0; }
+.refine-ds .op-more { align-self: center; }
+.refine-ds .op-sums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.refine-ds .op-sums > div { min-width: 0; padding: 16px 18px; border-radius: 20px; background: var(--field); }
+.refine-ds .op-sums dt { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 16px; }
+.refine-ds .op-sums dd { margin: 6px 0 0; overflow-wrap: anywhere; color: var(--text-strong); font-size: 20px; font-weight: var(--fw-semibold); }
+.refine-ds .op-sums .is-in dt, .refine-ds .op-sum.is-in { color: var(--success-text); }
+.refine-ds .op-sums .is-out dt, .refine-ds .op-sum.is-out { color: var(--danger-text); }
+
+/* A row that opens (sales, contracts, debts). */
+.refine-ds .op-list li:has(> details) { display: block; align-self: start; padding: 0; }
+.refine-ds .op-list summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  list-style: none;
+  cursor: pointer;
+}
+.refine-ds .op-list summary::-webkit-details-marker { display: none; }
+.refine-ds .op-list summary:focus-visible { outline: none; box-shadow: var(--ring); }
+.refine-ds .op-list summary .op-main { flex: 1; }
+.refine-ds .op-list summary .op-main > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.refine-ds .op-chev { flex: none; color: var(--text-3); transition: transform var(--dur) var(--ease); }
+.refine-ds .op-list details[open] .op-chev { transform: rotate(180deg); }
+.refine-ds .is-off { opacity: 0.6; text-decoration: line-through; }
+.refine-ds .op-more-in {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 18px 18px;
+}
+.refine-ds .op-more-in h3 {
+  margin: 4px 0 -4px;
+  color: var(--text-2);
+  font-size: 16px;
+  font-weight: var(--fw-medium);
+}
+.refine-ds .op-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.refine-ds .op-facts dt { color: var(--text-2); font-size: 14px; }
+.refine-ds .op-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--text-strong);
+  font-size: 16px;
+  font-weight: var(--fw-medium);
+}
+.refine-ds .op-list .op-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.refine-ds .op-list .op-lines li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+}
+.refine-ds .op-lines li > :first-child { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.refine-ds .op-lines b { color: var(--text-strong); font-weight: var(--fw-semibold); white-space: nowrap; }
+.refine-ds .op-foot { margin: 0; color: var(--text-2); font-size: 15px; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .refine-ds .op-chev { transition: none; }
+}
+@media (max-width: 700px) {
+  .refine-ds .op-tabs {
+    flex-wrap: nowrap;
+    margin: 0 calc(-1 * var(--sp-4));
+    padding: 0 var(--sp-4);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .refine-ds .op-tabs::-webkit-scrollbar { display: none; }
+  .refine-ds .op-list li:not(:has(> details)):not(.op-lines li) { gap: 12px; padding: 14px 16px; }
+  .refine-ds .op-list summary { padding: 14px 16px; }
+  .refine-ds .op-sums { grid-template-columns: 1fr 1fr; }
+  .refine-ds .op-sums > div { padding: 14px 16px; }
+  .refine-ds .op-sums dd { font-size: 18px; }
+  .refine-ds .op-lead { padding: 18px 20px; }
+  .refine-ds .op-lead strong { font-size: 28px; }
+}

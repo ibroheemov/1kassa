@@ -1,0 +1,80 @@
+/* The PIN asked for over every page but the sale screen (PinLock). Covers the menu and any open dialog too. */
+.refine-ds .is-pin-hidden { visibility: hidden; }
+.refine-ds .pl-over {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  place-items: center;
+  padding: 16px;
+  background: var(--surface);
+}
+.refine-ds .pl-card {
+  display: flex;
+  width: min(400px, 100%);
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 24px;
+  border-radius: 28px;
+  background: var(--field);
+  text-align: center;
+}
+.refine-ds .pl-ic {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border-radius: 20px;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.refine-ds .pl-card h2 { margin: 0; color: var(--text-strong); font-size: 26px; font-weight: var(--fw-semibold); line-height: 1.2; }
+.refine-ds .pl-card p { margin: 0; color: var(--text); font-size: 16px; line-height: 1.4; }
+.refine-ds .pl-card p.is-wrong { color: var(--danger-text); font-weight: var(--fw-medium); }
+.refine-ds .pl-dots { position: relative; display: flex; gap: 16px; padding: 12px 20px; border-radius: 16px; }
+.refine-ds .pl-dots:focus-within { box-shadow: var(--ring); }
+.refine-ds .pl-dots input { position: absolute; inset: 0; width: 100%; border: 0; opacity: 0; }
+.refine-ds .pl-dots i { width: 18px; height: 18px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 2px var(--text-3); }
+.refine-ds .pl-dots i.is-on { background: var(--primary); box-shadow: none; }
+.refine-ds .pl-keys { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.refine-ds .pl-keys button,
+.refine-ds .pl-sale {
+  display: inline-flex;
+  min-height: 60px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 24px;
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.refine-ds .pl-keys button:hover:not(:disabled) { background: var(--hover); }
+.refine-ds .pl-keys button:disabled { opacity: 0.5; cursor: default; }
+.refine-ds .pl-sale { width: 100%; min-height: 54px; background: var(--primary-soft); color: var(--primary-text); font-size: 17px; }
+.refine-ds .pl-forgot { min-height: 44px; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 16px; text-decoration: underline; cursor: pointer; }
+@media (max-height: 720px) {
+  .refine-ds .pl-card { gap: 10px; padding: 18px 20px; }
+  .refine-ds .pl-ic { display: none; }
+  .refine-ds .pl-keys button { min-height: 50px; }
+}
+
+/* Sozlamalar -> PIN kod. */
+.refine-ds .pn-form { display: flex; max-width: 420px; flex-direction: column; gap: var(--sp-4); }
+.refine-ds .pn-form .control { height: 56px; font-size: 20px; letter-spacing: 0.3em; }
+.refine-ds .pn-after { display: flex; flex-wrap: wrap; gap: 8px; }
+.refine-ds .pn-after button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--field); color: var(--text); font: inherit; font-size: 16px; font-weight: var(--fw-medium); cursor: pointer; }
+.refine-ds .pn-after button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.refine-ds .pn-label { color: var(--text-strong); font-size: 16px; font-weight: var(--fw-medium); }
+.refine-ds .pn-error { margin: 0; color: var(--danger-text); font-size: 16px; }
+.refine-ds .pn-note { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
+.refine-ds .pn-form .btn { align-self: flex-start; }
