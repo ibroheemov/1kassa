@@ -1133,7 +1133,7 @@ export function WipeStoreCard({ storeName }: { storeName: string }) {
       danger
       icon={<ShieldAlert className="ic" size={20} />}
       title="Xavfli hudud: barcha ma’lumotlarni o‘chirish"
-      description="Mahsulotlar, kategoriyalar, savdolar, moliya (kirim-chiqim, qarzlar, nasiya, yetkazib beruvchilar), buyurtmalar va mijozlar butunlay o‘chiriladi. Do‘kon sozlamalari, kirish loginlari, xodimlar hisobi va Telegram bot sozlamalari saqlanadi. Buni qaytarib bo‘lmaydi. Avval ma’lumotlarni eksport qilib oling."
+      description="Mahsulotlar, kategoriyalar, ombor hujjatlari, savdolar, moliya (kirim-chiqim, qarzlar, nasiya, yetkazib beruvchilar), buyurtmalar va mijozlar butunlay o‘chiriladi. Do‘kon sozlamalari, kirish loginlari, xodimlar hisobi va Telegram bot sozlamalari saqlanadi. Buni qaytarib bo‘lmaydi. Avval ma’lumotlarni eksport qilib oling."
     >
       {step === "idle" && (
         <div>
