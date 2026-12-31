@@ -208,7 +208,7 @@ Each step ships alone, checked, and hidden from stores until tried in one.
 
 1. **First finish the present trial:** a week at Anjon texnika with a planned disconnect. Stage 1 can be built meanwhile;
    stage 2 should wait for it, since it uses the same queue with more at stake.
-2. Stage 1 in that store, then for others.
+2. Stage 1 for every store at once: the `offlineSales` feature is on by default since 2026-12-31.
 3. Stage 2 in one store for two weeks, including a month's start, when nasiya payments come in.
 4. Switching it off stops new offline work but still lets waiting changes be sent.
 

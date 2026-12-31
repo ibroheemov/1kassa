@@ -1,7 +1,7 @@
 # Offline sales: build plan
 
 Status, 2026-12-30: all six steps are built. What is left is the trial on real devices in one store (see Release).
-Only for stores with the `offlineSales` feature: on for Anjon texnika (the trial), off everywhere else.
+The `offlineSales` feature is on by default for every store since 2026-12-31 (decided before the trial was done).
 What comes after this, the rest of the app offline, is planned in `docs/offline-app-plan.md`.
 
 ## Goal
@@ -78,7 +78,8 @@ This is useful alone: today a retry after a lost answer can record a sale twice.
   receipt settings, current shift and drawer. No cost prices or photos.
 - Kept in IndexedDB, one per browser: the last person and branch that worked there. Refreshed on opening, when the
   shift changes, about 20 seconds after a sale and every 5 minutes.
-- Only for stores with the `offlineSales` feature, which is off and hidden from Sozlamalar.
+- Only for stores with the `offlineSales` feature, which is on by default and hidden from Sozlamalar. To switch one
+  store off, save `offlineSales: false` in its `features` in the database.
 - Search it with the existing `src/lib/productSearch.ts`, which needs no database.
 - Ask the browser for persistent storage. Signing in or out deletes the copy.
 
@@ -134,6 +135,8 @@ There is no test runner today. Add Node's built-in one for the sale rules and th
 1. Ship step 1 to everyone.
 2. Ship the rest behind a store setting that is off by default, and switch it on for one store and one till.
 3. Watch it for a week, including a planned disconnect, then offer it to other stores.
+
+Changed on 2026-12-31: on by default for every store, without waiting for the week. The test on real devices is still to do.
 
 Switching it off must stop new offline sales but still let queued ones be sent.
 
