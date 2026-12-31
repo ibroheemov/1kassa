@@ -9,7 +9,8 @@ const HIDE_FOR_MS = 30 * 60 * 1000;
 
 /**
  * Says when a newer version has been released than the one this window loaded, which an app left open for days
- * would otherwise never show. It only reloads when asked, so a sale is not interrupted.
+ * would otherwise never show. It only reloads when asked, so a sale is not interrupted. It sits in the sidebar's
+ * footer (on a phone, in the menu); the narrowed sidebar has room only for its button.
  */
 export function UpdateBanner({ version }: { version: string }) {
   // The version this window started with; a later refresh of the layout must not move it.
@@ -43,21 +44,23 @@ export function UpdateBanner({ version }: { version: string }) {
   if (!show) return null;
   return (
     <div className="rf-update" role="status">
-      <span className="rf-update-text">Yangi versiya tayyor</span>
-      <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
-        <RefreshCw size={18} />
-        Yangilash
-      </button>
-      <button
-        type="button"
-        className="rf-update-close"
-        aria-label="Yopish"
-        onClick={() => {
-          setShow(false);
-          setHiddenUntil(Date.now() + HIDE_FOR_MS);
-        }}
-      >
-        <X size={18} />
+      <span className="rf-update-top hide-c">
+        <b>Yangi versiya tayyor</b>
+        <button
+          type="button"
+          className="rf-update-close"
+          aria-label="Yopish"
+          onClick={() => {
+            setShow(false);
+            setHiddenUntil(Date.now() + HIDE_FOR_MS);
+          }}
+        >
+          <X size={16} />
+        </button>
+      </span>
+      <button type="button" className="rf-update-go" title="Yangi versiya tayyor" onClick={() => window.location.reload()}>
+        <RefreshCw size={16} />
+        <span className="hide-c">Yangilash</span>
       </button>
     </div>
   );

@@ -488,6 +488,7 @@ export function RefineShell({
           <div className="sb-foot">
             {branchSwitcher && <BranchSwitcher branches={branchSwitcher.branches} activeId={branchSwitcher.activeId} />}
             {subscription && <SidebarSubscription data={subscription} />}
+            <UpdateBanner version={version} />
             {/* Cashier logins can't open Sozlamalar, so their sign-out and theme stay here; everyone else finds them in Sozlamalar. */}
             {kassaOnly && (
               <>
@@ -545,7 +546,6 @@ export function RefineShell({
         </div>
         <DeliveryToasts reminders={shellAlerts.reminders} now={shellAlerts.now} onAcknowledge={shellAlerts.acknowledge} />
       </div>
-      <UpdateBanner version={version} />
       <MobileNav kassaOnly={kassaOnly} labels={layout?.labels} menuOpen={menuAt === pathname} onMenu={(open) => setMenuAt(open ? pathname : null)} />
     </div>
   );

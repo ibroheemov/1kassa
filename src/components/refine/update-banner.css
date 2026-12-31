@@ -1,14 +1,10 @@
-/* "A new version is out": a card above everything, at the top so it covers neither the till's payment panel nor the
-   phone's bottom bar. */
-.refine-ds .rf-update {
-  position: fixed; z-index: 70; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: var(--sp-3); box-sizing: border-box; width: max-content;
-  max-width: calc(100vw - 24px); padding: 8px 8px 8px 20px; border-radius: var(--r-xl);
-  background: var(--surface-raised); box-shadow: 0 12px 32px rgba(15, 23, 41, 0.28);
-}
-.refine-ds .rf-update-text { color: var(--text-strong); font-size: 15px; font-weight: 700; }
-.refine-ds .rf-update .btn { flex: none; }
-.refine-ds .rf-update-close {
-  display: grid; flex: none; place-items: center; width: 40px; height: 40px; padding: 0; border: 0;
-  border-radius: var(--r-md); background: none; color: var(--text-3); cursor: pointer;
-}
+/* "A new version is out": a card in the sidebar's footer, under the subscription's and drawn like it. */
+.refine-ds .rf-update { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--sb-line); border-radius: var(--r-lg); background: var(--bg-sidebar-2); }
+.refine-ds .rf-update-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--sb-text-strong); font-size: var(--fs-sm); }
+.refine-ds .rf-update-close { display: grid; width: 32px; height: 32px; flex: none; margin: -8px -10px -8px 0; place-items: center; padding: 0; border: 0; border-radius: var(--r-md); background: none; color: var(--sb-text); cursor: pointer; }
+.refine-ds .rf-update-go { display: flex; height: 36px; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 0; border-radius: var(--r-md); background: var(--primary); color: #fff; font: 600 var(--fs-sm) var(--font-sans); cursor: pointer; }
+.refine-ds .rf-update-go:hover { filter: brightness(1.08); }
+.refine-ds .rf-update :is(.rf-update-go, .rf-update-close):focus-visible { outline: none; box-shadow: 0 0 0 2px var(--sb-accent); }
+/* The narrowed sidebar: only the button, as wide as the icons above it. */
+.refine-ds .sb.is-collapsed .rf-update { padding: 0; border: 0; background: none; }
+.refine-ds .sb.is-collapsed .rf-update-go { width: 44px; height: 44px; padding: 0; }
