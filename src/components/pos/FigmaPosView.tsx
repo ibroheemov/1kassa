@@ -32,7 +32,8 @@ import { ShiftStatus } from "../shift/ShiftGate";
 import { SwipeCard } from "./SwipeCard";
 import { useIsPhone } from "./useIsPhone";
 import { cleanQty, lineTotal as lineSum, parseQty } from "@/lib/qty";
-import { allowsFractions, qtyText, sellableQty, totalText, type QtyTotal } from "@/lib/units";
+import { PerUnit } from "./PerUnit";
+import { allowsFractions, qtyText, sellableQty, shownUnit, totalText, type QtyTotal } from "@/lib/units";
 import "./FigmaPosView.css";
 import "./pos-mobile.css";
 
@@ -309,6 +310,8 @@ function QuantityInput({
   /** What the field held when it was entered: a product scanned meanwhile changes `qty`, which must not be put back. */
   const before = useRef("");
   const decimals = fractions && allowsFractions(unit);
+  const shown = shownUnit(unit);
+  const value = draft ?? String(qty);
 
   function save() {
     const typed = parseQty(draft ?? "") ?? 0;
@@ -319,11 +322,12 @@ function QuantityInput({
     setDraft(null);
   }
 
-  return (
+  const input = (
     <input
       className="mono"
+      style={shown ? { width: `${Math.max(value.length, 1) + 0.5}ch` } : undefined}
       inputMode={decimals ? "decimal" : "numeric"}
-      value={draft ?? String(qty)}
+      value={value}
       aria-label={`${name} miqdori`}
       data-quantity=""
       onFocus={(event) => {
@@ -342,7 +346,20 @@ function QuantityInput({
       }}
     />
   );
+
+  // The unit stands beside the number, out of the typed text; a tap anywhere between the buttons starts typing.
+  return shown ? (
+    <label className="figma-quantity-field">
+      {input}
+      <span>{shown}</span>
+    </label>
+  ) : (
+    input
+  );
 }
+
+/** As long as the phone cart's way down in pos-mobile.css. */
+const SHEET_CLOSE_MS = 240;
 
 /** How long a debt is given for, in one tap. */
 const DEBT_TERMS: [string, (today: string) => string][] = [
@@ -422,7 +439,6 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   // On a phone the cart and the payment are two screens. "back" is the cart reached from payment, which slides in.
   const isPhone = useIsPhone();
   const [step, setStep] = useState<"cart" | "pay" | "back">("cart");
-  if (step === "pay" && !props.cart.length) setStep("back");
   const payStep = isPhone && step === "pay" && props.cart.length > 0;
 
   // The product view: products fill the middle, the cart takes the right panel, and payment is one step further.
@@ -434,7 +450,25 @@ export function FigmaPosView(props: FigmaPosViewProps) {
   if (returned && (paying || !props.cart.length)) setReturned(false);
   // On a phone the cart is a sheet that comes up over the products.
   const [phoneCart, setPhoneCart] = useState(false);
-  if (phoneCart && !props.cart.length) setPhoneCart(false);
+  // It stays on screen while it slides back down, also when its last line was taken out.
+  const [sheetClosing, setSheetClosing] = useState(false);
+  if (step === "pay" && !props.cart.length) {
+    // Paid: the payment screen covers the sheet, so there is nothing to slide.
+    setStep("back");
+    setPhoneCart(false);
+  } else if (phoneCart && !props.cart.length && !sheetClosing) setSheetClosing(true);
+  useEffect(() => {
+    if (!sheetClosing) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = setTimeout(
+      () => {
+        setPhoneCart(false);
+        setSheetClosing(false);
+      },
+      still ? 0 : SHEET_CLOSE_MS
+    );
+    return () => clearTimeout(timer);
+  }, [sheetClosing]);
   const showCatalog = catalog;
   const cartSheet = catalog && isPhone && phoneCart && !payStep;
   const [categorySlot, setCategorySlot] = useState<HTMLDivElement | null>(null);
@@ -849,6 +883,15 @@ export function FigmaPosView(props: FigmaPosViewProps) {
     );
   }
 
+  /** "18,000 so‘m / kg" under a name in the cart; pieces have none, as before. */
+  function unitPriceNote(line: CartLine) {
+    return shownUnit(line.product.unit) ? (
+      <small className="figma-unit-price">
+        {formatFigmaAmount(props.unitPrice(line))} so‘m <PerUnit unit={line.product.unit} />
+      </small>
+    ) : null;
+  }
+
   function lineTotal(line: CartLine) {
     return (
       <LineTotal
@@ -1114,6 +1157,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                           </span>
                           <span className="figma-product-info">
                             <strong title={line.product.name}>{line.product.name}</strong>
+                            {unitPriceNote(line)}
                             <small>
                               <FigmaIcon index={18} size={13} />
                               {selectedEmployeeName}
@@ -1166,7 +1210,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                               </svg>
                             </button>
                             <div className="m-meta">
-                              {formatFigmaAmount(props.unitPrice(line))} so‘m · {selectedEmployeeName}
+                              {formatFigmaAmount(props.unitPrice(line))} so‘m <PerUnit unit={line.product.unit} /> · {selectedEmployeeName}
                             </div>
                             {lineTotal(line)}
                             {quantityStepper(line)}
@@ -1233,9 +1277,9 @@ export function FigmaPosView(props: FigmaPosViewProps) {
             </div>
           </section>
 
-          {cartSheet && <div className="figma-sheet-scrim" onClick={() => setPhoneCart(false)} aria-hidden="true" />}
+          {cartSheet && <div className={`figma-sheet-scrim${sheetClosing ? " is-closing" : ""}`} onClick={() => setSheetClosing(true)} aria-hidden="true" />}
 
-          <aside className={`figma-checkout${cartSheet ? " is-sheet" : ""}${sideCart ? " is-side-cart" : ""}${catalog && !isPhone && paying ? " is-side-pay" : ""}${sideCart && returned ? " is-returned" : ""}`}>
+          <aside className={`figma-checkout${cartSheet ? ` is-sheet${sheetClosing ? " is-closing" : ""}` : ""}${sideCart ? " is-side-cart" : ""}${catalog && !isPhone && paying ? " is-side-pay" : ""}${sideCart && returned ? " is-returned" : ""}`}>
             {sideCart && (
               <div className="figma-side-cart">
                 <div className="figma-side-head">
@@ -1248,7 +1292,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                   )}
                   {cartSheet && (
                     <>
-                      <button type="button" className="figma-sheet-close" onClick={() => setPhoneCart(false)} aria-label="Savatni yopish">
+                      <button type="button" className="figma-sheet-close" onClick={() => setSheetClosing(true)} aria-label="Savatni yopish">
                         <ChevronDown size={22} aria-hidden="true" />
                       </button>
                       <SellerSelect
@@ -1276,6 +1320,7 @@ export function FigmaPosView(props: FigmaPosViewProps) {
                       <button type="button" className="figma-remove-line" onClick={() => props.removeLine(line.product.id)} aria-label={`${line.product.name}ni savatdan olib tashlash`}>
                         <X size={18} aria-hidden="true" />
                       </button>
+                      {unitPriceNote(line)}
                       {quantityStepper(line)}
                       {lineTotal(line)}
                     </li>

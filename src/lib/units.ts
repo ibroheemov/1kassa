@@ -93,6 +93,12 @@ export const qtyText = (qty: number, unit?: string | null) => `${formatQty(qty)}
 /** After a name, where plain pieces need no unit: "Sement × 3", "Mix × 2.5 kg". */
 export const timesText = (qty: number, unit?: string | null) => (!unit || normalizeUnit(unit) === "dona" ? String(qty) : `${qty} ${unit}`);
 
+/** The unit to show beside an amount or a price at the till; none for plain pieces and services, where "1" is clear. */
+export function shownUnit(unit?: string | null) {
+  const known = normalizeUnit(unit || "dona");
+  return known === "dona" || known === "xizmat" ? null : unit!;
+}
+
 /** What several goods add up to. Kilos and pieces don't: then `unit` is null and only the `kinds` count. */
 export type QtyTotal = { qty: number; unit: string | null; kinds: number };
 

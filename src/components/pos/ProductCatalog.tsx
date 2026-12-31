@@ -3,7 +3,8 @@
 import { createPortal } from "react-dom";
 import { Tag } from "lucide-react";
 import { ListSelect } from "./ListSelect";
-import { qtyText } from "@/lib/units";
+import { qtyText, shownUnit } from "@/lib/units";
+import { PerUnit } from "./PerUnit";
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { NoImageIcon } from "@/components/ui/NoImageIcon";
 import { useTill } from "@/lib/till";
@@ -184,6 +185,7 @@ export function ProductCatalog({
                   <NoImageIcon />
                 )}
               </span>
+              <span className="figma-catalog-top">
               <span className="figma-catalog-badges">
                 <span className={`badge badge-${out ? "danger" : product.stock <= product.lowStockAt ? "warning" : "success"}`}>
                   <span className="bd" />
@@ -196,7 +198,8 @@ export function ProductCatalog({
                   </span>
                 )}
               </span>
-              {qty > 0 && <b className="figma-catalog-badge">{qty}</b>}
+              {qty > 0 && <b className="figma-catalog-badge">{shownUnit(product.unit) ? qtyText(qty, product.unit) : qty}</b>}
+              </span>
               <span className="figma-catalog-name">{product.name}</span>
               <span className="figma-catalog-meta">
                 <span>{product.sku}</span>
@@ -204,6 +207,7 @@ export function ProductCatalog({
               </span>
               <span className="figma-catalog-price">
                 <strong className={sale ? "is-sale" : ""}>{amount(sale ? product.salePrice! : product.price)} so&apos;m</strong>
+                <PerUnit unit={product.unit} />
                 {sale && <s>{amount(product.price)}</s>}
               </span>
             </button>
