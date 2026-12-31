@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { BookOpen, CalendarClock, ChevronDown, Receipt } from "lucide-react";
 import { dueDateFromYmd, todayYmd, ymd } from "@/lib/debtBook";
+import { timesText } from "@/lib/units";
 import type { DeviceCopy } from "@/lib/deviceCopy";
 import { DAYS_KEPT, ROWS_KEPT, type OpenedRecords, type SavedContract, type SavedDebt, type SavedPayment, type SavedSale } from "@/lib/deviceRecords";
 import { formatNumber, formatSom } from "@/lib/format";
@@ -324,7 +325,7 @@ export function OfflineSales({ copy, records }: { copy: DeviceCopy; records: Ope
         discountAmount: sale.discountAmount ?? 0,
         canceled: false,
         syncedAt: null,
-        items: sale.items.map((item, i) => ({ name: names[i] ?? "", qty: item.qty, price: item.unitPrice })),
+        items: sale.items.map((item, i) => ({ name: names[i] ?? "", qty: item.qty, unit: copy.products.find((p) => p.id === item.productId)?.unit, price: item.unitPrice })),
         unsent: true,
       }));
     const waiting = new Set(unsent.map((sale) => sale.id));
@@ -396,7 +397,7 @@ export function OfflineSales({ copy, records }: { copy: DeviceCopy; records: Ope
                 {sale.items.map((item, i) => (
                   <li key={i}>
                     <span>
-                      {item.name} · {item.qty} × {formatNumber(item.price)}
+                      {item.name} · {timesText(item.qty, item.unit)} × {formatNumber(item.price)}
                     </span>
                     <b className="mono">{formatSom(lineTotal(item.price, item.qty))}</b>
                   </li>

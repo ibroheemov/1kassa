@@ -3,6 +3,7 @@
 import { createPortal } from "react-dom";
 import { Tag } from "lucide-react";
 import { ListSelect } from "./ListSelect";
+import { qtyText } from "@/lib/units";
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { NoImageIcon } from "@/components/ui/NoImageIcon";
 import { useTill } from "@/lib/till";
@@ -186,7 +187,7 @@ export function ProductCatalog({
               <span className="figma-catalog-badges">
                 <span className={`badge badge-${out ? "danger" : product.stock <= product.lowStockAt ? "warning" : "success"}`}>
                   <span className="bd" />
-                  {out ? "Tugagan" : `${product.stock} dona`}
+                  {out ? "Tugagan" : qtyText(product.stock, product.unit)}
                 </span>
                 {sale && (
                   <span className="badge badge-accent">

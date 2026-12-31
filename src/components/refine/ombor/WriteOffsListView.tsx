@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Filter, PackageMinus, Plus, Trash2, XCircle } from "lucide-react";
 import toast from "@/lib/i18n/toast";
+import { totalCells, totalOf, totalParts, totalText } from "@/lib/units";
 import { formatCompact, formatDate, formatNumber, formatSom } from "@/lib/format";
 import {
   WRITE_OFF_REASONS,
@@ -15,7 +16,6 @@ import {
 import { RfField, RfModal, RfSelect } from "../RfModal";
 import { Hero, TableFoot, exportCsv, usePaged } from "../xodimlar/shared";
 import { CardsToggle, EmptyState, HeroRow, RowMenu, ToolBtn, ToolSearch, useCardsHidden } from "./OmborChrome";
-import { roundQty } from "@/lib/qty";
 import "../ombor.css";
 import "./inventarizatsiya.css";
 
@@ -99,7 +99,7 @@ export function WriteOffsListView({
       count: writeOffs.length,
       fresh: writeOffs.filter((w) => w.status === "NEW").length,
       done: done.length,
-      qty: roundQty(done.reduce((s, w) => s + w.totalQty, 0)),
+      goods: totalParts(totalOf(done.flatMap((w) => w.goods))),
       cost: done.reduce((s, w) => s + w.totalCost, 0),
       sale: done.reduce((s, w) => s + w.totalSale, 0),
     };
@@ -190,13 +190,13 @@ export function WriteOffsListView({
   function exportRows() {
     exportCsv(
       "hisobdan-chiqarish.csv",
-      ["ID", "Nomi", "Sabab", "Filial", "Miqdor", "Tan narxda", "Sotuv narxida", "Holat", "Sana", "Yaratdi", "Yakunladi"],
+      ["ID", "Nomi", "Sabab", "Filial", "Miqdor", "Birlik", "Tan narxda", "Sotuv narxida", "Holat", "Sana", "Yaratdi", "Yakunladi"],
       filtered.map((w) => [
         w.code,
         w.name,
         WRITE_OFF_REASON_LABEL[w.reason],
         w.branchName,
-        w.totalQty,
+        ...totalCells(totalOf(w.goods)),
         w.totalCost,
         w.totalSale,
         w.status === "COMPLETED" ? "Yakunlangan" : w.status === "CANCELED" ? "Rad etilgan" : "Yangi",
@@ -213,7 +213,7 @@ export function WriteOffsListView({
     <div className="sv-page xd-page inv-page">
       <HeroRow id="wo-kpis" hidden={cardsHidden}>
         <Hero tone="primary" label="Hujjatlar" value={formatNumber(totals.count)} unit="ta" foot={`${totals.fresh} tasi yangi`} />
-        <Hero tone="info" label="Hisobdan chiqarilgan" value={formatNumber(totals.qty)} unit="dona" foot={`${totals.done} ta yakunlangan hujjat`} />
+        <Hero tone="info" label="Hisobdan chiqarilgan" value={totals.goods[0]} unit={totals.goods[1]} foot={`${totals.done} ta yakunlangan hujjat`} />
         <Hero tone="secondary" label="Tan narxda" value={formatCompact(totals.cost)} unit="UZS" foot="Yakunlangan hujjatlar" />
         <Hero tone="brand" label="Sotuv narxida" value={formatCompact(totals.sale)} unit="UZS" foot="Yo‘qotilgan savdo" />
       </HeroRow>
@@ -340,7 +340,7 @@ export function WriteOffsListView({
                       </div>
                     </td>
                     <td>{w.branchName}</td>
-                    <td className="r mono">{formatNumber(w.totalQty)}</td>
+                    <td className="r mono">{totalText(totalOf(w.goods))}</td>
                     <td className="r">
                       <div className="sv-cell sv-amount">
                         <b className="mono">{formatSom(w.totalCost)}</b>

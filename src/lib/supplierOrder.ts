@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { orderProgress } from "./units";
 import { roundQty } from "./qty";
 
 export function formatOrderNumber(number: number) {
@@ -31,6 +32,8 @@ export type SupplierOrderListRow = {
   totalUsd: number;
   paidAmount: number;
   itemCount: number;
+  /** "2.5 / 10 kg", or how many kinds have fully come when the units differ. */
+  progress: string;
   orderedQty: number;
   receivedQty: number;
   createdByName: string;
@@ -45,7 +48,7 @@ export async function listSupplierOrders(storeId: string, branchId: string | nul
     include: {
       supplier: { select: { name: true, markupPercent: true } },
       branch: { select: { name: true } },
-      items: { select: { orderedQty: true, receivedQty: true } },
+      items: { select: { unit: true, orderedQty: true, receivedQty: true } },
     },
   });
 
@@ -70,6 +73,7 @@ export async function listSupplierOrders(storeId: string, branchId: string | nul
     totalUsd: row.totalUsd,
     paidAmount: row.paidAmount,
     itemCount: row.items.length,
+    progress: orderProgress(row.items),
     orderedQty: roundQty(row.items.reduce((sum, i) => sum + i.orderedQty, 0)),
     receivedQty: roundQty(row.items.reduce((sum, i) => sum + i.receivedQty, 0)),
     createdByName: row.createdByName,

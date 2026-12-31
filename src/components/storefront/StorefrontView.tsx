@@ -10,6 +10,7 @@ import { Field, Input } from "@/components/ui/Field";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { ProductImage } from "@/components/ui/ProductImage";
 import { formatSom } from "@/lib/format";
+import { qtyText } from "@/lib/units";
 import { INSTALLMENT_MONTHS, installmentMonthlyPayment, installmentUnitPrice } from "@/lib/installment";
 import { discountPercent, effectivePrice } from "@/lib/productPrice";
 import { productImages } from "@/lib/productImages";
@@ -149,7 +150,7 @@ export function StorefrontView({
             <p className="line-clamp-2 text-sm font-semibold leading-snug">{p.name}</p>
             <div className="flex flex-wrap items-center gap-1">
               <Badge tone="accent" className="w-fit">
-                {p.stock} dona
+                {qtyText(p.stock, p.unit)}
               </Badge>
               {discountPercent(p) !== null && (
                 <Badge tone="danger" className="w-fit">

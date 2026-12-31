@@ -10,7 +10,9 @@ import { actingDrawerId } from "@/lib/shift";
 import { getScope } from "@/lib/scope";
 import { generateBarcode } from "@/lib/barcode";
 import { matchingProductIds } from "@/lib/productSearchDb";
-import { isWholeQty, lineTotal } from "@/lib/qty";
+import { lineTotal } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { fitsUnit, misfitMessage, normalizeUnit } from "@/lib/units";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -90,7 +92,12 @@ export async function POST(req: NextRequest) {
   const supplierId: string | undefined = body.supplierId || undefined;
   const intakeQty = Number(body.stock ?? 0);
   const lowStockAt = Number(body.lowStockAt ?? 3);
-  if (!isWholeQty(intakeQty) || !isWholeQty(lowStockAt)) return NextResponse.json({ error: "Soni butun son bo‘lsin" }, { status: 400 });
+  const fractions = await fractionsOn(session.storeId);
+  const typedUnit = (typeof body.unit === "string" && body.unit) || "dona";
+  const unit = fractions ? normalizeUnit(typedUnit) : typedUnit;
+  if (!fitsUnit(intakeQty, unit, fractions) || !fitsUnit(lowStockAt, unit, fractions)) {
+    return NextResponse.json({ error: misfitMessage(unit, fractions) }, { status: 400 });
+  }
   if (intakeQty > 0 && !branchId) {
     return NextResponse.json({ error: "Qoldiq kiritish uchun avval filialni tanlang" }, { status: 400 });
   }
@@ -122,7 +129,7 @@ export async function POST(req: NextRequest) {
         imageUrl: images[0] ?? body.imageUrl ?? null,
         // The first photo already lives in imageUrl; only keep the list when there are several.
         images: images.length > 1 ? images : undefined,
-        unit: body.unit || "dona",
+        unit,
         barcodePrice: body.barcodePrice ? Number(body.barcodePrice) : null,
         wholesalePrice: body.wholesalePrice ? Number(body.wholesalePrice) : null,
         supplierId: supplier?.id ?? null,

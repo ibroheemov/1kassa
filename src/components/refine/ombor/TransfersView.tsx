@@ -25,6 +25,9 @@ import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
 import { CardsToggle, EmptyState, HeroRow, RowMenu, ToolBtn, ToolSearch, useCardsHidden } from "./OmborChrome";
+import { SHEET_OPTIONS, sheetNumber } from "@/lib/sheetNumber";
+import { lineQty, totalCells, totalText } from "@/lib/units";
+import { useFractions } from "../QtyInput";
 
 type BranchOption = { id: string; name: string };
 type ColumnKey =
@@ -122,6 +125,7 @@ export function TransfersView({
 }) {
   const router = useRouter();
   const [transfers, setTransfers] = useState<TransferRow[]>(initialTransfers);
+  const fractions = useFractions();
   const [query, setQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
@@ -245,7 +249,7 @@ export function TransfersView({
     try {
       const XLSX = await import("xlsx");
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array" });
+      const wb = XLSX.read(buf, SHEET_OPTIONS);
       const sheet = wb.Sheets[wb.SheetNames[0]];
       const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
       if (json.length === 0) {
@@ -258,7 +262,7 @@ export function TransfersView({
       const parsed = json
         .map((r) => ({
           sku: String(r[skuKey] ?? "").trim(),
-          qty: Math.max(1, Math.round(Number(r[qtyKey] ?? 1))),
+          qty: lineQty(sheetNumber(r[qtyKey]), null, fractions),
         }))
         .filter((r) => r.sku.length > 0);
       if (parsed.length === 0) {
@@ -328,7 +332,8 @@ export function TransfersView({
       Nomi: t.name,
       Filialdan: t.fromBranch.name,
       Filialga: t.toBranch.name,
-      Miqdori: t.totalQty,
+      Miqdori: totalCells(t.total)[0],
+      Birlik: totalCells(t.total)[1],
       Summa: t.totalAmount,
       Holat: STATUS_OPTIONS.find(([k]) => k === t.status)?.[1] ?? t.status,
       Yaratdi: t.createdByName,
@@ -338,7 +343,7 @@ export function TransfersView({
     }));
     const sheet = XLSX.utils.json_to_sheet(rows);
     sheet["!cols"] = [
-      { wch: 12 }, { wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 10 },
+      { wch: 12 }, { wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 10 }, { wch: 8 },
       { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 18 },
     ];
     const book = XLSX.utils.book_new();
@@ -535,7 +540,7 @@ export function TransfersView({
                       )}
                       {visibleCols.has("fromBranch") && <td>{t.fromBranch.name}</td>}
                       {visibleCols.has("toBranch") && <td>{t.toBranch.name}</td>}
-                      {visibleCols.has("qty") && <td className="r mono">{formatNumber(t.totalQty)}</td>}
+                      {visibleCols.has("qty") && <td className="r mono">{totalText(t.total)}</td>}
                       {visibleCols.has("status") && <td>{transferStatusBadge(t.status)}</td>}
                       {visibleCols.has("createdBy") && <td>{t.createdByName}</td>}
                       {visibleCols.has("receivedBy") && <td>{t.receivedByName ?? <span className="muted">—</span>}</td>}

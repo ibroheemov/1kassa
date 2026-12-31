@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Info, Truck } from "lucide-react";
 import type { ProductOption, SupplierOption } from "@/components/inventory/GoodsReceiptModal";
 import { RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
+import { QtyInput } from "../QtyInput";
 
 type Currency = "som" | "usd";
 type PaymentMethod = "CASH" | "CARD" | "CREDIT";
@@ -96,6 +97,9 @@ function GoodsReceiptForm({
     if (p) setProductName(p.name);
   }
 
+  const picked = products.find((p) => p.id === productId);
+  const unit = picked?.unit || "dona";
+
   const parsedUsdRate = Number(usdRateInput || 0);
   // In dollar mode "Narx ($)" is the price of ONE unit: total = qty x price.
   const qtyNum = Math.max(0, Number(qty) || 0);
@@ -187,9 +191,9 @@ function GoodsReceiptForm({
             <input value={productName} onChange={(event) => setProductName(event.target.value)} />
           </span>
         </RfField>
-        <RfField label="Soni (dona)" required>
+        <RfField label={`Soni (${unit})`} required>
           <span className="control">
-            <input type="number" inputMode="numeric" value={qty} onChange={(event) => setQty(event.target.value)} />
+            <QtyInput value={qty} onChange={setQty} unit={picked ? unit : null} />
           </span>
         </RfField>
       </div>
@@ -209,7 +213,7 @@ function GoodsReceiptForm({
       {currency === "usd" ? (
         <>
           <div className="rfm-grid-3">
-            <RfField label="Narx ($, 1 dona)">
+            <RfField label={`Narx ($, 1 ${unit})`}>
               <span className="control">
                 <span className="addon">$</span>
                 <input type="number" step="any" value={costUsd} onChange={(event) => setCostUsd(event.target.value)} />

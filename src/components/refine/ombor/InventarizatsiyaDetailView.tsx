@@ -29,10 +29,13 @@ import { formatDate, formatNumber, formatSom } from "@/lib/format";
 import type { AuditDetailItem, AuditDetailPayload } from "@/lib/inventoryAudit";
 import { LegacyScope } from "../LegacyScope";
 import { RfField, RfModal, RfSegment } from "../RfModal";
-import { lineTotal, roundQty } from "@/lib/qty";
+import { formatQty, lineTotal, roundQty } from "@/lib/qty";
 import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
+import { SHEET_OPTIONS, sheetNumber } from "@/lib/sheetNumber";
+import { lineQty, roundToUnit } from "@/lib/units";
+import { QtyInput, useFractions } from "../QtyInput";
 
 type CatalogOption = {
   id: string;
@@ -88,6 +91,7 @@ export function InventarizatsiyaDetailView({
   // Scan controls
   const [scanCode, setScanCode] = useState("");
   const [entryMode, setEntryMode] = useState<"scan" | "manual">("scan");
+  const fractions = useFractions();
   const [manualQty, setManualQty] = useState("1");
   const [subTab, setSubTab] = useState<ScanSubTab>(
     initialAudit.status === "IN_PROGRESS" ? "all" : "all"
@@ -207,7 +211,7 @@ export function InventarizatsiyaDetailView({
     const productId = override?.productId;
     if (!sku && !productId) return;
 
-    const qty = entryMode === "manual" ? Math.max(1, Math.round(Number(manualQty) || 1)) : 1;
+    const qty = entryMode === "manual" ? lineQty(manualQty, null, fractions) : 1;
     const data = await submitScan({
       action: "scan",
       productId,
@@ -238,7 +242,7 @@ export function InventarizatsiyaDetailView({
       await submitScan({ action: "scan", itemId: item.id, clear: true });
       return;
     }
-    const num = Math.max(0, Math.round(Number(trimmed)));
+    const num = Math.max(0, roundToUnit(trimmed, item.unit, fractions));
     if (!Number.isFinite(num)) return;
     if (item.scanned && num === item.countedQty) return;
     await submitScan({ action: "scan", itemId: item.id, qty: num, mode: "set" });
@@ -305,7 +309,7 @@ export function InventarizatsiyaDetailView({
     try {
       const XLSX = await import("xlsx");
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array" });
+      const wb = XLSX.read(buf, SHEET_OPTIONS);
       const sheet = wb.Sheets[wb.SheetNames[0]];
       const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
       if (json.length === 0) {
@@ -319,7 +323,7 @@ export function InventarizatsiyaDetailView({
       const parsed = json
         .map((r) => ({
           sku: String(r[skuKey] ?? "").trim(),
-          qty: Math.max(0, Math.round(Number(r[qtyKey] ?? 0))),
+          qty: Math.max(0, roundToUnit(sheetNumber(r[qtyKey]), null, fractions)),
           name: nameKey ? String(r[nameKey] ?? "").trim() : undefined,
         }))
         .filter((r) => r.sku.length > 0);
@@ -408,9 +412,9 @@ export function InventarizatsiyaDetailView({
       ["Filial", audit.branchName],
       ["Tur", typeLabel],
       ["Holat", statusLabel],
-      ["Jami tekshirilgan mahsulotlar", formatNumber(audit.stats.totalCountedQty)],
-      ["Kamomadlar soni", formatNumber(audit.stats.shortageQty)],
-      ["Ortiqchalar soni", formatNumber(audit.stats.surplusQty)],
+      ["Jami tekshirilgan mahsulotlar", formatQty(audit.stats.totalCountedQty)],
+      ["Kamomadlar soni", formatQty(audit.stats.shortageQty)],
+      ["Ortiqchalar soni", formatQty(audit.stats.surplusQty)],
       ["Tan narx bo'yicha kamomadlar", formatSom(audit.stats.shortageCost)],
       ["Sotuv narxi bo'yicha kamomadlar", formatSom(audit.stats.shortageSale)],
       ["Tan narx bo'yicha ortiqchalar", formatSom(audit.stats.surplusCost)],
@@ -433,8 +437,8 @@ export function InventarizatsiyaDetailView({
             <td>${escapeHtml(item.productName)}</td>
             <td>${escapeHtml(item.sku)}</td>
             <td>${escapeHtml(item.categoryName ?? "")}</td>
-            <td class="num">${formatNumber(item.expectedQty)}</td>
-            <td class="num">${formatNumber(item.countedQty)}</td>
+            <td class="num">${formatQty(item.expectedQty)}</td>
+            <td class="num">${formatQty(item.countedQty)}</td>
             <td class="num">${diff}</td>
             <td class="num">${formatSom(item.costPrice)}</td>
             <td class="num">${formatSom(item.salePrice)}</td>
@@ -584,20 +588,20 @@ ${itemsTable}
           <div className="inv-stat-grid">
             <div className="inv-stat-card">
               <span className="kpi-label">Jami tekshirilgan mahsulotlar</span>
-              <b className="kpi-val">{formatNumber(audit.stats.totalCountedQty)}<small>birlik</small></b>
+              <b className="kpi-val">{formatQty(audit.stats.totalCountedQty)}<small>birlik</small></b>
               <span className="t-caption">{audit.stats.scannedItemsCount} ta pozitsiya skanerlandi</span>
             </div>
             <div className="inv-stat-card">
               <span className="kpi-label">Kamomadlar soni</span>
               <b className="kpi-val" style={{ color: audit.stats.shortageQty > 0 ? "var(--danger-text)" : undefined }}>
-                {formatNumber(audit.stats.shortageQty)}<small>birlik</small>
+                {formatQty(audit.stats.shortageQty)}<small>birlik</small>
               </b>
               <span className="t-caption">{audit.stats.shortageItemsCount} xil mahsulotda</span>
             </div>
             <div className="inv-stat-card">
               <span className="kpi-label">Ortiqchalar soni</span>
               <b className="kpi-val" style={{ color: audit.stats.surplusQty > 0 ? "var(--success-text)" : undefined }}>
-                {formatNumber(audit.stats.surplusQty)}<small>birlik</small>
+                {formatQty(audit.stats.surplusQty)}<small>birlik</small>
               </b>
               <span className="t-caption">{audit.stats.surplusItemsCount} xil mahsulotda</span>
             </div>
@@ -699,8 +703,8 @@ ${itemsTable}
                         <tr key={item.id}>
                           <td><b>{item.productName}</b></td>
                           <td className="mono">{item.sku}</td>
-                          <td className="r mono">{formatNumber(item.expectedQty)} {item.unit}</td>
-                          <td className="r mono">{formatNumber(item.countedQty)} {item.unit}</td>
+                          <td className="r mono">{formatQty(item.expectedQty)} {item.unit}</td>
+                          <td className="r mono">{formatQty(item.countedQty)} {item.unit}</td>
                           <td className="r mono">
                             <span className={delta < 0 ? "help is-error" : delta > 0 ? "help is-success" : ""}>
                               {delta > 0 ? `+${delta}` : delta}
@@ -789,11 +793,11 @@ ${itemsTable}
 
               {entryMode === "manual" && (
                 <span className="control control-lg inv-scan-qty">
-                  <input
-                    type="number"
+                  <QtyInput
                     min={1}
+                    unit={null}
                     value={manualQty}
-                    onChange={(e) => setManualQty(e.target.value)}
+                    onChange={setManualQty}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
@@ -974,21 +978,19 @@ ${itemsTable}
                           {visibleCols.has("sku") && <td className="mono">{item.sku}</td>}
                           {visibleCols.has("category") && <td>{item.categoryName ?? "—"}</td>}
                           {visibleCols.has("expected") && (
-                            <td className="r mono">{formatNumber(item.expectedQty)} {item.unit}</td>
+                            <td className="r mono">{formatQty(item.expectedQty)} {item.unit}</td>
                           )}
                           {visibleCols.has("counted") && (
                             <td className="r">
                               {canEdit ? (
                                 <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                                  <input
-                                    type="number"
+                                  <QtyInput
                                     min={0}
                                     placeholder="0"
                                     className="inv-count-input"
+                                    unit={item.unit}
                                     value={inputVal}
-                                    onChange={(e) =>
-                                      setDraftCounts((prev) => ({ ...prev, [item.id]: e.target.value }))
-                                    }
+                                    onChange={(text) => setDraftCounts((prev) => ({ ...prev, [item.id]: text }))}
                                     onBlur={(e) => commitInlineQty(item, e.target.value)}
                                     onKeyDown={(e) => {
                                       if (e.key === "Enter") {
@@ -1000,7 +1002,7 @@ ${itemsTable}
                                   <span className="t-caption">{item.unit}</span>
                                 </div>
                               ) : (
-                                <span className="mono strong">{formatNumber(item.countedQty)} {item.unit}</span>
+                                <span className="mono strong">{formatQty(item.countedQty)} {item.unit}</span>
                               )}
                             </td>
                           )}
@@ -1268,15 +1270,15 @@ ${itemsTable}
           <div className="panel" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <span className="t-body-sm">Skanerlangan:</span>
-              <b className="mono">{formatNumber(audit.stats.totalCountedQty)} birlik</b>
+              <b className="mono">{formatQty(audit.stats.totalCountedQty)} birlik</b>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <span className="t-body-sm">Kamomad:</span>
-              <b className="mono help is-error">{formatNumber(audit.stats.shortageQty)} birlik ({formatSom(audit.stats.shortageCost)})</b>
+              <b className="mono help is-error">{formatQty(audit.stats.shortageQty)} birlik ({formatSom(audit.stats.shortageCost)})</b>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <span className="t-body-sm">Ortiqcha:</span>
-              <b className="mono help is-success">{formatNumber(audit.stats.surplusQty)} birlik ({formatSom(audit.stats.surplusCost)})</b>
+              <b className="mono help is-success">{formatQty(audit.stats.surplusQty)} birlik ({formatSom(audit.stats.surplusCost)})</b>
             </div>
           </div>
 

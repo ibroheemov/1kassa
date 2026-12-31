@@ -14,9 +14,11 @@ import { INSTALLMENT_MONTHS, parseInstallmentMarkups } from "@/lib/installment";
 import { imageFileToDataUrl } from "@/lib/resizeImage";
 import { generateBarcode } from "@/lib/barcode";
 import { compareCategories } from "@/lib/categories";
+import { UNITS, normalizeUnit } from "@/lib/units";
+import { QtyInput, useFractions } from "../QtyInput";
 
 type Supplier = { id: string; name: string; phone: string | null };
-type UnitOption = "dona" | "litr" | "kg" | "metr";
+const BASIC_UNITS = ["dona", "litr", "kg", "metr"];
 type PaymentMethod = "CASH" | "CARD" | "CREDIT";
 
 // New design version of the Old ProductFormModal, as one drawer with a single step. Optional groups start
@@ -86,7 +88,10 @@ function ProductForm({
   const [usdRateInput, setUsdRateInput] = useState(pegRate ? String(pegRate) : "");
   const [usdRateHint, setUsdRateHint] = useState("");
   const [stock, setStock] = useState(product ? String(product.stock) : "");
-  const [unit, setUnit] = useState<UnitOption>((product?.unit as UnitOption) ?? "dona");
+  const fractions = useFractions();
+  const savedUnit = product?.unit || "dona";
+  const [unit, setUnit] = useState(fractions ? normalizeUnit(savedUnit) : savedUnit);
+  const units = UNITS.filter((known) => fractions || BASIC_UNITS.includes(known.value));
   const [lowStockAt, setLowStockAt] = useState(product ? String(product.lowStockAt) : "3");
   const [categoryId, setCategoryId] = useState(product?.categoryId ?? "");
   const [categoryList, setCategoryList] = useState<Category[]>(categories);
@@ -291,6 +296,16 @@ function ProductForm({
     );
   }
 
+  // GroupedInput drops a typed comma, so "2,5" would become 25.
+  function qtyInput(value: string, set: (v: string) => void, invalid = false) {
+    if (!fractions) return num(value, set, undefined, { invalid });
+    return (
+      <span className={`control${tried && invalid ? " is-error" : ""}`}>
+        <QtyInput value={value} onChange={set} unit={unit} />
+      </span>
+    );
+  }
+
   const detailsStep = (
     <RfDrawer
       onClose={onClose}
@@ -445,14 +460,21 @@ function ProductForm({
 
       <div className="rfm-grid-2">
         <RfField label="Miqdori" required error={showErr(missing.stock)}>
-          {num(stock, setStock, undefined, { invalid: missing.stock })}
+          {qtyInput(stock, setStock, missing.stock)}
         </RfField>
         <RfField label="O‘lchov birligi">
-          <RfSelect value={unit} onChange={(next) => setUnit(next as UnitOption)}>
-            <option value="dona">Dona</option>
-            <option value="litr">Litr</option>
-            <option value="kg">Kg</option>
-            <option value="metr">Metr</option>
+          <RfSelect value={unit} onChange={setUnit}>
+            {/* An imported unit we don't know stays, and can be chosen back. */}
+            {[unit, savedUnit].filter((own, i, all) => all.indexOf(own) === i && !units.some((known) => known.value === own)).map((own) => (
+              <option key={own} value={own}>
+                {own}
+              </option>
+            ))}
+            {units.map((known) => (
+              <option key={known.value} value={known.value}>
+                {known.label}
+              </option>
+            ))}
           </RfSelect>
         </RfField>
       </div>
@@ -535,7 +557,7 @@ function ProductForm({
         </RfField>
       )}
       <RfField label="Kam qoldi chegarasi" help="Qoldiq shu songa tushganda “Kam qolgan” deb belgilanadi.">
-        {num(lowStockAt, setLowStockAt)}
+        {qtyInput(lowStockAt, setLowStockAt)}
       </RfField>
 
       {error && (

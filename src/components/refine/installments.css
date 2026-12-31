@@ -21,6 +21,8 @@
 .refine-ds .ins-result:hover { background: var(--hover); }
 .refine-ds .ins-link { align-self: flex-start; }
 .refine-ds .ins-qty { display: inline-flex; align-items: center; gap: 8px; }
+.refine-ds .ins-qty input { width: 72px; height: 32px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-sm); outline: none; background: var(--hover); color: var(--text-strong); font-weight: 600; text-align: center; }
+.refine-ds .ins-qty input:focus { box-shadow: 0 0 0 2px var(--primary); }
 /* In the drawer's column a button would be squashed when the content is taller than the screen. */
 .refine-ds .ins-cancel { flex: none; }
 .refine-ds .ins-link { flex: none; }

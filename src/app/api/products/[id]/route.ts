@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
-import { setStock } from "@/lib/stock";
+import { branchStockQty, hasFractionalStock, setStock } from "@/lib/stock";
 import { syncUsdPrices } from "@/lib/usdRate";
 import { installmentMarkupsForStorage } from "@/lib/installment";
 import { productImageOmit, resolveSubmittedImages } from "@/lib/productImageUrls";
-import { isWholeQty } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { allowsFractions, fitsUnit, misfitMessage, normalizeUnit } from "@/lib/units";
 
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[id]">) {
   const scope = await getScope();
@@ -37,7 +38,18 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
   // changed there, since it isn't clear which branch the difference belongs to.
   const stockQty = body.stock === undefined ? null : Number(body.stock);
   const lowStockAt = Number(body.lowStockAt ?? 3);
-  if ((stockQty !== null && !isWholeQty(stockQty)) || !isWholeQty(lowStockAt)) return NextResponse.json({ error: "Soni butun son bo‘lsin" }, { status: 400 });
+  const fractions = await fractionsOn(session.storeId);
+  const typedUnit = (typeof body.unit === "string" && body.unit) || "dona";
+  const unit = fractions ? normalizeUnit(typedUnit) : typedUnit;
+  // A count that is already in decimals may stay as it is, or the product couldn't be edited with the switch off.
+  const allowed = (qty: number, saved: number) => fitsUnit(qty, unit, fractions) || (qty === saved && allowsFractions(unit));
+  const savedStock = scope.branchId ? await branchStockQty(prisma, id, scope.branchId) : product.stock;
+  if ((stockQty !== null && !allowed(stockQty, savedStock)) || !allowed(lowStockAt, product.lowStockAt)) {
+    return NextResponse.json({ error: misfitMessage(unit, fractions) }, { status: 400 });
+  }
+  if (!allowsFractions(unit) && unit !== product.unit && (await hasFractionalStock(prisma, id, stockQty === null ? null : scope.branchId))) {
+    return NextResponse.json({ error: `Qoldiq kasr bo‘lgani uchun birlikni «${unit}» qilib bo‘lmaydi. Avval barcha filiallarda qoldiqni butun songa keltiring.` }, { status: 400 });
+  }
   if (stockQty !== null && !scope.branchId && stockQty !== product.stock) {
     return NextResponse.json({ error: "Qoldiqni o‘zgartirish uchun avval filialni tanlang" }, { status: 400 });
   }
@@ -60,7 +72,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/products/[
         imageUrl: images[0] ?? null,
         // The first photo already lives in imageUrl; only keep the list when there are several.
         images: images.length > 1 ? images : Prisma.JsonNull,
-        unit: body.unit || "dona",
+        unit,
         barcodePrice: body.barcodePrice ? Number(body.barcodePrice) : null,
         ...(body.wholesalePrice === undefined
           ? {}

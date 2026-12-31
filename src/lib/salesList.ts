@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { resolvePeriodRange } from "./stats";
 import { roundQty } from "./qty";
+import { totalOf, type QtyTotal } from "./units";
 
 export type SalesStatusFilter = "all" | "active" | "canceled";
 /** DEBT is not a stored payment method: it is a sale made on debt into Qarz daftari (stored as CREDIT or MIXED). */
@@ -34,7 +35,7 @@ export type SaleListRow = {
   canceled: boolean;
   /** Set on a sale made offline: when it reached the server. */
   syncedAt: string | null;
-  items: { name: string; qty: number; price: number }[];
+  items: { name: string; qty: number; unit?: string; price: number }[];
 };
 
 export type SalesListResult = {
@@ -46,7 +47,7 @@ export type SalesListResult = {
     totalSales: number;
     totalProfit: number | null;
     receipts: number;
-    itemsSold: number;
+    itemsSold: QtyTotal;
     discountTotal: number;
     canceledCount: number;
     payments: { cash: number; card: number; credit: number };
@@ -94,7 +95,7 @@ export function toSaleRow(sale: Prisma.SaleGetPayload<{ include: typeof saleRowI
     profit: canSeeProfit ? sale.profit : null,
     canceled: sale.canceled,
     syncedAt: sale.syncedAt?.toISOString() ?? null,
-    items: sale.items.map((item) => ({ name: item.name, qty: item.qty, price: item.price })),
+    items: sale.items.map((item) => ({ name: item.name, qty: item.qty, unit: item.unit, price: item.price })),
   };
 }
 
@@ -141,7 +142,7 @@ export async function getSalesList(
   // KPI figures never count canceled receipts, whatever the list shows.
   const activeWhere: Prisma.SaleWhereInput = { ...base, canceled: false };
 
-  const [rows, totalRows, aggregate, itemAggregate, canceledCount] = await Promise.all([
+  const [rows, totalRows, aggregate, byUnit, canceledCount] = await Promise.all([
     prisma.sale.findMany({
       where: listWhere,
       orderBy: { createdAt: "desc" },
@@ -155,9 +156,15 @@ export async function getSalesList(
       _sum: { total: true, profit: true, discountAmount: true, cashAmount: true, cardAmount: true, creditAmount: true },
       _count: { _all: true },
     }),
-    prisma.saleItem.aggregate({ where: { sale: activeWhere }, _sum: { qty: true } }),
+    prisma.saleItem.groupBy({ by: ["unit"], where: { sale: activeWhere }, _sum: { qty: true } }),
     prisma.sale.count({ where: { ...base, canceled: true } }),
   ]);
+
+  const itemsSold = totalOf(byUnit.map((row) => ({ qty: roundQty(row._sum.qty ?? 0), unit: row.unit })));
+  // Mixed units are shown as how many products were sold.
+  if (itemsSold.unit === null) {
+    itemsSold.kinds = (await prisma.saleItem.groupBy({ by: ["productId"], where: { sale: activeWhere } })).length;
+  }
 
   return {
     rows: rows.map((sale) => toSaleRow(sale, canSeeProfit)),
@@ -168,7 +175,7 @@ export async function getSalesList(
       totalSales: aggregate._sum.total ?? 0,
       totalProfit: canSeeProfit ? aggregate._sum.profit ?? 0 : null,
       receipts: aggregate._count._all,
-      itemsSold: roundQty(itemAggregate._sum.qty ?? 0),
+      itemsSold,
       discountTotal: aggregate._sum.discountAmount ?? 0,
       canceledCount,
       payments: {

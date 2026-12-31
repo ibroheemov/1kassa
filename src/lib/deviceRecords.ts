@@ -24,7 +24,7 @@ export type SavedContract = {
   number: string;
   customer: string;
   phone: string | null;
-  items: { name: string; qty: number }[];
+  items: { name: string; qty: number; unit?: string }[];
   /** The whole price: the down payment and what was financed. */
   total: number;
   downPayment: number;

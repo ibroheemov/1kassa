@@ -5,7 +5,8 @@ import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { changeStock } from "@/lib/stock";
 import { actingDrawerId } from "@/lib/shift";
 import { branchWhere, getScope } from "@/lib/scope";
-import { isWholeQty } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { fitsUnit, misfitMessage } from "@/lib/units";
 
 export async function GET(req: NextRequest) {
   const scope = await getScope();
@@ -36,8 +37,9 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const supplierId = String(body.supplierId ?? "");
   const productName = String(body.productName ?? "").trim();
-  const qty = Math.max(1, Number(body.qty) || 0);
-  if (!isWholeQty(qty)) return NextResponse.json({ error: "Soni butun son bo‘lsin" }, { status: 400 });
+  const fractions = await fractionsOn(session.storeId);
+  const typedQty = Number(body.qty) || 0;
+  const qty = fractions && typedQty > 0 ? typedQty : Math.max(1, typedQty);
   const totalCost = Math.max(0, Number(body.totalCost) || 0);
   const paymentMethod = ["CASH", "CARD", "CREDIT"].includes(body.paymentMethod) ? body.paymentMethod : "CASH";
   const currency = body.currency === "usd" ? "usd" : "som";
@@ -52,10 +54,14 @@ export async function POST(req: NextRequest) {
   if (!supplier) return NextResponse.json({ error: "Yetkazib beruvchi topilmadi" }, { status: 404 });
 
   const productId = body.productId || undefined;
+  // Goods that aren't in the catalog have no unit.
+  let unit: string | null = null;
   if (productId) {
     const product = await prisma.product.findFirst({ where: { id: productId, storeId: session.storeId } });
     if (!product) return NextResponse.json({ error: "Mahsulot topilmadi" }, { status: 404 });
+    unit = product.unit;
   }
+  if (!fitsUnit(qty, unit, fractions)) return NextResponse.json({ error: misfitMessage(unit, fractions) }, { status: 400 });
 
   const drawerId = await actingDrawerId(session, branchId);
   const receipt = await orShort(prisma.$transaction(async (tx) => {

@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, Info, Package, Phone, Search, UserRound } from "lucide-react";
 import { todayYmd } from "@/lib/debtBook";
+import { qtyText } from "@/lib/units";
 import type { DeviceCopy } from "@/lib/deviceCopy";
 import type { OpenedRecords } from "@/lib/deviceRecords";
 import { formatNumber, formatSom } from "@/lib/format";
@@ -182,7 +183,7 @@ export function OfflineProducts({ copy }: { copy: DeviceCopy }) {
                   {p.onSale && p.salePrice ? <s className="mono">{formatSom(p.price)}</s> : null}
                 </span>
                 <span className={`op-tag${inTab.out(p) ? " is-danger" : inTab.low(p) ? " is-warning" : " is-success"}`}>
-                  {p.stock} {p.unit || "dona"}
+                  {qtyText(p.stock, p.unit)}
                 </span>
               </span>
             </li>

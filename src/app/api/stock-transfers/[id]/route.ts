@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { getTransferDetail } from "@/lib/transfers";
 import { lineTotal, roundQty } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { lineQty } from "@/lib/units";
 
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/stock-transfers/[id]">) {
   const scope = await getScope();
@@ -36,23 +38,22 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/stock-tran
 
   if (Array.isArray(body.items)) {
     const rawItems = body.items as { productId?: unknown; qty?: unknown }[];
-    const merged = new Map<string, number>();
-    for (const line of rawItems) {
-      const pid = typeof line.productId === "string" ? line.productId : "";
-      const qty = Math.max(1, Math.round(Number(line.qty) || 0));
-      if (!pid || qty <= 0) continue;
-      merged.set(pid, roundQty((merged.get(pid) ?? 0) + qty));
-    }
-
-    const products = merged.size
+    const fractions = await fractionsOn(scope.storeId);
+    const productIds = rawItems.map((line) => line.productId).filter((pid): pid is string => typeof pid === "string" && pid !== "");
+    const products = productIds.length
       ? await prisma.product.findMany({
-          where: { storeId: scope.storeId, id: { in: [...merged.keys()] } },
+          where: { storeId: scope.storeId, id: { in: productIds } },
           select: { id: true, name: true, sku: true, unit: true, costPrice: true, price: true },
         })
       : [];
     const productMap = new Map(products.map((p) => [p.id, p]));
+    const merged = new Map<string, number>();
+    for (const line of rawItems) {
+      const product = typeof line.productId === "string" ? productMap.get(line.productId) : undefined;
+      if (!product) continue;
+      merged.set(product.id, roundQty((merged.get(product.id) ?? 0) + lineQty(line.qty, product.unit, fractions)));
+    }
     const nextItems = [...merged.entries()]
-      .filter(([pid]) => productMap.has(pid))
       .map(([pid, qty]) => {
         const p = productMap.get(pid)!;
         return {

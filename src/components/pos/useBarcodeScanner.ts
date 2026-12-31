@@ -120,7 +120,9 @@ export function useBarcodeScanner(options: Options) {
         }
       }
 
-      // Clearly a burst now: keep the characters away from whatever has focus (a button, a field).
+      // Clearly a burst now: keep the characters away from whatever has focus (a button, a field). Not from a quantity:
+      // "2,5" typed fast would lose its last digit unseen, and a scan's characters are taken back out when it ends.
+      if (editing && target.dataset.quantity !== undefined) return;
       if (buffer.length >= (editing ? 3 : 2)) {
         event.preventDefault();
         event.stopPropagation();

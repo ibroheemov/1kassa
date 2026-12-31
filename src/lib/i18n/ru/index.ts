@@ -1,6 +1,28 @@
 // Russian for every Uzbek phrase the store admin shows, keyed by the Uzbek ("{}" stands for a value). New text
 // added to a screen needs a line here; `npx tsx scripts/i18n-phrases.cjs --missing` lists what has none.
 export const RU: Record<string, string> = {
+  "xil": "вид.",
+  "To'plam": "Комплект",
+  "List": "Лист",
+  "Rulon": "Рулон",
+  "Quti": "Коробка",
+  "Qop": "Мешок",
+  "Tonna": "Тонна",
+  "Savat: {}": "Корзина: {}",
+  "{} pozitsiya · {}": "{} поз. · {}",
+  "{} · tushum {}": "{} · выручка {}",
+  "Oxirgi 30 kunda {} sotilgan": "За последние 30 дней продано {}",
+  "{} xil mahsulot, {} sotildi": "видов товаров: {}, продано {}",
+  "Omborda {} yetmadi": "На складе не хватило {}",
+  "{} ikki marta ayrilgan bo'lishi mumkin": "Возможно, {} списаны дважды",
+  "{}: omborda boshqa yo'q ({} bor)": "{}: на складе больше нет (есть {})",
+  "{} uchun bu filialda yetarli zaxira yo'q ({} qoldi)": "Для {} в этом филиале недостаточно запаса (осталось {})",
+  "{}: jo'natuvchi filialda yetarli emas ({} bor)": "{}: в филиале-отправителе недостаточно (есть {})",
+  "«{}» filialidan {} mahsulot ({} tan narxda) ombordan chiqariladi. Yakunlangan hujjatni o'zgartirib bo'lmaydi.": "Из филиала «{}» будет списано со склада {} товара (по себестоимости {}). Завершённый документ изменить нельзя.",
+  "mahsulot": "товара",
+  "buyurtma": "в заказе",
+  "omborda": "на складе",
+  "Turli birliklarda": "В разных единицах",
   "\"{}\" kodli mahsulot topilmadi": "Товар с кодом «{}» не найден",
   "\"{}\" manzili band": "Адрес «{}» занят",
   "% chegirma": "% скидка",
@@ -2791,4 +2813,21 @@ export const RU: Record<string, string> = {
   "Yuborilmagan savdolar": "Неотправленные продажи",
   "Yuborilmagan: {}": "Не отправлено: {}",
   "Yuborish uchun qaytadan kiring": "Чтобы отправить, войдите заново",
+};
+
+/** Units as they follow a number, and as whole words of their own (lib/units.ts). */
+export const UNITS_RU: Record<string, string> = {
+  "dona": "шт",
+  "kg": "кг",
+  "tonna": "т",
+  "litr": "л",
+  "metr": "м",
+  "m²": "м²",
+  "m³": "м³",
+  "qop": "меш.",
+  "quti": "кор.",
+  "rulon": "рул.",
+  "list": "лист.",
+  "to'plam": "компл.",
+  "xizmat": "усл.",
 };

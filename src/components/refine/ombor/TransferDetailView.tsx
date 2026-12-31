@@ -16,14 +16,16 @@ import {
   XCircle,
 } from "lucide-react";
 import toast from "@/lib/i18n/toast";
+import { totalOf, totalText } from "@/lib/units";
 import { formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import type { TransferRow } from "@/lib/transfers";
 import { RfModal } from "../RfModal";
 import { transferStatusBadge } from "./TransfersView";
-import { lineTotal, sumQty } from "@/lib/qty";
+import { formatQty, lineTotal, roundQty } from "@/lib/qty";
 import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
+import { QtyInput, QtyNumberInput } from "../QtyInput";
 
 type BranchProduct = {
   id: string;
@@ -97,7 +99,7 @@ export function TransferDetailView({
     const idx = items.findIndex((i) => i.productId === p.id);
     if (idx >= 0) {
       setItems((prev) =>
-        prev.map((i, k) => (k === idx ? { ...i, qty: Math.min(p.stock, i.qty + 1) } : i))
+        prev.map((i, k) => (k === idx ? { ...i, qty: Math.min(p.stock, roundQty(i.qty + 1)) } : i))
       );
     } else {
       setItems((prev) => [
@@ -107,7 +109,7 @@ export function TransferDetailView({
           name: p.name,
           sku: p.sku,
           unit: p.unit || "dona",
-          qty: 1,
+          qty: Math.min(1, p.stock),
           costPrice: p.costPrice,
           salePrice: p.price,
           availableStock: p.stock,
@@ -197,7 +199,7 @@ export function TransferDetailView({
     XLSX.writeFile(book, `transfer-${transfer.number}.xlsx`);
   }
 
-  const totalQty = sumQty(isNew ? items : transfer.items);
+  const goods = totalOf(isNew ? items : transfer.items);
   const totalAmount = (isNew ? items : transfer.items).reduce((s, i) => s + lineTotal(i.salePrice || i.costPrice, i.qty), 0);
 
   return (
@@ -265,7 +267,7 @@ export function TransferDetailView({
           <div className="sv-kpi-body">
             <span className="kpi-label">Pozitsiyalar</span>
             <span className="kpi-val">{formatNumber(isNew ? items.length : transfer.items.length)}<small>xil</small></span>
-            <span className="kpi-foot">{formatNumber(totalQty)} dona mahsulot</span>
+            <span className="kpi-foot">{goods.unit === null ? "Turli birliklarda" : <>{totalText(goods)} mahsulot</>}</span>
           </div>
         </div>
         <div className="card kpi sv-kpi sv-hero sv-hero-secondary">
@@ -357,14 +359,12 @@ export function TransferDetailView({
                         </td>
                         <td className="mono">{item.sku ?? "—"}</td>
                         <td className="r">
-                          <input
-                            type="number"
-                            min={1}
+                          <QtyNumberInput
                             max={Math.max(1, item.availableStock)}
                             className="ord-num-in ord-num-qty"
+                            unit={item.unit}
                             value={item.qty}
-                            onChange={(e) => {
-                              const nextQty = Math.max(1, Math.round(Number(e.target.value) || 1));
+                            onChange={(nextQty) => {
                               setItems((prev) =>
                                 prev.map((x) => (x.productId === item.productId ? { ...x, qty: nextQty } : x))
                               );
@@ -392,8 +392,8 @@ export function TransferDetailView({
                       <tr key={item.id}>
                         <td><b>{item.name}</b></td>
                         <td className="mono">{item.sku ?? "—"}</td>
-                        <td className="r mono">{formatNumber(item.qty)} {item.unit}</td>
-                        <td className="r mono">{formatNumber(item.receivedQty)} {item.unit}</td>
+                        <td className="r mono">{formatQty(item.qty)} {item.unit}</td>
+                        <td className="r mono">{formatQty(item.receivedQty)} {item.unit}</td>
                         <td className="r mono">{formatSom(item.salePrice)}</td>
                         <td className="r mono strong">{formatSom(lineTotal(item.salePrice || item.costPrice, item.qty))}</td>
                       </tr>
@@ -453,13 +453,13 @@ export function TransferDetailView({
                     <td><b>{item.name}</b></td>
                     <td className="r mono">{item.qty} {item.unit}</td>
                     <td className="r">
-                      <input
-                        type="number"
+                      <QtyInput
                         min={0}
                         max={item.qty}
                         className="ord-num-in ord-num-qty"
+                        unit={item.unit}
                         value={receiveCounts[item.id] ?? String(item.qty)}
-                        onChange={(e) => setReceiveCounts((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                        onChange={(text) => setReceiveCounts((prev) => ({ ...prev, [item.id]: text }))}
                       />
                     </td>
                   </tr>

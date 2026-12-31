@@ -7,6 +7,8 @@ import { changeStock } from "@/lib/stock";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { getSupplierOrderDetail } from "@/lib/supplierOrder";
 import { lineTotal, roundQty } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { roundToUnit } from "@/lib/units";
 
 type ReceiveLineInput = {
   itemId?: unknown;
@@ -43,12 +45,22 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
   const rawLines = Array.isArray(body.items) ? (body.items as ReceiveLineInput[]) : [];
   const itemById = new Map(order.items.map((item) => [item.id, item]));
 
+  const fractions = await fractionsOn(scope.storeId);
+  // The stock is kept in the product's unit of today, which may have changed since the order was written.
+  const productUnits = new Map(
+    (await prisma.product.findMany({
+      where: { storeId: scope.storeId, id: { in: order.items.flatMap((item) => item.productId ?? []) } },
+      select: { id: true, unit: true },
+    })).map((p) => [p.id, p.unit])
+  );
+
   const toReceive = rawLines
     .map((line) => {
       const itemId = typeof line.itemId === "string" ? line.itemId : "";
       const item = itemById.get(itemId);
-      const qty = Math.max(0, Math.round(Number(line.qty) || 0));
-      if (!item || qty <= 0) return null;
+      if (!item) return null;
+      const qty = roundToUnit(line.qty, productUnits.get(item.productId ?? "") ?? item.unit, fractions);
+      if (qty <= 0) return null;
       const costUsd = order.currency === "usd" ? Math.max(0, Number(line.costUsd ?? item.costUsd ?? 0)) : null;
       const unitCostSom =
         order.currency === "usd" && usdRate && costUsd != null

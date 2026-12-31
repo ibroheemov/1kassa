@@ -51,6 +51,7 @@ import { BillingLockProvider, type BillingLock } from "./billingLock";
 import { MenuIcon, MobileNav } from "./MobileNav";
 import { PinLock } from "./PinLock";
 import { UpdateBanner } from "./UpdateBanner";
+import { FractionsProvider } from "./QtyInput";
 import { usePinLock } from "@/lib/pin";
 import { useOfflineApp } from "@/lib/offlineApp";
 import { SidebarMenuEditor } from "./SidebarMenuEditor";
@@ -537,7 +538,9 @@ export function RefineShell({
 
         <div className="main">
           <main className="content">
-            <BillingLockProvider value={billingLock ?? NO_LOCK}>{children}</BillingLockProvider>
+            <FractionsProvider value={features.fractionalQty}>
+              <BillingLockProvider value={billingLock ?? NO_LOCK}>{children}</BillingLockProvider>
+            </FractionsProvider>
           </main>
         </div>
         <DeliveryToasts reminders={shellAlerts.reminders} now={shellAlerts.now} onAcknowledge={shellAlerts.acknowledge} />

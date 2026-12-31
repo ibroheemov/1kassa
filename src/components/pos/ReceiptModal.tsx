@@ -5,6 +5,7 @@ import { Printer } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { formatSom, formatDateTime } from "@/lib/format";
+import { timesText } from "@/lib/units";
 import {
   printReceipt,
   generateQrDataUrl,
@@ -59,7 +60,7 @@ export function ReceiptModal({
               {sale.items.map((item, idx) => (
                 <div key={idx} className="flex justify-between gap-3">
                   <span className="min-w-0 flex-1">
-                    {item.name} × {item.qty}
+                    {item.name} × {timesText(item.qty, item.unit)}
                   </span>
                   <span className="shrink-0 whitespace-nowrap">{formatSom(lineTotal(item.price, item.qty))}</span>
                 </div>

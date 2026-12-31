@@ -24,6 +24,9 @@ import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
 import { CardsToggle, EmptyState, HeroRow, RowMenu, ToolBtn, ToolSearch, useCardsHidden } from "./OmborChrome";
+import { SHEET_OPTIONS, sheetNumber } from "@/lib/sheetNumber";
+import { lineQty, normalizeUnit } from "@/lib/units";
+import { useFractions } from "../QtyInput";
 
 type SupplierOption = { id: string; name: string; markupPercent: number };
 type BranchOption = { id: string; name: string };
@@ -33,6 +36,7 @@ type ParsedFileItem = {
   sku?: string;
   productName: string;
   orderedQty: number;
+  unit?: string;
   costPrice: number;
   costUsd?: number;
   salePrice?: number;
@@ -122,6 +126,7 @@ export function SupplierOrdersListView({
 }) {
   const router = useRouter();
   const [orders, setOrders] = useState<SupplierOrderListRow[]>(initialOrders);
+  const fractions = useFractions();
   const [query, setQuery] = useState("");
   const [statusTab, setStatusTab] = useState<StatusFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -248,7 +253,7 @@ export function SupplierOrdersListView({
     try {
       const XLSX = await import("xlsx");
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array" });
+      const wb = XLSX.read(buf, SHEET_OPTIONS);
       const sheet = wb.Sheets[wb.SheetNames[0]];
       const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
       if (json.length === 0) {
@@ -259,6 +264,7 @@ export function SupplierOrdersListView({
       const skuKey = headers.find((h) => /shtrix|barcode|sku|kod/i.test(h));
       const nameKey = headers.find((h) => /nom|name|mahsulot/i.test(h)) ?? headers[0];
       const qtyKey = headers.find((h) => /miqdor|soni|qty|count/i.test(h)) ?? headers[1];
+      const unitKey = headers.find((h) => /birlik|o.?lcha?ov|unit|единиц|ед\.?\s*изм/i.test(h));
       const costKey = headers.find((h) => /kelish|tan|cost|xarid/i.test(h));
       const saleKey = headers.find((h) => /sotuv|sale|price/i.test(h));
 
@@ -266,14 +272,17 @@ export function SupplierOrdersListView({
         .map((r) => {
           const sku = skuKey ? String(r[skuKey] ?? "").trim() : undefined;
           const productName = String(r[nameKey] ?? "").trim() || sku || "";
-          const orderedQty = Math.max(1, Math.round(Number(r[qtyKey] ?? 1)));
-          const costVal = costKey ? Math.max(0, Number(r[costKey] ?? 0)) : 0;
-          const salePrice = saleKey ? Math.max(0, Math.round(Number(r[saleKey] ?? 0))) : 0;
+          const unit = fractions && unitKey ? normalizeUnit(String(r[unitKey] ?? "")) || undefined : undefined;
+          // The server knows the unit of goods in the catalog, and rounds by it.
+          const orderedQty = lineQty(sheetNumber(r[qtyKey]), null, fractions);
+          const costVal = costKey ? Math.max(0, sheetNumber(r[costKey])) : 0;
+          const salePrice = saleKey ? Math.max(0, Math.round(sheetNumber(r[saleKey]))) : 0;
           if (!productName) return null;
           return {
             sku,
             productName,
             orderedQty,
+            unit,
             costPrice: currency === "som" ? Math.round(costVal) : 0,
             costUsd: currency === "usd" ? costVal : undefined,
             salePrice,
@@ -526,7 +535,7 @@ export function SupplierOrdersListView({
                           <td>
                             <div className="sv-cell">
                               <b>{row.itemCount} xil</b>
-                              <span className="mono">{row.receivedQty} / {row.orderedQty} dona</span>
+                              <span className="mono">{row.progress}</span>
                             </div>
                           </td>
                           <td className="r">

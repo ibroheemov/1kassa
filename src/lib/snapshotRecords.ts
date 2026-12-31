@@ -57,7 +57,7 @@ async function contracts(storeId: string): Promise<SavedContract[]> {
     select: {
       id: true, saleId: true, totalAmount: true, paidAmount: true, createdAt: true,
       customer: { select: { name: true, phone: true } },
-      sale: { select: { items: { select: { name: true, qty: true }, orderBy: { id: "asc" } } } },
+      sale: { select: { items: { select: { name: true, qty: true, unit: true }, orderBy: { id: "asc" } } } },
       plan: { select: { downPayment: true, dues: { select: { seq: true, dueDate: true, amount: true }, orderBy: { seq: "asc" } } } },
       payments: { select: { amount: true, createdAt: true }, orderBy: [{ createdAt: "desc" }, { id: "asc" }] },
     },

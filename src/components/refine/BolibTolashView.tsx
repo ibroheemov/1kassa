@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Plus, Printer, Search } from "lucide-react";
 import { formatCompact, formatSom } from "@/lib/format";
+import { timesText } from "@/lib/units";
 import type { Contract, ContractStatus, InstallmentSummary } from "@/lib/installmentPlans";
 import type { DueState } from "@/lib/installmentPlan";
 import { printContract } from "@/lib/printContract";
@@ -255,7 +256,7 @@ function ContractDrawer({ contract: c, store, onClose }: { contract: Contract; s
       <dl className="ins-sum">
         <div>
           <dt>Mahsulotlar</dt>
-          <dd>{c.items.map((i) => `${i.name} × ${i.qty}`).join(", ") || "—"}</dd>
+          <dd>{c.items.map((i) => `${i.name} × ${timesText(i.qty, i.unit)}`).join(", ") || "—"}</dd>
         </div>
         <div>
           <dt>Shartnoma summasi</dt>

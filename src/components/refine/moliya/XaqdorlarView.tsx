@@ -7,6 +7,9 @@ import { GroupedInput } from "../GroupedInput";
 import { RfField, RfModal, RfSegment, RfSelect } from "../RfModal";
 import { Hero, PeriodSwitch, TableFoot, exportCsv, readError, usePaged } from "../xodimlar/shared";
 import "./moliya.css";
+import { lineTotal } from "@/lib/qty";
+import { lineQty } from "@/lib/units";
+import { QtyInput, useFractions } from "../QtyInput";
 
 type Status = "ACTIVE" | "COMPLETED" | "DELIVERED" | "CANCELED";
 type Payment = { id: string; amount: number; method: "CASH" | "CARD"; note: string | null; createdAt: string };
@@ -244,7 +247,7 @@ export function XaqdorlarView({ customers, products }: { customers: LayawayCusto
                         <div className="sv-cell">
                           <b className="rf-ellipsis">
                             {o.productName}
-                            {o.qty > 1 ? ` × ${o.qty}` : ""}
+                            {o.qty !== 1 ? ` × ${o.qty}` : ""}
                           </b>
                           {o.note && <span className="rf-ellipsis">{o.note}</span>}
                         </div>
@@ -497,7 +500,7 @@ function HistoryModal({ order, onClose }: { order: Order; onClose: () => void })
       open
       onClose={onClose}
       title="To‘lovlar tarixi"
-      description={`${order.customer.name} · ${order.productName}${order.qty > 1 ? ` × ${order.qty}` : ""}`}
+      description={`${order.customer.name} · ${order.productName}${order.qty !== 1 ? ` × ${order.qty}` : ""}`}
       icon={<History className="ic" size={20} />}
       width={520}
     >
@@ -581,11 +584,13 @@ function CreateOrderModal({
   }, [customers, customerQuery]);
   const product = products.find((p) => p.id === productId) ?? null;
 
-  const qtyNum = Math.max(1, Math.round(Number(qty) || 1));
+  const fractions = useFractions();
+  const unit = productMode === "stock" ? product?.unit || "dona" : null;
+  const qtyNum = lineQty(qty, unit, fractions);
   const price = Number(unitPrice || 0);
   const rate = Number(usdRate || 0);
   const totalUsd = currency === "usd" ? Math.round(price * qtyNum * 100) / 100 : 0;
-  const totalCost = currency === "usd" ? Math.round(totalUsd * rate) : Math.round(price * qtyNum);
+  const totalCost = currency === "usd" ? Math.round(totalUsd * rate) : lineTotal(price, qtyNum);
 
   async function save() {
     setError("");
@@ -764,10 +769,10 @@ function CreateOrderModal({
       <div className="mo-grid-3">
         <RfField label="Soni">
           <span className="control">
-            <input type="number" inputMode="numeric" min={1} value={qty} onChange={(event) => setQty(event.target.value)} />
+            <QtyInput min={1} unit={unit} value={qty} onChange={setQty} />
           </span>
         </RfField>
-        <RfField label={currency === "usd" ? "Narx ($, 1 dona)" : "Narx (1 dona)"} required>
+        <RfField label={currency === "usd" ? `Narx ($, 1 ${unit ?? "dona"})` : `Narx (1 ${unit ?? "dona"})`} required>
           <span className="control">
             <GroupedInput value={unitPrice} onChange={setUnitPrice} decimal={currency === "usd"} />
             <span className="addon">{currency === "usd" ? "$" : "so‘m"}</span>

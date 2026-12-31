@@ -16,13 +16,14 @@ import {
   X,
 } from "lucide-react";
 import { FlaggedSales } from "./FlaggedSales";
+import { timesText, totalOf, totalParts, totalText } from "@/lib/units";
 import { ReceiptPreviewModal } from "./ReceiptPreviewModal";
 import { formatCompact, formatDateTime, formatNumber, formatSom } from "@/lib/format";
 import { periodToParams, toDateInputValue, toMonthInputValue, type PeriodValue } from "@/lib/period";
 import { receiptNumber as shortReceiptNumber, resolveMethodLabel, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
 import type { SaleListRow, SalesListResult, SalesMethodFilter, SalesStatusFilter } from "@/lib/salesList";
 import { HeroCardsIcon, useKpiToggle } from "./xodimlar/shared";
-import { lineTotal, sumQty } from "@/lib/qty";
+import { lineTotal } from "@/lib/qty";
 import "./sotuvlar.css";
 
 type PeriodKind = "today" | "yesterday" | "month" | "range";
@@ -76,9 +77,9 @@ function methodTone(method: string) {
 }
 
 function itemsSummary(row: SaleListRow) {
-  const qty = sumQty(row.items);
+  const goods = totalText(totalOf(row.items));
   const first = row.items[0]?.name ?? "—";
-  return { qty, first, more: Math.max(0, row.items.length - 1) };
+  return { goods, first, more: Math.max(0, row.items.length - 1) };
 }
 
 function pageList(current: number, total: number) {
@@ -275,7 +276,7 @@ export function SotuvlarView({
         <div className="card kpi sv-kpi sv-hero sv-hero-info">
           <div className="sv-kpi-body">
             <span className="kpi-label">Sotilgan mahsulot</span>
-            <span className="kpi-val">{formatNumber(summary.itemsSold)}<small>dona</small></span>
+            <span className="kpi-val">{totalParts(summary.itemsSold)[0]}<small>{totalParts(summary.itemsSold)[1]}</small></span>
             <span className="kpi-foot">
               {summary.discountTotal > 0 ? (
                 <>
@@ -534,7 +535,7 @@ export function SotuvlarView({
                             {items.first}
                             {items.more > 0 && <em> +{items.more}</em>}
                           </b>
-                          <span>{items.qty} dona</span>
+                          <span>{items.goods}</span>
                         </div>
                       </td>
                       <td>
@@ -635,7 +636,7 @@ function SaleDrawer({
   }, [onClose]);
 
   const subtotal = row.total + row.discountAmount;
-  const qty = sumQty(row.items);
+  const goods = totalOf(row.items);
 
   return (
     <div className="sv-overlay" onClick={onClose}>
@@ -702,7 +703,7 @@ function SaleDrawer({
             <div className="sv-section-h">
               <h4 className="t-overline">Mahsulotlar</h4>
               <span className="t-caption">
-                {row.items.length} ta · {qty} dona
+                {goods.unit === null ? totalText(goods) : <>{row.items.length} ta · {totalText(goods)}</>}
               </span>
             </div>
             <ul className="sv-lines">
@@ -711,7 +712,7 @@ function SaleDrawer({
                   <div>
                     <b>{item.name}</b>
                     <span className="t-caption">
-                      {item.qty} × {formatNumber(item.price)}
+                      {timesText(item.qty, item.unit)} × {formatNumber(item.price)}
                     </span>
                   </div>
                   <b className="mono">{formatNumber(lineTotal(item.price, item.qty))}</b>

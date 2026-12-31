@@ -11,7 +11,7 @@ export type Contract = {
   number: string;
   customerName: string;
   customerPhone: string | null;
-  items: { name: string; qty: number; price: number }[];
+  items: { name: string; qty: number; unit?: string; price: number }[];
   months: number;
   baseTotal: number;
   /** The whole price of the contract: the down payment and what was financed. */
@@ -74,7 +74,7 @@ export async function listContracts(storeId: string) {
       number: receiptNumber(ledger.saleId ?? ledger.id),
       customerName: ledger.customer.name,
       customerPhone: ledger.customer.phone,
-      items: ledger.sale?.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price })) ?? [],
+      items: ledger.sale?.items.map((i) => ({ name: i.name, qty: i.qty, unit: i.unit, price: i.price })) ?? [],
       months: plan.months,
       baseTotal: plan.baseTotal,
       total: plan.downPayment + ledger.totalAmount,

@@ -7,6 +7,7 @@
 import type { Category, Product } from "@prisma/client";
 import { Info } from "lucide-react";
 import { formatNumber, formatSom } from "@/lib/format";
+import { qtyText } from "@/lib/units";
 import { RfDrawer } from "../RfModal";
 import { lineTotal } from "@/lib/qty";
 import "../moliya/reports.css";
@@ -30,7 +31,7 @@ export function OmborValueDrawer({
     .filter((p) => p.stock > 0)
     .map((p) => {
       const unitPrice = kind === "cost" ? p.costPrice : p.price;
-      return { id: p.id, name: p.name, stock: p.stock, unitPrice, line: lineTotal(unitPrice, p.stock) };
+      return { id: p.id, name: p.name, stock: p.stock, unit: p.unit, unitPrice, line: lineTotal(unitPrice, p.stock) };
     })
     .filter((r) => r.line > 0)
     .sort((a, b) => b.line - a.line);
@@ -66,7 +67,7 @@ export function OmborValueDrawer({
                   {i + 1}. {r.name}
                 </b>
                 <small>
-                  {formatNumber(r.stock)} dona × {formatSom(r.unitPrice)}
+                  {qtyText(r.stock, r.unit)} × {formatSom(r.unitPrice)}
                 </small>
               </span>
               <span className="mr-row-value">

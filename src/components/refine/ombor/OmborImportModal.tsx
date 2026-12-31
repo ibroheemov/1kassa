@@ -5,6 +5,9 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, FileSpreadsheet, Upload } from 
 import { formatSom } from "@/lib/format";
 import { RfModal, RfSegment, RfSelect } from "../RfModal";
 import "./ombor-modals.css";
+import { SHEET_OPTIONS, sheetNumber } from "@/lib/sheetNumber";
+import { normalizeUnit, roundToUnit } from "@/lib/units";
+import { useFractions } from "../QtyInput";
 
 // New design version of the Old ImportProductsModal: same column guessing, mapping and
 // /api/products/import payload.
@@ -56,12 +59,6 @@ function guessField(header: string): TargetField | null {
     if (pattern.test(header)) return field;
   }
   return null;
-}
-
-function parseNumber(v: unknown): number {
-  if (typeof v === "number") return v;
-  const n = Number(String(v ?? "").replace(/[^\d.-]/g, ""));
-  return Number.isFinite(n) ? n : 0;
 }
 
 type RawRow = Record<string, unknown>;
@@ -154,7 +151,7 @@ export function OmborImportModal({
     try {
       const XLSX = await import("xlsx");
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array" });
+      const wb = XLSX.read(buf, SHEET_OPTIONS);
       const sheet = wb.Sheets[wb.SheetNames[0]];
       const json = XLSX.utils.sheet_to_json<RawRow>(sheet, { defval: "" });
       if (json.length === 0) {
@@ -176,32 +173,37 @@ export function OmborImportModal({
     }
   }
 
+  const fractions = useFractions();
   const parsedUsdRate = Number(usdRateInput || 0);
   const costNeedsRate = !!mapping.costPrice && costCurrency === "USD" && !(parsedUsdRate > 0);
 
   const mappedRows: MappedRow[] = useMemo(
     () =>
       rawRows.map((r) => {
-        const salePrice = mapping.salePrice ? parseNumber(r[mapping.salePrice]) || null : null;
-        const rawCostPrice = mapping.costPrice ? parseNumber(r[mapping.costPrice]) : 0;
+        const salePrice = mapping.salePrice ? sheetNumber(r[mapping.salePrice]) || null : null;
+        const typedUnit = mapping.unit ? String(r[mapping.unit] ?? "").trim() : "";
+        // With decimals on, show what will be saved. Without a unit column the server goes by the product's own unit.
+        const unit = fractions ? normalizeUnit(typedUnit) : typedUnit;
+        const count = (cell: unknown) => (fractions ? roundToUnit(sheetNumber(cell), mapping.unit ? unit || "dona" : null, true) : sheetNumber(cell));
+        const rawCostPrice = mapping.costPrice ? sheetNumber(r[mapping.costPrice]) : 0;
         return {
           name: mapping.name ? String(r[mapping.name] ?? "").trim() : "",
           sku: mapping.sku ? String(r[mapping.sku] ?? "").trim() : "",
-          price: mapping.price ? parseNumber(r[mapping.price]) : 0,
+          price: mapping.price ? sheetNumber(r[mapping.price]) : 0,
           costPrice:
             costCurrency === "USD" && parsedUsdRate > 0 ? Math.round(rawCostPrice * parsedUsdRate) : rawCostPrice,
-          barcodePrice: mapping.barcodePrice ? parseNumber(r[mapping.barcodePrice]) || null : null,
-          wholesalePrice: mapping.wholesalePrice ? parseNumber(r[mapping.wholesalePrice]) || null : null,
-          stock: mapping.stock ? parseNumber(r[mapping.stock]) : 0,
+          barcodePrice: mapping.barcodePrice ? sheetNumber(r[mapping.barcodePrice]) || null : null,
+          wholesalePrice: mapping.wholesalePrice ? sheetNumber(r[mapping.wholesalePrice]) || null : null,
+          stock: mapping.stock ? count(r[mapping.stock]) : 0,
           category: mapping.category ? String(r[mapping.category] ?? "").trim() : "",
-          unit: mapping.unit ? String(r[mapping.unit] ?? "").trim() : "",
-          lowStockAt: mapping.lowStockAt ? parseNumber(r[mapping.lowStockAt]) : null,
+          unit,
+          lowStockAt: mapping.lowStockAt ? count(r[mapping.lowStockAt]) : null,
           salePrice,
           // No on/off column in a spreadsheet: a valid discount price marks the row as on sale.
           onSale: salePrice != null && salePrice > 0,
         };
       }),
-    [rawRows, mapping, costCurrency, parsedUsdRate]
+    [rawRows, mapping, costCurrency, parsedUsdRate, fractions]
   );
 
   const invalidCount = mappedRows.filter((r) => !r.name || !(r.price > 0)).length;

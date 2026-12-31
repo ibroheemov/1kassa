@@ -4,6 +4,8 @@ import { getScope } from "@/lib/scope";
 import { branchStockQty } from "@/lib/stock";
 import { getInventoryAuditDetail } from "@/lib/inventoryAudit";
 import { roundQty } from "@/lib/qty";
+import { fractionsOn } from "@/lib/fractions";
+import { fitsUnit, misfitMessage, roundToUnit } from "@/lib/units";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-audits/[id]/scan">) {
   const scope = await getScope();
@@ -23,6 +25,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
   }
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const fractions = await fractionsOn(scope.storeId);
   const action = typeof body.action === "string" ? body.action : "scan";
   const user = await prisma.user.findUnique({ where: { id: scope.session.userId }, select: { name: true } });
   const actorName = user?.name ?? "Admin";
@@ -58,7 +61,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
       if (!raw || typeof raw !== "object") continue;
       const r = raw as Record<string, unknown>;
       const sku = String(r.sku ?? "").trim();
-      const qty = Math.max(0, Math.round(Number(r.qty ?? 0)));
+      // Rounded to its unit once the product is known.
+      const qty = Math.max(0, roundToUnit(r.qty, null, fractions));
       const name = typeof r.name === "string" ? r.name.trim() : undefined;
       if (!sku) continue;
       const key = sku.toLowerCase();
@@ -81,7 +85,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
       for (const [key, row] of merged) {
         const existing = itemBySku.get(key);
         if (existing) {
-          const nextQty = mode === "increment" ? roundQty(existing.countedQty + row.qty) : row.qty;
+          const counted = roundToUnit(row.qty, existing.unit, fractions);
+          const nextQty = mode === "increment" ? roundQty(existing.countedQty + counted) : counted;
           await tx.inventoryAuditItem.update({
             where: { id: existing.id },
             data: { countedQty: nextQty, scanned: true },
@@ -101,7 +106,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
               categoryName: catalogProduct.category?.name ?? null,
               imageUrl: catalogProduct.imageUrl ?? null,
               expectedQty: expected,
-              countedQty: row.qty,
+              countedQty: roundToUnit(row.qty, catalogProduct.unit, fractions),
               scanned: true,
               costPrice: catalogProduct.costPrice,
               salePrice: catalogProduct.onSale && catalogProduct.salePrice ? catalogProduct.salePrice : catalogProduct.price,
@@ -117,7 +122,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
               sku: row.sku,
               unit: "dona",
               expectedQty: 0,
-              countedQty: row.qty,
+              countedQty: Math.round(row.qty),
               scanned: true,
               costPrice: 0,
               salePrice: 0,
@@ -145,7 +150,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
   const productId = typeof body.productId === "string" ? body.productId : "";
   const sku = typeof body.sku === "string" ? body.sku.trim() : "";
   const mode = body.mode === "set" ? "set" : "increment";
-  const qty = Math.max(0, Math.round(Number(body.qty ?? 1)));
+  const qty = Math.max(0, roundToUnit(body.qty ?? 1, null, fractions));
+  const misfit = (unit: string) => NextResponse.json({ error: misfitMessage(unit, fractions) }, { status: 400 });
   const clear = body.clear === true;
 
   const existing = itemId
@@ -163,6 +169,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
   let matchedIsNew = existing?.isNew ?? false;
 
   if (existing) {
+    if (!fitsUnit(qty, existing.unit, fractions)) return misfit(existing.unit);
     const nextQty = clear ? 0 : mode === "set" ? qty : Math.max(0, roundQty(existing.countedQty + qty));
     await prisma.inventoryAuditItem.update({
       where: { id: existing.id },
@@ -183,6 +190,8 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
           include: { category: { select: { name: true } } },
         });
 
+    const unit = catalogProduct?.unit || "dona";
+    if (!fitsUnit(qty, unit, fractions)) return misfit(unit);
     if (catalogProduct) {
       const expected = await branchStockQty(prisma, catalogProduct.id, audit.branchId);
       const created = await prisma.inventoryAuditItem.create({

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
-import { setStock } from "@/lib/stock";
+import { hasFractionalStock, setStock } from "@/lib/stock";
+import { fractionsOn } from "@/lib/fractions";
+import { allowsFractions, normalizeUnit, roundToUnit } from "@/lib/units";
 
 type ImportRow = {
   name: string;
@@ -65,6 +67,7 @@ export async function POST(req: NextRequest) {
   if (!branchId && mappedFields.has("stock")) {
     return NextResponse.json({ error: "Qoldiqni import qilish uchun avval filialni tanlang" }, { status: 400 });
   }
+  const fractions = await fractionsOn(storeId);
   let created = 0;
   let updated = 0;
   const skipped: { row: number; reason: string }[] = [];
@@ -83,16 +86,17 @@ export async function POST(req: NextRequest) {
     const categoryId = r.category ? await resolveCategoryId(r.category) : null;
     const onSale = Boolean(r.onSale && Number(r.salePrice) > 0);
     // Imported stock is the main branch's count (Phase 1 of branch separation).
-    const stock = Math.max(0, Math.round(Number(r.stock) || 0));
+    const typedUnit = (r.unit || "").trim() || "dona";
+    const unit = fractions ? normalizeUnit(typedUnit) : typedUnit;
     const data = {
       name,
       price,
       costPrice: Math.max(0, Math.round(Number(r.costPrice) || 0)),
       barcodePrice: r.barcodePrice && Number(r.barcodePrice) > 0 ? Math.round(Number(r.barcodePrice)) : null,
       wholesalePrice: r.wholesalePrice && Number(r.wholesalePrice) > 0 ? Math.round(Number(r.wholesalePrice)) : null,
-      unit: (r.unit || "").trim() || "dona",
+      unit,
       categoryId,
-      lowStockAt: r.lowStockAt != null && Number(r.lowStockAt) >= 0 ? Math.round(Number(r.lowStockAt)) : 3,
+      lowStockAt: r.lowStockAt != null && Number(r.lowStockAt) >= 0 ? roundToUnit(r.lowStockAt, unit, fractions) : 3,
       onSale,
       salePrice: onSale ? Math.round(Number(r.salePrice)) : null,
       usdRate: importUsdRate,
@@ -102,14 +106,27 @@ export async function POST(req: NextRequest) {
       const existingProduct = await prisma.product.findUnique({
         where: { storeId_sku: { storeId, sku } },
       });
+      // A file without a unit column leaves the product's own unit, and that one decides.
+      const countedIn = existingProduct && !mappedFields.has("unit") ? existingProduct.unit : unit;
+      const stock = Math.max(0, roundToUnit(r.stock, countedIn, fractions));
       if (existingProduct) {
+        if (
+          countedIn !== existingProduct.unit &&
+          !allowsFractions(countedIn) &&
+          (await hasFractionalStock(prisma, existingProduct.id, mappedFields.has("stock") ? branchId : null))
+        ) {
+          skipped.push({ row: rowNum, reason: `Qoldiq kasr, birlikni «${countedIn}» qilib bo‘lmaydi` });
+          continue;
+        }
         const updateData: Partial<typeof data> = { name, price };
         if (mappedFields.has("costPrice")) updateData.costPrice = data.costPrice;
         if (mappedFields.has("barcodePrice")) updateData.barcodePrice = data.barcodePrice;
         if (mappedFields.has("wholesalePrice")) updateData.wholesalePrice = data.wholesalePrice;
         if (mappedFields.has("unit")) updateData.unit = data.unit;
         if (mappedFields.has("category")) updateData.categoryId = data.categoryId;
-        if (mappedFields.has("lowStockAt")) updateData.lowStockAt = data.lowStockAt;
+        if (mappedFields.has("lowStockAt")) {
+          updateData.lowStockAt = r.lowStockAt != null && Number(r.lowStockAt) >= 0 ? roundToUnit(r.lowStockAt, countedIn, fractions) : 3;
+        }
         if (mappedFields.has("salePrice")) {
           updateData.onSale = data.onSale;
           updateData.salePrice = data.salePrice;

@@ -1,5 +1,6 @@
 import { formatSom, formatDateTime } from "./format";
 import { lineTotal } from "./qty";
+import { timesText } from "./units";
 
 export type ReceiptSettings = {
   storeName: string;
@@ -15,7 +16,7 @@ export type ReceiptSettings = {
 };
 
 export type ReceiptSale = {
-  items: { name: string; qty: number; price: number }[];
+  items: { name: string; qty: number; unit?: string; price: number }[];
   total: number;
   discountAmount?: number;
   method: string;
@@ -103,7 +104,7 @@ export async function printReceipt(sale: ReceiptSale, settings: ReceiptSettings)
     .map(
       (i) => `
       <div class="row">
-        <span>${escapeHtml(i.name)} × ${i.qty}</span>
+        <span>${escapeHtml(i.name)} × ${escapeHtml(timesText(i.qty, i.unit))}</span>
         <span>${formatSom(lineTotal(i.price, i.qty))}</span>
       </div>`
     )
@@ -169,7 +170,7 @@ export type DraftSlip = {
   /** "Qoralama" or "Kechiktirish" */
   title: string;
   number: string;
-  items: { name: string; qty: number; price: number }[];
+  items: { name: string; qty: number; unit?: string; price: number }[];
   total: number;
   customerName: string | null;
   note: string | null;
@@ -184,7 +185,7 @@ export function printDraftSlip(slip: DraftSlip, settings: Pick<ReceiptSettings, 
   if (!win) return;
   const rows = slip.items
     .map(
-      (i) => `<div class="row"><span>${escapeHtml(i.name)} × ${i.qty}</span><span>${formatSom(lineTotal(i.price, i.qty))}</span></div>`
+      (i) => `<div class="row"><span>${escapeHtml(i.name)} × ${escapeHtml(timesText(i.qty, i.unit))}</span><span>${formatSom(lineTotal(i.price, i.qty))}</span></div>`
     )
     .join("");
   win.document.write(`

@@ -3,20 +3,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Eye, Loader2, Search, Users } from "lucide-react";
 import { formatNumber, formatSom } from "@/lib/format";
+import { qtyText, totalCells, totalText, type QtyTotal } from "@/lib/units";
 import { RfModal } from "../RfModal";
 import { PeriodSwitch, exportCsv, readError } from "../xodimlar/shared";
 import { LEDGER_PERIODS, PERIOD_TEXT, type LedgerPeriod } from "./shared";
 import "./moliya.css";
 
-type SellerRow = { id: string | null; name: string; receipts: number; revenue: number; profit: number; itemsQty: number };
-type SortKey = "name" | "receipts" | "itemsQty" | "revenue" | "profit";
-type Totals = { receipts: number; revenue: number; profit: number; itemsQty: number };
+type SellerRow = { id: string | null; name: string; receipts: number; revenue: number; profit: number; sold: QtyTotal };
+type SortKey = "name" | "receipts" | "sold" | "revenue" | "profit";
+type Totals = { receipts: number; revenue: number; profit: number };
+
+const sortValue = (row: SellerRow, key: Exclude<SortKey, "name">) => (key === "sold" ? totalCells(row.sold)[0] : row[key]);
 
 /** New design -> Boshqaruv -> Sotuvchilar: sales per seller in the branch, with what each one sold. */
 export function SotuvchilarView() {
   const [period, setPeriod] = useState<LedgerPeriod>("month");
   const [rows, setRows] = useState<SellerRow[]>([]);
-  const [totals, setTotals] = useState<Totals>({ receipts: 0, revenue: 0, profit: 0, itemsQty: 0 });
+  const [totals, setTotals] = useState<Totals>({ receipts: 0, revenue: 0, profit: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [detail, setDetail] = useState<SellerRow | null>(null);
@@ -31,7 +34,7 @@ export function SotuvchilarView() {
       if (!res.ok) throw new Error(await readError(res));
       const data = await res.json();
       setRows(data.rows ?? []);
-      setTotals(data.totals ?? { receipts: 0, revenue: 0, profit: 0, itemsQty: 0 });
+      setTotals(data.totals ?? { receipts: 0, revenue: 0, profit: 0 });
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ma’lumotni yuklab bo‘lmadi");
@@ -50,7 +53,7 @@ export function SotuvchilarView() {
     const list = q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows.slice();
     const sign = sort.dir === "asc" ? 1 : -1;
     return list.sort((a, b) =>
-      sort.key === "name" ? sign * a.name.localeCompare(b.name, "uz") : sign * (a[sort.key] - b[sort.key]),
+      sort.key === "name" ? sign * a.name.localeCompare(b.name, "uz") : sign * (sortValue(a, sort.key) - sortValue(b, sort.key)),
     );
   }, [rows, query, sort]);
 
@@ -75,8 +78,8 @@ export function SotuvchilarView() {
   function exportRows() {
     exportCsv(
       `sotuvchilar-${period}.csv`,
-      ["Sotuvchi", "Cheklar", "Sotilgan dona", "Sotuv summasi", "Foyda"],
-      visible.map((r) => [r.name, r.receipts, r.itemsQty, r.revenue, r.profit])
+      ["Sotuvchi", "Cheklar", "Sotilgan", "Birlik", "Sotuv summasi", "Foyda"],
+      visible.map((r) => [r.name, r.receipts, ...totalCells(r.sold), r.revenue, r.profit])
     );
   }
 
@@ -114,7 +117,7 @@ export function SotuvchilarView() {
                 <tr>
                   {sortTh("name", "Sotuvchi")}
                   {sortTh("receipts", "Cheklar", true)}
-                  {sortTh("itemsQty", "Sotilgan", true)}
+                  {sortTh("sold", "Sotilgan", true)}
                   {sortTh("revenue", "Sotuv summasi", true)}
                   <th>Ulushi</th>
                   {sortTh("profit", "Foyda", true)}
@@ -130,7 +133,7 @@ export function SotuvchilarView() {
                         <b>{r.name}</b>
                       </td>
                       <td className="r mono">{formatNumber(r.receipts)}</td>
-                      <td className="r mono">{formatNumber(r.itemsQty)} dona</td>
+                      <td className="r mono">{totalText(r.sold)}</td>
                       <td className="r mono strong">{formatSom(r.revenue)}</td>
                       <td>
                         <span className="mo-share" title={`${share}%`}>
@@ -177,7 +180,7 @@ export function SotuvchilarView() {
   );
 }
 
-type ItemRow = { name: string; qty: number; amount: number };
+type ItemRow = { name: string; qty: number; unit: string; amount: number };
 type Items = { receipts: number; totalSales: number; totalProfit: number; items: ItemRow[] };
 
 function SoldItemsModal({ seller, period, onClose }: { seller: SellerRow; period: LedgerPeriod; onClose: () => void }) {
@@ -235,7 +238,7 @@ function SoldItemsModal({ seller, period, onClose }: { seller: SellerRow; period
               {data.items.map((item, index) => (
                 <li key={index}>
                   <span className="rf-ellipsis">{item.name}</span>
-                  <span className="mono">{formatNumber(item.qty)} dona</span>
+                  <span className="mono">{qtyText(item.qty, item.unit)}</span>
                   <b className="mono">{formatSom(item.amount)}</b>
                 </li>
               ))}

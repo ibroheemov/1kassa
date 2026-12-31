@@ -32,6 +32,7 @@ import { revaluationStatusBadge } from "./RevaluationsListView";
 import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
+import { formatQty } from "@/lib/qty";
 
 type ColKey = "name" | "sku" | "rate" | "cost" | "sale" | "markup" | "stock";
 
@@ -444,7 +445,7 @@ export function RevaluationDetailView({
           <div className="card kpi sv-kpi sv-hero sv-hero-brand">
             <div className="sv-kpi-body">
               <span className="kpi-label">Nomlar</span>
-              <span className="kpi-val">{formatNumber(rev.selectedCount)}<small>dona</small></span>
+              <span className="kpi-val">{formatNumber(rev.selectedCount)}<small>xil</small></span>
             </div>
           </div>
           <div className="card kpi sv-kpi sv-hero sv-hero-secondary">
@@ -675,7 +676,7 @@ export function RevaluationDetailView({
                         </td>
                       )}
                       {visibleCols.has("stock") && (
-                        <td className="r mono">{formatNumber(item.stockQty)} {item.unit}</td>
+                        <td className="r mono">{formatQty(item.stockQty)} {item.unit}</td>
                       )}
                     </tr>
                   );
