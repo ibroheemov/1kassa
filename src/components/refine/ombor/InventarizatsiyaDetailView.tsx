@@ -34,7 +34,7 @@ import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
 import { SHEET_OPTIONS, sheetNumber } from "@/lib/sheetNumber";
-import { lineQty, roundToUnit } from "@/lib/units";
+import { lineQty, roundToUnit, totalParts, totalText, type QtyTotal } from "@/lib/units";
 import { QtyInput, useFractions } from "../QtyInput";
 
 type CatalogOption = {
@@ -67,6 +67,11 @@ function formatTime(iso: string) {
   const d = new Date(iso);
   const p = (n: number) => String(n).padStart(2, "0");
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+function AuditTotal({ total }: { total: QtyTotal }) {
+  const [qty, unit] = totalParts(total);
+  return <>{qty}<small>{unit}</small></>;
 }
 
 export function InventarizatsiyaDetailView({
@@ -362,9 +367,9 @@ export function InventarizatsiyaDetailView({
       { Ko_rsatkich: "Filial", Qiymat: audit.branchName },
       { Ko_rsatkich: "Tur", Qiymat: audit.type === "FULL" ? "To'liq" : "Qisman" },
       { Ko_rsatkich: "Holat", Qiymat: audit.status === "FINISHED" ? "Yakunlangan" : audit.status === "CANCELED" ? "Bekor qilingan" : "Jarayonda" },
-      { Ko_rsatkich: "Jami tekshirilgan mahsulotlar", Qiymat: audit.stats.totalCountedQty },
-      { Ko_rsatkich: "Kamomadlar soni", Qiymat: audit.stats.shortageQty },
-      { Ko_rsatkich: "Ortiqchalar soni", Qiymat: audit.stats.surplusQty },
+      { Ko_rsatkich: "Jami tekshirilgan mahsulotlar", Qiymat: totalText(audit.stats.counted) },
+      { Ko_rsatkich: "Kamomadlar soni", Qiymat: totalText(audit.stats.shortage) },
+      { Ko_rsatkich: "Ortiqchalar soni", Qiymat: totalText(audit.stats.surplus) },
       { Ko_rsatkich: "Tan narx bo'yicha kamomadlar", Qiymat: audit.stats.shortageCost },
       { Ko_rsatkich: "Sotuv narxi bo'yicha kamomadlar", Qiymat: audit.stats.shortageSale },
       { Ko_rsatkich: "Tan narx bo'yicha ortiqchalar", Qiymat: audit.stats.surplusCost },
@@ -382,6 +387,7 @@ export function InventarizatsiyaDetailView({
         "E'lon qilingan": item.expectedQty,
         Skanerlangan: item.countedQty,
         Farq: roundQty(item.countedQty - item.expectedQty),
+        Birlik: item.unit,
         "Tan narx": item.costPrice,
         "Sotuv narxi": item.salePrice,
         "Farq summasi (tan narx)": lineTotal(item.costPrice, roundQty(item.countedQty - item.expectedQty)),
@@ -390,7 +396,7 @@ export function InventarizatsiyaDetailView({
       const itemsSheet = XLSX.utils.json_to_sheet(itemRows);
       itemsSheet["!cols"] = [
         { wch: 28 }, { wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 14 },
-        { wch: 10 }, { wch: 14 }, { wch: 14 }, { wch: 22 }, { wch: 12 },
+        { wch: 10 }, { wch: 8 }, { wch: 14 }, { wch: 14 }, { wch: 22 }, { wch: 12 },
       ];
       XLSX.utils.book_append_sheet(book, itemsSheet, "Mahsulotlar");
     }
@@ -412,9 +418,9 @@ export function InventarizatsiyaDetailView({
       ["Filial", audit.branchName],
       ["Tur", typeLabel],
       ["Holat", statusLabel],
-      ["Jami tekshirilgan mahsulotlar", formatQty(audit.stats.totalCountedQty)],
-      ["Kamomadlar soni", formatQty(audit.stats.shortageQty)],
-      ["Ortiqchalar soni", formatQty(audit.stats.surplusQty)],
+      ["Jami tekshirilgan mahsulotlar", totalText(audit.stats.counted)],
+      ["Kamomadlar soni", totalText(audit.stats.shortage)],
+      ["Ortiqchalar soni", totalText(audit.stats.surplus)],
       ["Tan narx bo'yicha kamomadlar", formatSom(audit.stats.shortageCost)],
       ["Sotuv narxi bo'yicha kamomadlar", formatSom(audit.stats.shortageSale)],
       ["Tan narx bo'yicha ortiqchalar", formatSom(audit.stats.surplusCost)],
@@ -437,12 +443,12 @@ export function InventarizatsiyaDetailView({
             <td>${escapeHtml(item.productName)}</td>
             <td>${escapeHtml(item.sku)}</td>
             <td>${escapeHtml(item.categoryName ?? "")}</td>
-            <td class="num">${formatQty(item.expectedQty)}</td>
-            <td class="num">${formatQty(item.countedQty)}</td>
-            <td class="num">${diff}</td>
+            <td class="num">${formatQty(item.expectedQty)} ${escapeHtml(item.unit)}</td>
+            <td class="num">${formatQty(item.countedQty)} ${escapeHtml(item.unit)}</td>
+            <td class="num">${formatQty(diff)} ${escapeHtml(item.unit)}</td>
             <td class="num">${formatSom(item.costPrice)}</td>
             <td class="num">${formatSom(item.salePrice)}</td>
-            <td class="num">${formatSom(diff * item.costPrice)}</td>
+            <td class="num">${formatSom(lineTotal(item.costPrice, diff))}</td>
             <td>${escapeHtml(holati)}</td>
           </tr>`;
         })
@@ -588,20 +594,20 @@ ${itemsTable}
           <div className="inv-stat-grid">
             <div className="inv-stat-card">
               <span className="kpi-label">Jami tekshirilgan mahsulotlar</span>
-              <b className="kpi-val">{formatQty(audit.stats.totalCountedQty)}<small>birlik</small></b>
+              <b className="kpi-val"><AuditTotal total={audit.stats.counted} /></b>
               <span className="t-caption">{audit.stats.scannedItemsCount} ta pozitsiya skanerlandi</span>
             </div>
             <div className="inv-stat-card">
               <span className="kpi-label">Kamomadlar soni</span>
-              <b className="kpi-val" style={{ color: audit.stats.shortageQty > 0 ? "var(--danger-text)" : undefined }}>
-                {formatQty(audit.stats.shortageQty)}<small>birlik</small>
+              <b className="kpi-val" style={{ color: audit.stats.shortageItemsCount > 0 ? "var(--danger-text)" : undefined }}>
+                <AuditTotal total={audit.stats.shortage} />
               </b>
               <span className="t-caption">{audit.stats.shortageItemsCount} xil mahsulotda</span>
             </div>
             <div className="inv-stat-card">
               <span className="kpi-label">Ortiqchalar soni</span>
-              <b className="kpi-val" style={{ color: audit.stats.surplusQty > 0 ? "var(--success-text)" : undefined }}>
-                {formatQty(audit.stats.surplusQty)}<small>birlik</small>
+              <b className="kpi-val" style={{ color: audit.stats.surplusItemsCount > 0 ? "var(--success-text)" : undefined }}>
+                <AuditTotal total={audit.stats.surplus} />
               </b>
               <span className="t-caption">{audit.stats.surplusItemsCount} xil mahsulotda</span>
             </div>
@@ -1270,15 +1276,15 @@ ${itemsTable}
           <div className="panel" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <span className="t-body-sm">Skanerlangan:</span>
-              <b className="mono">{formatQty(audit.stats.totalCountedQty)} birlik</b>
+              <b className="mono">{totalText(audit.stats.counted)}</b>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <span className="t-body-sm">Kamomad:</span>
-              <b className="mono help is-error">{formatQty(audit.stats.shortageQty)} birlik ({formatSom(audit.stats.shortageCost)})</b>
+              <b className="mono help is-error">{totalText(audit.stats.shortage)} ({formatSom(audit.stats.shortageCost)})</b>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <span className="t-body-sm">Ortiqcha:</span>
-              <b className="mono help is-success">{formatQty(audit.stats.surplusQty)} birlik ({formatSom(audit.stats.surplusCost)})</b>
+              <b className="mono help is-success">{totalText(audit.stats.surplus)} ({formatSom(audit.stats.surplusCost)})</b>
             </div>
           </div>
 
@@ -1297,10 +1303,10 @@ ${itemsTable}
             </span>
           </label>
 
-          {applyToStock && audit.stats.shortageQty > 0 && (
+          {applyToStock && audit.stats.shortageItemsCount > 0 && (
             <div className="alert alert-warning">
               <AlertTriangle className="ic a-ic" size={18} />
-              <p>Skanerlanmagan yoki kam chiqqan {audit.stats.shortageQty} ta birlik ombordan hisobdan chiqariladi.</p>
+              <p>Skanerlanmagan yoki kam chiqqan {totalText(audit.stats.shortage)} mahsulot ombordan hisobdan chiqariladi.</p>
             </div>
           )}
         </RfModal>

@@ -1,29 +1,29 @@
 import { prisma } from "./prisma";
 import { lineTotal, roundQty } from "./qty";
+import { totalOf, type QtyTotal } from "./units";
 
 export type AuditStats = {
   totalDeclared: number;
   scannedDeclared: number;
-  totalExpectedQty: number;
+  expected: QtyTotal;
   scannedItemsCount: number;
-  totalCountedQty: number;
+  counted: QtyTotal;
   matchedCount: number;
   shortageItemsCount: number;
-  shortageQty: number;
+  shortage: QtyTotal;
   surplusItemsCount: number;
-  surplusQty: number;
+  surplus: QtyTotal;
   newItemsCount: number;
-  newQty: number;
   shortageCost: number;
   shortageSale: number;
   surplusCost: number;
   surplusSale: number;
-  diffQty: number;
   diffCost: number;
   progressPct: number;
 };
 
 export type AuditItemLike = {
+  unit: string;
   expectedQty: number;
   countedQty: number;
   scanned: boolean;
@@ -41,19 +41,20 @@ export function defaultAuditName(date = new Date()) {
   return `Inventarizatsiya ${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+type AuditQty = { qty: number; unit: string };
+
 export function computeAuditStats(items: AuditItemLike[]): AuditStats {
   let totalDeclared = 0;
   let scannedDeclared = 0;
-  let totalExpectedQty = 0;
+  const expected: AuditQty[] = [];
   let scannedItemsCount = 0;
-  let totalCountedQty = 0;
+  const counted: AuditQty[] = [];
   let matchedCount = 0;
   let shortageItemsCount = 0;
-  let shortageQty = 0;
+  const shortage: AuditQty[] = [];
   let surplusItemsCount = 0;
-  let surplusQty = 0;
+  const surplus: AuditQty[] = [];
   let newItemsCount = 0;
-  let newQty = 0;
   let shortageCost = 0;
   let shortageSale = 0;
   let surplusCost = 0;
@@ -62,17 +63,16 @@ export function computeAuditStats(items: AuditItemLike[]): AuditStats {
   for (const item of items) {
     if (item.scanned) {
       scannedItemsCount += 1;
-      totalCountedQty += item.countedQty;
+      counted.push({ qty: item.countedQty, unit: item.unit });
     }
 
     if (item.isNew) {
       newItemsCount += 1;
-      newQty += item.countedQty;
       continue;
     }
 
     totalDeclared += 1;
-    totalExpectedQty += item.expectedQty;
+    expected.push({ qty: item.expectedQty, unit: item.unit });
     if (item.scanned) scannedDeclared += 1;
 
     const delta = roundQty(item.countedQty - item.expectedQty);
@@ -81,12 +81,12 @@ export function computeAuditStats(items: AuditItemLike[]): AuditStats {
     } else if (delta < 0) {
       const missing = -delta;
       shortageItemsCount += 1;
-      shortageQty += missing;
+      shortage.push({ qty: missing, unit: item.unit });
       shortageCost += lineTotal(item.costPrice, missing);
       shortageSale += lineTotal(item.salePrice, missing);
     } else {
       surplusItemsCount += 1;
-      surplusQty += delta;
+      surplus.push({ qty: delta, unit: item.unit });
       surplusCost += lineTotal(item.costPrice, delta);
       surplusSale += lineTotal(item.salePrice, delta);
     }
@@ -102,21 +102,19 @@ export function computeAuditStats(items: AuditItemLike[]): AuditStats {
   return {
     totalDeclared,
     scannedDeclared,
-    totalExpectedQty: roundQty(totalExpectedQty),
+    expected: totalOf(expected),
     scannedItemsCount,
-    totalCountedQty: roundQty(totalCountedQty),
+    counted: totalOf(counted),
     matchedCount,
     shortageItemsCount,
-    shortageQty: roundQty(shortageQty),
+    shortage: totalOf(shortage),
     surplusItemsCount,
-    surplusQty: roundQty(surplusQty),
+    surplus: totalOf(surplus),
     newItemsCount,
-    newQty: roundQty(newQty),
     shortageCost,
     shortageSale,
     surplusCost,
     surplusSale,
-    diffQty: roundQty(surplusQty - shortageQty),
     diffCost: surplusCost - shortageCost,
     progressPct,
   };
@@ -151,6 +149,7 @@ export async function listInventoryAudits(storeId: string, branchId: string | nu
       branch: { select: { name: true } },
       items: {
         select: {
+          unit: true,
           expectedQty: true,
           countedQty: true,
           scanned: true,

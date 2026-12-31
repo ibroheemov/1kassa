@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { SignJWT } from "jose";
 import { toRussian } from "../src/lib/i18n/translate";
 import { newSaleId } from "../src/lib/saleRequest";
-import { orderProgress, qtyText, sellableQty, timesText, totalCells, totalOf, totalText } from "../src/lib/units";
+import { orderPercent, orderProgress, orderTotals, qtyText, sellableQty, timesText, totalCells, totalOf, totalText } from "../src/lib/units";
 
 try {
   process.loadEnvFile(".env");
@@ -34,6 +34,13 @@ function wording() {
   const line = (unit: string, orderedQty: number, receivedQty: number) => ({ unit, orderedQty, receivedQty });
   assert.equal(orderProgress([line("kg", 2.5, 1.2), line("kg", 1, 0)]), "1.2 / 3.5 kg");
   assert.equal(orderProgress([line("kg", 2.5, 2.5), line("dona", 10, 9)]), "1 / 2 xil");
+  assert.deepEqual(orderTotals([line("kg", 2.5, 2.5), line("dona", 10, 9)]), { ordered: 2, received: 1, unit: "xil" });
+  assert.equal(orderPercent([line("kg", 4, 1), line("kg", 6, 4)]), 50);
+  // Not swayed by the unit with the biggest numbers.
+  assert.equal(orderPercent([line("kg", 2, 1), line("dona", 1000, 1000)]), 75);
+  assert.equal(orderPercent([line("dona", 1000, 999), line("dona", 1, 1)]), 99);
+  assert.equal(orderPercent([line("kg", 2.5, 2.5), line("dona", 10, 10)]), 100);
+  assert.equal(orderPercent([]), 0);
   assert.deepEqual([sellableQty({ stock: 2.5, unit: "kg" }, true), sellableQty({ stock: 2.5, unit: "kg" }, false), sellableQty({ stock: 2.5, unit: "dona" }, true)], [2.5, 2, 2]);
   for (const [uz, ru] of [
     ["2.5 kg", "2.5 кг"], ["5 dona", "5 шт"], ["· 1,234.5 m²", "· 1,234.5 м²"], ["1.2 / 3.5 kg", "1.2 / 3.5 кг"], ["Omborda: 2.5 kg", "На складе: 2.5 кг"], ["Savat: 2.5 kg", "Корзина: 2.5 кг"],

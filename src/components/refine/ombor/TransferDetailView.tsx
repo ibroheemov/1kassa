@@ -189,11 +189,12 @@ export function TransferDetailView({
       Nomi: i.name,
       "Shtrix-kod": i.sku ?? "",
       Miqdori: i.qty,
+      Birlik: i.unit,
       "Sotuv narxi": i.salePrice,
       Jami: lineTotal(i.salePrice, i.qty),
     }));
     const sheet = XLSX.utils.json_to_sheet(rows);
-    sheet["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 12 }, { wch: 16 }, { wch: 16 }];
+    sheet["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 12 }, { wch: 8 }, { wch: 16 }, { wch: 16 }];
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, sheet, "Transfer");
     XLSX.writeFile(book, `transfer-${transfer.number}.xlsx`);

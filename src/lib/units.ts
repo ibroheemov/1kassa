@@ -123,9 +123,27 @@ export const totalParts = (total: QtyTotal): [string, string] => {
 
 export const totalText = (total: QtyTotal) => totalParts(total).join(" ");
 
+type OrderLine = { unit: string; orderedQty: number; receivedQty: number };
+
 /** How much of an order has come. With mixed units it counts the goods that have fully come. */
-export function orderProgress(items: { unit: string; orderedQty: number; receivedQty: number }[]) {
-  const ordered = totalOf(items.map((i) => ({ qty: i.orderedQty, unit: i.unit })));
-  const came = ordered.unit === null ? items.filter((i) => i.receivedQty >= i.orderedQty).length : sumQty(items.map((i) => ({ qty: i.receivedQty })));
-  return `${formatQty(came)} / ${totalText(ordered)}`;
+export function orderTotals(items: OrderLine[]) {
+  const total = totalOf(items.map((i) => ({ qty: i.orderedQty, unit: i.unit })));
+  const [ordered, unit] = totalCells(total);
+  const received = total.unit === null ? items.filter((i) => i.receivedQty >= i.orderedQty).length : sumQty(items.map((i) => ({ qty: i.receivedQty })));
+  return { ordered, received, unit };
+}
+
+/** The same as text: "1.2 / 3.5 kg". */
+export function orderProgress(items: OrderLine[]) {
+  const { ordered, received, unit } = orderTotals(items);
+  return `${formatQty(received)} / ${formatQty(ordered)} ${unit}`;
+}
+
+/** The same in percent. With mixed units each product weighs the same, however much of it was ordered. */
+export function orderPercent(items: OrderLine[]) {
+  const { ordered, received, unit } = orderTotals(items);
+  const shares = items.map((i) => (i.orderedQty > 0 ? Math.min(1, i.receivedQty / i.orderedQty) : 1));
+  const part = unit === "xil" ? shares.reduce((sum, share) => sum + share, 0) / items.length : ordered > 0 ? received / ordered : 0;
+  // 100 only once everything has come.
+  return part >= 1 ? 100 : Math.min(99, Math.round(part * 100));
 }

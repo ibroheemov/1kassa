@@ -992,12 +992,13 @@ export function DataExportCard() {
       XLSX.utils.book_append_sheet(
         book,
         XLSX.utils.json_to_sheet(
-          (products.products ?? []).map((p: { name: string; sku: string; price: number; costPrice: number; stock: number }) => ({
+          (products.products ?? []).map((p: { name: string; sku: string; price: number; costPrice: number; stock: number; unit: string }) => ({
             Nomi: p.name,
             SKU: p.sku,
             Narx: p.price,
             Tannarx: p.costPrice,
             Qoldiq: p.stock,
+            Birlik: p.unit,
           }))
         ),
         "Mahsulotlar"

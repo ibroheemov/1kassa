@@ -283,11 +283,12 @@ export function RevaluationDetailView({
       "Eski sotuv narxi": i.oldSalePrice,
       "Yangi sotuv narxi": i.newSalePrice ?? "",
       Miqdori: i.stockQty,
+      Birlik: i.unit,
       Tanlangan: i.selected ? "Ha" : "Yo'q",
     }));
     const sheet = XLSX.utils.json_to_sheet(rows);
     sheet["!cols"] = [
-      { wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 10 },
+      { wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 8 }, { wch: 10 },
     ];
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, sheet, "QaytaBaholash");

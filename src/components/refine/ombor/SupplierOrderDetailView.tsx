@@ -28,7 +28,7 @@ import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
 import { SHEET_OPTIONS, sheetNumber } from "@/lib/sheetNumber";
-import { UNITS, lineQty, normalizeUnit, orderProgress, totalOf, totalText } from "@/lib/units";
+import { UNITS, lineQty, normalizeUnit, orderPercent, orderProgress, totalOf, totalText } from "@/lib/units";
 import { QtyInput, QtyNumberInput, useFractions } from "../QtyInput";
 
 type CatalogProduct = {
@@ -461,19 +461,19 @@ export function SupplierOrderDetailView({
       "Shtrix-kod": l.sku ?? "",
       "Buyurtma miqdori": l.orderedQty,
       "Qabul qilingan": l.receivedQty,
+      Birlik: l.unit,
       "Kelish narxi (so'm)": l.costPrice,
       "Sotuv narxi (so'm)": l.salePrice,
       "Jami (so'm)": lineTotal(l.costPrice, l.orderedQty),
     }));
     const sheet = XLSX.utils.json_to_sheet(rows);
-    sheet["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
+    sheet["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 8 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, sheet, "Buyurtma");
     XLSX.writeFile(book, `buyurtma-${order.number}.xlsx`);
   }
 
-  const receivedPct =
-    order.orderedQty > 0 ? Math.min(100, Math.round((order.receivedQty / order.orderedQty) * 100)) : 0;
+  const receivedPct = orderPercent(order.items);
 
   return (
     <div className="sv-page inv-page">
@@ -776,7 +776,7 @@ export function SupplierOrderDetailView({
                   <tr key={r.id}>
                     <td className="mono">{formatDateTime(r.createdAt)}</td>
                     <td><b>{r.productName}</b></td>
-                    <td className="r mono">{formatQty(r.qty)}</td>
+                    <td className="r mono">{formatQty(r.qty)} {r.unit}</td>
                     <td>
                       <span className="badge badge-sm">
                         {r.paymentMethod === "CASH" ? "Naqd" : r.paymentMethod === "CARD" ? "Karta" : "Nasiya"}

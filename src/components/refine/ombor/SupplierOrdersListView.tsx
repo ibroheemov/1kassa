@@ -50,6 +50,14 @@ const STATUS_TABS: [StatusFilter, string][] = [
   ["CANCELED", "Bekor qilingan"],
 ];
 
+const STATUS_LABEL: Record<SupplierOrderListRow["status"], string> = {
+  DRAFT: "Qoralama",
+  ORDERED: "Buyurtmada",
+  PARTIAL: "Qisman qabul",
+  RECEIVED: "Qabul qilingan",
+  CANCELED: "Bekor qilingan",
+};
+
 const PAGE_SIZES = [10, 20, 50];
 
 function defaultOrderNameClient() {
@@ -369,18 +377,19 @@ export function SupplierOrdersListView({
       "Yetkazib beruvchi": o.supplierName,
       Filial: o.branchName,
       "Mahsulotlar soni": o.itemCount,
-      "Buyurtma miqdori": o.orderedQty,
-      "Qabul qilingan": o.receivedQty,
+      "Buyurtma miqdori": o.goods.ordered,
+      "Qabul qilingan": o.goods.received,
+      Birlik: o.goods.unit,
       "Summa (so'm)": o.totalCost,
       "To'langan (so'm)": o.paidAmount,
-      Holat: o.status,
+      Holat: STATUS_LABEL[o.status],
       "Qabul sanasi": o.expectedDate ? formatDate(o.expectedDate) : "",
       Yaratilgan: formatDate(o.createdAt),
     }));
     const sheet = XLSX.utils.json_to_sheet(rows);
     sheet["!cols"] = [
       { wch: 12 }, { wch: 26 }, { wch: 22 }, { wch: 18 }, { wch: 14 },
-      { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
+      { wch: 14 }, { wch: 14 }, { wch: 8 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
     ];
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, sheet, "Buyurtmalar");
