@@ -5,6 +5,7 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, Download, Filter, Printe
 import { formatSom } from "@/lib/format";
 import { formatDraftNumber, isDraftExpired, type SaleDraftDto, type SaleDraftKindName, type SaleDraftLine } from "@/lib/saleDrafts";
 import { DatePicker } from "./DatePicker";
+import { lineTotal } from "@/lib/qty";
 import "./sale-drafts.css";
 
 const PAGE_SIZES = [5, 10, 20];
@@ -501,7 +502,7 @@ function DraftDetail({
                     <small>{line.product.sku}</small>
                   </div>
                   <div className="sd-line-end">
-                    <strong>{formatSom(unitPrice(line) * line.qty)}</strong>
+                    <strong>{formatSom(lineTotal(unitPrice(line), line.qty))}</strong>
                     {draft.employeeName && <small>{draft.employeeName}</small>}
                   </div>
                 </div>

@@ -5,6 +5,7 @@ import { History, Loader2, ShoppingBag } from "lucide-react";
 import { RfModal } from "../RfModal";
 import { formatDateTime, formatSom } from "@/lib/format";
 import { resolveMethodLabel } from "@/lib/receipt";
+import { lineTotal } from "@/lib/qty";
 
 type SaleRow = {
   id: string;
@@ -98,7 +99,7 @@ export function CustomerHistoryModal({ customer, onClose }: { customer: { id: st
                       <span>
                         {item.name} <span className="mj-muted">× {item.qty}</span>
                       </span>
-                      <span className="mono">{formatSom(item.price * item.qty)}</span>
+                      <span className="mono">{formatSom(lineTotal(item.price, item.qty))}</span>
                     </div>
                   ))}
                 </div>

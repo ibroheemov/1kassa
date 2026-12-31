@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { lineTotal, roundQty } from "./qty";
 
 export type AuditStats = {
   totalDeclared: number;
@@ -74,20 +75,20 @@ export function computeAuditStats(items: AuditItemLike[]): AuditStats {
     totalExpectedQty += item.expectedQty;
     if (item.scanned) scannedDeclared += 1;
 
-    const delta = item.countedQty - item.expectedQty;
+    const delta = roundQty(item.countedQty - item.expectedQty);
     if (delta === 0) {
       if (item.scanned) matchedCount += 1;
     } else if (delta < 0) {
       const missing = -delta;
       shortageItemsCount += 1;
       shortageQty += missing;
-      shortageCost += missing * item.costPrice;
-      shortageSale += missing * item.salePrice;
+      shortageCost += lineTotal(item.costPrice, missing);
+      shortageSale += lineTotal(item.salePrice, missing);
     } else {
       surplusItemsCount += 1;
       surplusQty += delta;
-      surplusCost += delta * item.costPrice;
-      surplusSale += delta * item.salePrice;
+      surplusCost += lineTotal(item.costPrice, delta);
+      surplusSale += lineTotal(item.salePrice, delta);
     }
   }
 
@@ -101,21 +102,21 @@ export function computeAuditStats(items: AuditItemLike[]): AuditStats {
   return {
     totalDeclared,
     scannedDeclared,
-    totalExpectedQty,
+    totalExpectedQty: roundQty(totalExpectedQty),
     scannedItemsCount,
-    totalCountedQty,
+    totalCountedQty: roundQty(totalCountedQty),
     matchedCount,
     shortageItemsCount,
-    shortageQty,
+    shortageQty: roundQty(shortageQty),
     surplusItemsCount,
-    surplusQty,
+    surplusQty: roundQty(surplusQty),
     newItemsCount,
-    newQty,
+    newQty: roundQty(newQty),
     shortageCost,
     shortageSale,
     surplusCost,
     surplusSale,
-    diffQty: surplusQty - shortageQty,
+    diffQty: roundQty(surplusQty - shortageQty),
     diffCost: surplusCost - shortageCost,
     progressPct,
   };
@@ -269,12 +270,12 @@ export async function getInventoryAuditDetail(storeId: string, auditId: string):
     ]);
 
     for (const s of saleItems) {
-      soldMap.set(s.productId, (soldMap.get(s.productId) ?? 0) + s.qty);
+      soldMap.set(s.productId, roundQty((soldMap.get(s.productId) ?? 0) + s.qty));
     }
     for (const t of transferItems) {
       if (!t.productId) continue;
       const sign = t.transfer.fromBranchId === audit.branchId ? -t.qty : t.qty;
-      transferMap.set(t.productId, (transferMap.get(t.productId) ?? 0) + sign);
+      transferMap.set(t.productId, roundQty((transferMap.get(t.productId) ?? 0) + sign));
     }
   }
 

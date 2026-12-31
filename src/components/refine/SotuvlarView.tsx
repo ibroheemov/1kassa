@@ -22,6 +22,7 @@ import { periodToParams, toDateInputValue, toMonthInputValue, type PeriodValue }
 import { receiptNumber as shortReceiptNumber, resolveMethodLabel, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
 import type { SaleListRow, SalesListResult, SalesMethodFilter, SalesStatusFilter } from "@/lib/salesList";
 import { HeroCardsIcon, useKpiToggle } from "./xodimlar/shared";
+import { lineTotal, sumQty } from "@/lib/qty";
 import "./sotuvlar.css";
 
 type PeriodKind = "today" | "yesterday" | "month" | "range";
@@ -75,7 +76,7 @@ function methodTone(method: string) {
 }
 
 function itemsSummary(row: SaleListRow) {
-  const qty = row.items.reduce((sum, item) => sum + item.qty, 0);
+  const qty = sumQty(row.items);
   const first = row.items[0]?.name ?? "—";
   return { qty, first, more: Math.max(0, row.items.length - 1) };
 }
@@ -634,7 +635,7 @@ function SaleDrawer({
   }, [onClose]);
 
   const subtotal = row.total + row.discountAmount;
-  const qty = row.items.reduce((sum, item) => sum + item.qty, 0);
+  const qty = sumQty(row.items);
 
   return (
     <div className="sv-overlay" onClick={onClose}>
@@ -713,7 +714,7 @@ function SaleDrawer({
                       {item.qty} × {formatNumber(item.price)}
                     </span>
                   </div>
-                  <b className="mono">{formatNumber(item.qty * item.price)}</b>
+                  <b className="mono">{formatNumber(lineTotal(item.price, item.qty))}</b>
                 </li>
               ))}
             </ul>

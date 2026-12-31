@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { lineTotal, sumQty } from "./qty";
 
 export type WriteOffStatusValue = "NEW" | "COMPLETED" | "CANCELED";
 export type WriteOffReasonValue = "DAMAGED" | "LOST" | "CATALOG" | "REGRADE" | "OTHER";
@@ -96,9 +97,9 @@ function toRow(row: DbWriteOff): WriteOffRow {
     status: row.status,
     reason: row.reason,
     comment: row.comment,
-    totalQty: row.items.reduce((s, i) => s + i.qty, 0),
-    totalCost: row.items.reduce((s, i) => s + i.qty * i.costPrice, 0),
-    totalSale: row.items.reduce((s, i) => s + i.qty * i.salePrice, 0),
+    totalQty: sumQty(row.items),
+    totalCost: row.items.reduce((s, i) => s + lineTotal(i.costPrice, i.qty), 0),
+    totalSale: row.items.reduce((s, i) => s + lineTotal(i.salePrice, i.qty), 0),
     itemCount: row.items.length,
     createdByName: row.createdByName,
     completedByName: row.completedByName,

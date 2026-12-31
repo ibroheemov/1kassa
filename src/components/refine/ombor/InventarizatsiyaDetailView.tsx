@@ -29,6 +29,7 @@ import { formatDate, formatNumber, formatSom } from "@/lib/format";
 import type { AuditDetailItem, AuditDetailPayload } from "@/lib/inventoryAudit";
 import { LegacyScope } from "../LegacyScope";
 import { RfField, RfModal, RfSegment } from "../RfModal";
+import { lineTotal, roundQty } from "@/lib/qty";
 import "../sotuvlar.css";
 import "../ombor.css";
 import "./inventarizatsiya.css";
@@ -376,10 +377,10 @@ export function InventarizatsiyaDetailView({
         Kategoriya: item.categoryName ?? "",
         "E'lon qilingan": item.expectedQty,
         Skanerlangan: item.countedQty,
-        Farq: item.countedQty - item.expectedQty,
+        Farq: roundQty(item.countedQty - item.expectedQty),
         "Tan narx": item.costPrice,
         "Sotuv narxi": item.salePrice,
-        "Farq summasi (tan narx)": (item.countedQty - item.expectedQty) * item.costPrice,
+        "Farq summasi (tan narx)": lineTotal(item.costPrice, roundQty(item.countedQty - item.expectedQty)),
         Holati: item.isNew ? "Yangi" : item.countedQty < item.expectedQty ? "Kamomad" : item.countedQty > item.expectedQty ? "Ortiqcha" : "Mos",
       }));
       const itemsSheet = XLSX.utils.json_to_sheet(itemRows);
@@ -426,7 +427,7 @@ export function InventarizatsiyaDetailView({
       </tr></thead>
       <tbody>${audit.items
         .map((item) => {
-          const diff = item.countedQty - item.expectedQty;
+          const diff = roundQty(item.countedQty - item.expectedQty);
           const holati = item.isNew ? "Yangi" : diff < 0 ? "Kamomad" : diff > 0 ? "Ortiqcha" : "Mos";
           return `<tr>
             <td>${escapeHtml(item.productName)}</td>
@@ -693,7 +694,7 @@ ${itemsTable}
                   </thead>
                   <tbody>
                     {resultActionItems.map((item) => {
-                      const delta = item.countedQty - item.expectedQty;
+                      const delta = roundQty(item.countedQty - item.expectedQty);
                       return (
                         <tr key={item.id}>
                           <td><b>{item.productName}</b></td>
@@ -949,7 +950,7 @@ ${itemsTable}
                   </thead>
                   <tbody>
                     {pageItems.map((item) => {
-                      const delta = item.countedQty - item.expectedQty;
+                      const delta = roundQty(item.countedQty - item.expectedQty);
                       const draftVal = draftCounts[item.id];
                       const inputVal =
                         draftVal !== undefined ? draftVal : item.scanned ? String(item.countedQty) : "";

@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { roundQty } from "./qty";
 
 export function formatOrderNumber(number: number) {
   return `#${String(number).padStart(6, "0")}`;
@@ -69,8 +70,8 @@ export async function listSupplierOrders(storeId: string, branchId: string | nul
     totalUsd: row.totalUsd,
     paidAmount: row.paidAmount,
     itemCount: row.items.length,
-    orderedQty: row.items.reduce((sum, i) => sum + i.orderedQty, 0),
-    receivedQty: row.items.reduce((sum, i) => sum + i.receivedQty, 0),
+    orderedQty: roundQty(row.items.reduce((sum, i) => sum + i.orderedQty, 0)),
+    receivedQty: roundQty(row.items.reduce((sum, i) => sum + i.receivedQty, 0)),
     createdByName: row.createdByName,
     createdAt: row.createdAt.toISOString(),
   }));
@@ -177,8 +178,8 @@ export async function getSupplierOrderDetail(storeId: string, orderId: string): 
     totalCost: order.totalCost,
     totalUsd: order.totalUsd,
     paidAmount: order.paidAmount,
-    orderedQty: order.items.reduce((sum, i) => sum + i.orderedQty, 0),
-    receivedQty: order.items.reduce((sum, i) => sum + i.receivedQty, 0),
+    orderedQty: roundQty(order.items.reduce((sum, i) => sum + i.orderedQty, 0)),
+    receivedQty: roundQty(order.items.reduce((sum, i) => sum + i.receivedQty, 0)),
     receiptDebtSom,
     createdByName: order.createdByName,
     createdAt: order.createdAt.toISOString(),

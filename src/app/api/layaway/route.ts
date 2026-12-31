@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { branchStockQty, changeStock } from "@/lib/stock";
 import { workDrawer } from "@/lib/shift";
+import { isWholeQty } from "@/lib/qty";
 
 export async function GET() {
   const scope = await getScope();
@@ -34,6 +35,7 @@ export async function POST(req: NextRequest) {
   const productId: string | undefined = body.productId || undefined;
   const productName: string = typeof body.productName === "string" ? body.productName.trim() : "";
   const qty = Math.max(1, Number(body.qty) || 1);
+  if (!isWholeQty(qty)) return NextResponse.json({ error: "Soni butun son bo‘lsin" }, { status: 400 });
   const totalCost = Math.round(Number(body.totalCost) || 0);
   const totalUsd = Number(body.totalUsd) > 0 ? Number(body.totalUsd) : null;
   const initialPayment = Math.max(0, Math.round(Number(body.initialPayment) || 0));

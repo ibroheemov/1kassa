@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { changeStock } from "@/lib/stock";
 import { getTransferDetail } from "@/lib/transfers";
+import { roundQty } from "@/lib/qty";
 
 class TransferActionError extends Error {}
 
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/stock-trans
           });
           if (left.qty < 0) {
             throw new TransferActionError(
-              `${item.name}: jo‘natuvchi filialda yetarli emas (${left.qty + item.qty} dona bor)`
+              `${item.name}: jo‘natuvchi filialda yetarli emas (${roundQty(left.qty + item.qty)} dona bor)`
             );
           }
         }
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/stock-trans
             if (recQty > 0) {
               await changeStock(tx, { productId: item.productId, branchId: transfer.toBranchId, delta: recQty });
             }
-            const unreceived = item.qty - recQty;
+            const unreceived = roundQty(item.qty - recQty);
             if (unreceived > 0) {
               await changeStock(tx, { productId: item.productId, branchId: transfer.fromBranchId, delta: unreceived });
             }

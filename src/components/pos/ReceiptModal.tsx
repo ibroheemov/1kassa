@@ -13,6 +13,7 @@ import {
   type ReceiptSettings,
   type ReceiptSale,
 } from "@/lib/receipt";
+import { lineTotal } from "@/lib/qty";
 
 export function ReceiptModal({
   open,
@@ -60,7 +61,7 @@ export function ReceiptModal({
                   <span className="min-w-0 flex-1">
                     {item.name} × {item.qty}
                   </span>
-                  <span className="shrink-0 whitespace-nowrap">{formatSom(item.price * item.qty)}</span>
+                  <span className="shrink-0 whitespace-nowrap">{formatSom(lineTotal(item.price, item.qty))}</span>
                 </div>
               ))}
             </div>

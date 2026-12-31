@@ -247,8 +247,8 @@ model Product {
   price              Int
   costPrice          Int       @default(0)
   // Store-wide total: always the sum of BranchStock.qty for this product. Each branch's own count is in BranchStock.
-  stock              Int       @default(0)
-  lowStockAt         Int       @default(3)
+  stock              Float     @default(0)
+  lowStockAt         Float     @default(3)
   // Kept only so old receipts have a product to point at (e.g. one deleted in a system we imported from). Left out of
   // the catalog, the till, the storefront and every picker.
   hidden             Boolean   @default(false)
@@ -428,7 +428,7 @@ model SaleIssue {
   // OVERSOLD and STOCK_COUNTED only.
   productId      String?
   product        Product?      @relation(fields: [productId], references: [id], onDelete: Cascade)
-  qty            Int?
+  qty            Float?
   createdAt      DateTime      @default(now())
   resolvedAt     DateTime?
   resolvedByName String?
@@ -475,7 +475,9 @@ model SaleItem {
   productId String
   product   Product @relation(fields: [productId], references: [id])
   name      String
-  qty       Int
+  qty       Float
+  // The product's unit when it was sold, so that old receipts keep it.
+  unit      String  @default("dona")
   price     Int
   costPrice Int     @default(0)
 }
@@ -752,7 +754,7 @@ model GoodsReceipt {
   productId       String?
   product         Product?       @relation(fields: [productId], references: [id])
   productName     String
-  qty             Int
+  qty             Float
   totalCost       Int
   currency        String         @default("som")
   costUsd         Float?
@@ -833,7 +835,7 @@ model LayawayOrder {
   productId   String?
   product     Product?      @relation(fields: [productId], references: [id])
   productName String
-  qty         Int           @default(1)
+  qty         Float         @default(1)
   totalCost   Int
   totalUsd    Float?
   paidAmount  Int           @default(0)
@@ -916,7 +918,7 @@ model BranchStock {
   branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
   productId String
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  qty       Int      @default(0)
+  qty       Float    @default(0)
   updatedAt DateTime @updatedAt
 
   @@unique([branchId, productId])
@@ -973,8 +975,8 @@ model StockTransferItem {
   name        String
   sku         String?
   unit        String        @default("dona")
-  qty         Int
-  receivedQty Int           @default(0)
+  qty         Float
+  receivedQty Float         @default(0)
   costPrice   Int           @default(0)
   salePrice   Int           @default(0)
 
@@ -1134,7 +1136,7 @@ model SaleDraft {
   kind          SaleDraftKind @default(DRAFT)
   // [{ productId, qty, adjustment }]; product data is joined live when the draft is read.
   items         Json
-  itemCount     Int           @default(0)
+  itemCount     Float         @default(0)
   total         Int           @default(0)
   discountValue Int           @default(0)
   discountUnit  String        @default("percent")
@@ -1206,8 +1208,8 @@ model InventoryAuditItem {
   unit         String         @default("dona")
   categoryName String?
   imageUrl     String?
-  expectedQty  Int            @default(0)
-  countedQty   Int            @default(0)
+  expectedQty  Float          @default(0)
+  countedQty   Float          @default(0)
   scanned      Boolean        @default(false)
   costPrice    Int            @default(0)
   salePrice    Int            @default(0)
@@ -1291,8 +1293,8 @@ model SupplierOrderItem {
   productName String
   sku         String?
   unit        String        @default("dona")
-  orderedQty  Int
-  receivedQty Int           @default(0)
+  orderedQty  Float
+  receivedQty Float         @default(0)
   costPrice   Int           @default(0)
   costUsd     Float?
   salePrice   Int           @default(0)
@@ -1353,7 +1355,7 @@ model ProductRevaluationItem {
   productName   String
   sku           String
   unit          String             @default("dona")
-  stockQty      Int                @default(0)
+  stockQty      Float              @default(0)
   oldUsdRate    Float?
   newUsdRate    Float?
   oldCostPrice  Int                @default(0)
@@ -1419,7 +1421,7 @@ model StockWriteOffItem {
   name       String
   sku        String?
   unit       String        @default("dona")
-  qty        Int
+  qty        Float
   costPrice  Int           @default(0)
   salePrice  Int           @default(0)
 

@@ -2,6 +2,7 @@
 // API all use the same numbers. Dates are calendar days (YYYY-MM-DD).
 
 import { installmentUnitPrice } from "./installment";
+import { lineTotal } from "./qty";
 
 export type Due = { seq: number; date: string; amount: number };
 export type DueState = "PAID" | "PARTIAL" | "OVERDUE" | "TODAY" | "UPCOMING";
@@ -60,7 +61,7 @@ export type InstallmentLine = { unitPrice: number; qty: number; markups: unknown
  * A `markupPercent` typed at the sale replaces every product's own.
  */
 export function installmentTotals(lines: InstallmentLine[], months: number, discount: number, markupPercent?: number) {
-  const base = lines.reduce((sum, l) => sum + l.unitPrice * l.qty, 0) - discount;
-  const total = lines.reduce((sum, l) => sum + installmentUnitPrice(l.unitPrice, markupPercent === undefined ? l.markups : { [months]: markupPercent }, months) * l.qty, 0) - discount;
+  const base = lines.reduce((sum, l) => sum + lineTotal(l.unitPrice, l.qty), 0) - discount;
+  const total = lines.reduce((sum, l) => sum + lineTotal(installmentUnitPrice(l.unitPrice, markupPercent === undefined ? l.markups : { [months]: markupPercent }, months), l.qty), 0) - discount;
   return { base, total };
 }

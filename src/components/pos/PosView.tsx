@@ -23,6 +23,7 @@ import { notifyScanNotFound } from "@/lib/scanFeedback";
 import { playScanBeep } from "@/lib/alertSound";
 import { receiptNumber, type ReceiptSettings, type ReceiptSale } from "@/lib/receipt";
 import { warnStockLimit } from "./stockToast";
+import { lineTotal, sumQty } from "@/lib/qty";
 
 export type ProductWithCategory = Product & { category: Category | null };
 
@@ -257,7 +258,7 @@ export function PosView({
   );
 
   const subtotal = useMemo(
-    () => cart.reduce((sum, l) => sum + cartUnitPrice(l) * l.qty, 0),
+    () => cart.reduce((sum, l) => sum + lineTotal(cartUnitPrice(l), l.qty), 0),
     [cart]
   );
   const discountAmount = Math.min(
@@ -265,7 +266,7 @@ export function PosView({
     Math.round(discountUnit === "percent" ? (subtotal * Math.min(100, Math.max(0, discountValue))) / 100 : Math.max(0, discountValue))
   );
   const total = Math.max(0, subtotal - discountAmount);
-  const totalQty = useMemo(() => cart.reduce((sum, l) => sum + l.qty, 0), [cart]);
+  const totalQty = useMemo(() => sumQty(cart), [cart]);
 
   // The active cart is autosaved as a draft; see useSaleDrafts.
   const draftSnapshot = useMemo(

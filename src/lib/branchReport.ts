@@ -76,8 +76,9 @@ export async function getBranchReport(storeId: string, start: Date, end: Date): 
       where: { storeId, status: "APPROVED" },
       _sum: { cashAmount: true, difference: true },
     }),
-    prisma.$queryRaw<{ branchId: string; cost: bigint | null; value: bigint | null }[]>`
-      SELECT bs."branchId", SUM(bs."qty"::bigint * p."costPrice") AS cost, SUM(bs."qty"::bigint * p."price") AS value
+    prisma.$queryRaw<{ branchId: string; cost: string | null; value: string | null }[]>`
+      SELECT bs."branchId", SUM(ROUND(bs."qty"::numeric * p."costPrice"))::text AS cost,
+             SUM(ROUND(bs."qty"::numeric * p."price"))::text AS value
       FROM "BranchStock" bs JOIN "Product" p ON p."id" = bs."productId"
       WHERE p."storeId" = ${storeId} AND bs."qty" > 0
       GROUP BY bs."branchId"`,

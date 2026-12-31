@@ -16,6 +16,7 @@ import { productImages } from "@/lib/productImages";
 import { cn } from "@/lib/cn";
 
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
+import { lineTotal } from "@/lib/qty";
 
 type ProductWithCategory = Omit<Product, "costPrice" | "wholesalePrice" | "wholesalePriceUsd" | "supplierId"> & {
   category: Category | null;
@@ -64,7 +65,7 @@ export function StorefrontView({
   }
 
   const totalQty = cart.reduce((s, l) => s + l.qty, 0);
-  const totalPrice = cart.reduce((s, l) => s + effectivePrice(l.product) * l.qty, 0);
+  const totalPrice = cart.reduce((s, l) => s + lineTotal(effectivePrice(l.product), l.qty), 0);
 
   return (
     <div className={cn("flex flex-col gap-4", totalQty > 0 && "pb-20")}>
@@ -264,10 +265,10 @@ function CartDrawer({
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
-  const total = cart.reduce((s, l) => s + effectivePrice(l.product) * l.qty, 0);
+  const total = cart.reduce((s, l) => s + lineTotal(effectivePrice(l.product), l.qty), 0);
   // With an installment each product's price is raised by its own markup for that length.
   const installmentTotalFor = (months: number) =>
-    cart.reduce((s, l) => s + installmentUnitPrice(effectivePrice(l.product), l.product.installmentMarkups, months) * l.qty, 0);
+    cart.reduce((s, l) => s + lineTotal(installmentUnitPrice(effectivePrice(l.product), l.product.installmentMarkups, months), l.qty), 0);
   const isInstallment = paymentMethod === "INSTALLMENT";
   const unitPrice = (l: CartLine) =>
     isInstallment ? installmentUnitPrice(effectivePrice(l.product), l.product.installmentMarkups, installmentMonths) : effectivePrice(l.product);

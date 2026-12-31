@@ -13,6 +13,7 @@ import type { Store } from "@prisma/client";
 import { syncUsdPrices } from "./usdRate";
 import { routeOrderItems } from "./orderRouting";
 import { handleOwnerUpdate } from "./ownerBot";
+import { lineTotal } from "./qty";
 
 type TgUser = { id: number; first_name: string; last_name?: string };
 type TgChat = { id: number };
@@ -146,9 +147,9 @@ async function showCart(
   let total = 0;
   const keyboard: InlineKeyboard = [];
   for (const p of products) {
-    const qty = Math.min(cart[p.id] ?? 0, p.stock);
+    const qty = Math.min(cart[p.id] ?? 0, Math.floor(p.stock));
     if (qty <= 0) continue;
-    const subtotal = p.price * qty;
+    const subtotal = lineTotal(p.price, qty);
     total += subtotal;
     lines.push(`${p.name}\n${qty} × ${formatSom(p.price)} = ${formatSom(subtotal)}`);
     keyboard.push([
@@ -335,14 +336,14 @@ async function confirmOrder(
   const ids = Object.keys(cart).filter((id) => cart[id] > 0);
   const products = await prisma.product.findMany({ where: { id: { in: ids }, storeId: store.id } });
   const items = products
-    .map((p) => ({ productId: p.id, name: p.name, qty: Math.min(cart[p.id] ?? 0, p.stock), price: p.price }))
+    .map((p) => ({ productId: p.id, name: p.name, qty: Math.min(cart[p.id] ?? 0, Math.floor(p.stock)), price: p.price }))
     .filter((i) => i.qty > 0);
-  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const total = items.reduce((s, i) => s + lineTotal(i.price, i.qty), 0);
 
   const lines = [
     "📋 *Buyurtmani tasdiqlang*",
     "",
-    ...items.map((i) => `${i.name} × ${i.qty} = ${formatSom(i.price * i.qty)}`),
+    ...items.map((i) => `${i.name} × ${i.qty} = ${formatSom(lineTotal(i.price, i.qty))}`),
     "",
     `Jami: *${formatSom(total)}*`,
     `To'lov: ${session.paymentMethod === "CARD" ? "Karta" : "Naqd"}`,
@@ -656,13 +657,13 @@ async function placeOrder(
   const ids = Object.keys(cart).filter((id) => cart[id] > 0);
   const products = await prisma.product.findMany({ where: { id: { in: ids }, storeId: store.id } });
   const items = products
-    .map((p) => ({ productId: p.id, name: p.name, qty: Math.min(cart[p.id] ?? 0, p.stock), price: p.price }))
+    .map((p) => ({ productId: p.id, name: p.name, qty: Math.min(cart[p.id] ?? 0, Math.floor(p.stock)), price: p.price }))
     .filter((i) => i.qty > 0);
   if (items.length === 0) {
     await sendMessage(token, chatId, "Savatcha bo'sh.");
     return;
   }
-  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const total = items.reduce((s, i) => s + lineTotal(i.price, i.qty), 0);
 
   // Each branch that has the goods gets its own order (one order when a single branch can fill it).
   const groups = await routeOrderItems(store.id, items);
@@ -679,7 +680,7 @@ async function placeOrder(
           customerLng: session.customerLng,
           paymentMethod: session.paymentMethod === "CARD" ? "CARD" : "CASH",
           items: group.items,
-          total: group.items.reduce((s, i) => s + i.price * i.qty, 0),
+          total: group.items.reduce((s, i) => s + lineTotal(i.price, i.qty), 0),
           source: "TELEGRAM",
         },
       })

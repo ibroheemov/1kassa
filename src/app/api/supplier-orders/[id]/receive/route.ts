@@ -6,6 +6,7 @@ import { getScope } from "@/lib/scope";
 import { changeStock } from "@/lib/stock";
 import { SUPPLIER_PAYMENT_CATEGORY } from "@/lib/stats";
 import { getSupplierOrderDetail } from "@/lib/supplierOrder";
+import { lineTotal, roundQty } from "@/lib/qty";
 
 type ReceiveLineInput = {
   itemId?: unknown;
@@ -66,10 +67,10 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
     let totalReceivedSom = 0;
 
     for (const line of toReceive) {
-      const nextReceivedQty = line.item.receivedQty + line.qty;
+      const nextReceivedQty = roundQty(line.item.receivedQty + line.qty);
       const nextOrderedQty = Math.max(line.item.orderedQty, nextReceivedQty);
-      const lineTotal = nextOrderedQty * line.unitCostSom;
-      const receiptSom = line.qty * line.unitCostSom;
+      const orderedTotal = lineTotal(line.unitCostSom, nextOrderedQty);
+      const receiptSom = lineTotal(line.unitCostSom, line.qty);
       const receiptUsd = order.currency === "usd" && line.costUsd != null ? Math.round(line.costUsd * line.qty * 100) / 100 : null;
       totalReceivedSom += receiptSom;
 
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/supplier-or
           costPrice: line.unitCostSom,
           costUsd: line.costUsd,
           salePrice: line.salePrice,
-          lineTotal,
+          lineTotal: orderedTotal,
         },
       });
 

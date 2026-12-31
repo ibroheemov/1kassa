@@ -9,6 +9,7 @@ import { listContracts } from "./installmentPlans";
 import { getFinanceReport, rangeInstants } from "./stats";
 import { inStockWhere, withBranchStock } from "./stock";
 import { WRITE_OFF_REASON_LABEL } from "./writeOff";
+import { lineTotal, roundQty, sumQty } from "./qty";
 
 const DAY = 86400000;
 /** Long lists are cut to this many rows; totals always cover everything. */
@@ -33,7 +34,7 @@ async function soldLines(at: Where, range: DateRange) {
     },
   });
   return sales.flatMap((sale) => {
-    const listed = sale.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+    const listed = sale.items.reduce((sum, i) => sum + lineTotal(i.price, i.qty), 0);
     const ratio = listed > 0 ? sale.total / listed : 1;
     return sale.items.map((i) => ({
       id: i.id,
@@ -43,8 +44,8 @@ async function soldLines(at: Where, range: DateRange) {
       qty: i.qty,
       costPrice: i.costPrice,
       unitPrice: i.price * ratio,
-      revenue: i.price * i.qty * ratio,
-      cost: i.costPrice * i.qty,
+      revenue: lineTotal(i.price, i.qty) * ratio,
+      cost: lineTotal(i.costPrice, i.qty),
       date: ymd(sale.createdAt),
       seller: sale.soldBy?.name ?? null,
     }));
@@ -124,7 +125,7 @@ async function topProducts(at: Where, range: DateRange) {
   const products = new Map<string, { name: string; qty: number; revenue: number; profit: number }>();
   for (const line of await soldLines(at, range)) {
     const row = products.get(line.productId) ?? { name: line.name, qty: 0, revenue: 0, profit: 0 };
-    row.qty += line.qty;
+    row.qty = roundQty(row.qty + line.qty);
     row.revenue += line.revenue;
     row.profit += line.revenue - line.cost;
     products.set(line.productId, row);
@@ -133,7 +134,7 @@ async function topProducts(at: Where, range: DateRange) {
   return {
     count: rows.length,
     profit: rows.reduce((s, r) => s + r.profit, 0),
-    qty: rows.reduce((s, r) => s + r.qty, 0),
+    qty: sumQty(rows),
     byProfit: [...rows].sort((a, b) => b.profit - a.profit).slice(0, 20),
     byQty: [...rows].sort((a, b) => b.qty - a.qty || b.profit - a.profit).slice(0, 20),
   };
@@ -185,7 +186,7 @@ async function unsold(at: Where, days: number) {
     at.branchId,
   );
   const rows = products
-    .map((p) => ({ id: p.id, name: p.name, qty: p.stock, value: p.stock * p.costPrice }))
+    .map((p) => ({ id: p.id, name: p.name, qty: p.stock, value: lineTotal(p.costPrice, p.stock) }))
     .sort((a, b) => b.value - a.value || b.qty - a.qty);
   const shown = rows.slice(0, LIMIT);
   const last = await prisma.saleItem.findMany({
@@ -213,7 +214,7 @@ async function runningOut(at: Where) {
   const monthSales = new Map<string, number>();
   for (const i of items) {
     const recent = i.sale.createdAt.getTime() >= now - 30 * DAY;
-    monthSales.set(i.productId, (monthSales.get(i.productId) ?? 0) + (recent ? i.qty : 0));
+    monthSales.set(i.productId, roundQty((monthSales.get(i.productId) ?? 0) + (recent ? i.qty : 0)));
   }
   const products = await withBranchStock(
     await prisma.product.findMany({
@@ -256,7 +257,7 @@ async function losses(at: Where, range: DateRange) {
     reason: WRITE_OFF_REASON_LABEL[w.reason],
     by: w.createdByName,
     date: ymd(w.completedAt ?? w.createdAt),
-    amount: w.items.reduce((s, i) => s + i.qty * i.costPrice, 0),
+    amount: w.items.reduce((s, i) => s + lineTotal(i.costPrice, i.qty), 0),
   }));
   const cash = differences.map((d) => ({ id: d.id, date: ymd(d.createdAt), by: d.handedOverBy, drawer: d.drawer.name, difference: d.difference }));
   return {

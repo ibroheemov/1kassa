@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { getTransferDetail } from "@/lib/transfers";
+import { lineTotal, roundQty } from "@/lib/qty";
 
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/stock-transfers/[id]">) {
   const scope = await getScope();
@@ -40,7 +41,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/stock-tran
       const pid = typeof line.productId === "string" ? line.productId : "";
       const qty = Math.max(1, Math.round(Number(line.qty) || 0));
       if (!pid || qty <= 0) continue;
-      merged.set(pid, (merged.get(pid) ?? 0) + qty);
+      merged.set(pid, roundQty((merged.get(pid) ?? 0) + qty));
     }
 
     const products = merged.size
@@ -65,7 +66,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/stock-tran
           salePrice: p.price,
         };
       });
-    const totalAmount = nextItems.reduce((sum, i) => sum + i.qty * i.salePrice, 0);
+    const totalAmount = nextItems.reduce((sum, i) => sum + lineTotal(i.salePrice, i.qty), 0);
 
     await prisma.$transaction(async (tx) => {
       await tx.stockTransferItem.deleteMany({ where: { transferId: existing.id } });

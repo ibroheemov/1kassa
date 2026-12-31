@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { changeStock } from "@/lib/stock";
 import { defaultTransferName, listTransfers, parseTransferBody } from "@/lib/transfers";
+import { lineTotal, roundQty } from "@/lib/qty";
 
 export async function GET() {
   const scope = await getScope();
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
       const qty = Math.max(1, Math.round(Number(line.qty) || 0));
       if (!product || qty <= 0) continue;
       const prev = merged.get(product.id);
-      if (prev) prev.qty += qty;
+      if (prev) prev.qty = roundQty(prev.qty + qty);
       else {
         merged.set(product.id, {
           productId: product.id,
@@ -87,7 +88,7 @@ export async function POST(req: NextRequest) {
     }
 
     const items = [...merged.values()];
-    const totalAmount = items.reduce((sum, i) => sum + i.qty * i.salePrice, 0);
+    const totalAmount = items.reduce((sum, i) => sum + lineTotal(i.salePrice, i.qty), 0);
 
     const transfer = await prisma.stockTransfer.create({
       data: {
@@ -142,7 +143,7 @@ export async function POST(req: NextRequest) {
   if (products.length !== items.length) return NextResponse.json({ error: "Mahsulot topilmadi" }, { status: 404 });
 
   const now = new Date();
-  const totalAmount = items.reduce((sum, item) => sum + item.qty * (productMap.get(item.productId)?.price ?? 0), 0);
+  const totalAmount = items.reduce((sum, item) => sum + lineTotal(productMap.get(item.productId)?.price ?? 0, item.qty), 0);
 
   try {
     const transfer = await prisma.$transaction(async (tx) => {
@@ -155,7 +156,7 @@ export async function POST(req: NextRequest) {
         });
         if (left.qty < 0) {
           throw new TransferError(
-            `${p.name}: bu filialda yetarli emas (${left.qty + item.qty} dona bor)`
+            `${p.name}: bu filialda yetarli emas (${roundQty(left.qty + item.qty)} dona bor)`
           );
         }
         await changeStock(tx, { productId: item.productId, branchId: toBranchId, delta: item.qty });

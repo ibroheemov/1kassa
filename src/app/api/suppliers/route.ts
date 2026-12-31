@@ -5,6 +5,7 @@ import { branchWhere, getScope } from "@/lib/scope";
 import { withBranchStock } from "@/lib/stock";
 import { getUsdRate } from "@/lib/usdRate";
 import { parseSupplierInput } from "@/lib/supplierInput";
+import { lineTotal, sumQty } from "@/lib/qty";
 
 export async function GET() {
   const scope = await getScope();
@@ -42,7 +43,7 @@ export async function GET() {
 
   const rows = suppliers.map((s) => {
     const distinctProducts = new Set(s.receipts.map((r) => r.productId ?? r.productName)).size;
-    const totalUnits = s.receipts.reduce((sum, r) => sum + r.qty, 0);
+    const totalUnits = sumQty(s.receipts);
     const totalAmount = s.receipts.reduce((sum, r) => sum + r.totalCost, 0);
     const totalUsd = s.receipts.reduce((sum, r) => sum + (r.currency === "usd" ? (r.costUsd ?? 0) : 0), 0);
     const paid = s.receipts.reduce(
@@ -70,7 +71,7 @@ export async function GET() {
     const supplierProductIds = new Set(s.receipts.map((r) => r.productId).filter((id): id is string => !!id));
     const stockValue = [...supplierProductIds].reduce((sum, id) => {
       const p = productMap.get(id);
-      return sum + (p ? p.stock * p.costPrice : 0);
+      return sum + (p ? lineTotal(p.costPrice, p.stock) : 0);
     }, 0);
     return {
       id: s.id,

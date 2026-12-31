@@ -3,6 +3,7 @@ import type { DateRange } from "./dateRange";
 import { FIRST_COUNT_FROM } from "./cashHandover";
 import { BALANCE_FIX_CATEGORY } from "./balanceFix";
 import { todayYmd, ymd } from "./debtBook";
+import { lineTotal, roundQty, sumQty } from "./qty";
 
 // Ledger entries tagged with this category are cash movements for buying
 // inventory from suppliers. They reduce the cash balance like any other
@@ -57,10 +58,7 @@ export async function getDaySummary(storeId: string, day: Date, branchId: string
   const totalSales = sales.reduce((sum, s) => sum + s.total, 0);
   const totalProfit = sales.reduce((sum, s) => sum + s.profit, 0);
   const receipts = sales.length;
-  const itemsSold = sales.reduce(
-    (sum, s) => sum + s.items.reduce((a, i) => a + i.qty, 0),
-    0
-  );
+  const itemsSold = sumQty(sales.flatMap((s) => s.items));
   const distinctProducts = new Set(
     sales.flatMap((s) => s.items.map((i) => i.productId))
   ).size;
@@ -80,10 +78,7 @@ export async function getRangeSummary(storeId: string, start: Date, end: Date, b
   const totalProfit = sales.reduce((sum, s) => sum + s.profit, 0);
   const costTotal = totalSales - totalProfit;
   const receipts = sales.length;
-  const itemsSoldQty = sales.reduce(
-    (sum, s) => sum + s.items.reduce((a, i) => a + i.qty, 0),
-    0
-  );
+  const itemsSoldQty = sumQty(sales.flatMap((s) => s.items));
   const distinctProducts = new Set(
     sales.flatMap((s) => s.items.map((i) => i.productId))
   ).size;
@@ -112,9 +107,9 @@ export async function getRangeSummary(storeId: string, start: Date, end: Date, b
   for (const sale of sales) {
     for (const item of sale.items) {
       const existing = itemTotals.get(item.productId);
-      const amount = item.price * item.qty;
+      const amount = lineTotal(item.price, item.qty);
       if (existing) {
-        existing.qty += item.qty;
+        existing.qty = roundQty(existing.qty + item.qty);
         existing.amount += amount;
       } else {
         itemTotals.set(item.productId, { productId: item.productId, name: item.name, qty: item.qty, amount });
@@ -152,9 +147,9 @@ export async function getInventorySummary(storeId: string, branchId: string | nu
         select: { price: true, costPrice: true, stock: true },
       });
 
-  const totalStock = products.reduce((sum, p) => sum + p.stock, 0);
-  const totalCostValue = products.reduce((sum, p) => sum + p.costPrice * p.stock, 0);
-  const totalSaleValue = products.reduce((sum, p) => sum + p.price * p.stock, 0);
+  const totalStock = roundQty(products.reduce((sum, p) => sum + p.stock, 0));
+  const totalCostValue = products.reduce((sum, p) => sum + lineTotal(p.costPrice, p.stock), 0);
+  const totalSaleValue = products.reduce((sum, p) => sum + lineTotal(p.price, p.stock), 0);
 
   const credits = await prisma.creditLedger.findMany({
     where: { storeId },
@@ -168,7 +163,7 @@ export async function getInventorySummary(storeId: string, branchId: string | nu
     if (remaining <= 0) continue;
     outstandingDebt += remaining;
     if (c.sale) {
-      const saleCost = c.sale.items.reduce((sum, i) => sum + i.costPrice * i.qty, 0);
+      const saleCost = c.sale.items.reduce((sum, i) => sum + lineTotal(i.costPrice, i.qty), 0);
       const proportion = c.sale.total > 0 ? c.totalAmount / c.sale.total : 1;
       creditGoodsCost += saleCost * proportion;
     }
@@ -229,7 +224,7 @@ export async function getFinanceReport(storeId: string, period: string | DateRan
   );
   const revenue = sales.reduce((sum, s) => sum + s.total, layawayRevenue);
   const cogs = allSales.reduce(
-    (sum, s) => sum + s.items.reduce((a, i) => a + i.costPrice * i.qty, 0),
+    (sum, s) => sum + s.items.reduce((a, i) => a + lineTotal(i.costPrice, i.qty), 0),
     0
   );
 
@@ -263,7 +258,7 @@ export async function getFinanceReport(storeId: string, period: string | DateRan
   });
   const losses = [
     ...writeOffs.map((w) => ({
-      goods: w.items.reduce((sum, i) => sum + i.qty * i.costPrice, 0),
+      goods: w.items.reduce((sum, i) => sum + lineTotal(i.costPrice, i.qty), 0),
       cash: 0,
     })),
     ...differences.map((d) => ({ goods: 0, cash: -d.difference })),
@@ -277,8 +272,8 @@ export async function getFinanceReport(storeId: string, period: string | DateRan
   for (const item of allSales.flatMap((s) => s.items)) {
     if (item.costPrice > 0 || item.price <= 0) continue;
     const row = uncosted.get(item.productId) ?? { name: item.name, qty: 0, amount: 0 };
-    row.qty += item.qty;
-    row.amount += item.price * item.qty;
+    row.qty = roundQty(row.qty + item.qty);
+    row.amount += lineTotal(item.price, item.qty);
     uncosted.set(item.productId, row);
   }
 
@@ -327,13 +322,13 @@ export async function getSellerSummary(storeId: string, period: string, branchId
   >();
   for (const sale of sales) {
     const key = sale.soldById ?? "__unassigned__";
-    const itemsQty = sale.items.reduce((sum, i) => sum + i.qty, 0);
+    const itemsQty = sumQty(sale.items);
     const existing = totals.get(key);
     if (existing) {
       existing.receipts += 1;
       existing.revenue += sale.total;
       existing.profit += sale.profit;
-      existing.itemsQty += itemsQty;
+      existing.itemsQty = roundQty(existing.itemsQty + itemsQty);
     } else {
       totals.set(key, {
         id: sale.soldById,
@@ -353,7 +348,7 @@ export async function getSellerSummary(storeId: string, period: string, branchId
       receipts: rows.reduce((s, r) => s + r.receipts, 0),
       revenue: rows.reduce((s, r) => s + r.revenue, 0),
       profit: rows.reduce((s, r) => s + r.profit, 0),
-      itemsQty: rows.reduce((s, r) => s + r.itemsQty, 0),
+      itemsQty: roundQty(rows.reduce((s, r) => s + r.itemsQty, 0)),
     },
   };
 }
@@ -374,9 +369,9 @@ export async function getSellerItemBreakdown(
   for (const sale of sales) {
     for (const item of sale.items) {
       const existing = itemTotals.get(item.productId);
-      const amount = item.price * item.qty;
+      const amount = lineTotal(item.price, item.qty);
       if (existing) {
-        existing.qty += item.qty;
+        existing.qty = roundQty(existing.qty + item.qty);
         existing.amount += amount;
       } else {
         itemTotals.set(item.productId, { name: item.name, qty: item.qty, amount });

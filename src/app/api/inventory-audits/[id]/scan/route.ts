@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { branchStockQty } from "@/lib/stock";
 import { getInventoryAuditDetail } from "@/lib/inventoryAudit";
+import { roundQty } from "@/lib/qty";
 
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-audits/[id]/scan">) {
   const scope = await getScope();
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
       if (!sku) continue;
       const key = sku.toLowerCase();
       const prev = merged.get(key);
-      if (prev) prev.qty += qty;
+      if (prev) prev.qty = roundQty(prev.qty + qty);
       else merged.set(key, { sku, qty, name });
     }
     if (merged.size === 0) return NextResponse.json({ error: "Shtrix-kodli qatorlar topilmadi" }, { status: 400 });
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
       for (const [key, row] of merged) {
         const existing = itemBySku.get(key);
         if (existing) {
-          const nextQty = mode === "increment" ? existing.countedQty + row.qty : row.qty;
+          const nextQty = mode === "increment" ? roundQty(existing.countedQty + row.qty) : row.qty;
           await tx.inventoryAuditItem.update({
             where: { id: existing.id },
             data: { countedQty: nextQty, scanned: true },
@@ -162,7 +163,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/inventory-a
   let matchedIsNew = existing?.isNew ?? false;
 
   if (existing) {
-    const nextQty = clear ? 0 : mode === "set" ? qty : Math.max(0, existing.countedQty + qty);
+    const nextQty = clear ? 0 : mode === "set" ? qty : Math.max(0, roundQty(existing.countedQty + qty));
     await prisma.inventoryAuditItem.update({
       where: { id: existing.id },
       data: { countedQty: nextQty, scanned: !clear },

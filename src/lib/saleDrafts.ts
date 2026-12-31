@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import type { PriceAdjustment, ProductWithCategory } from "@/components/pos/PosView";
+import { sumQty } from "./qty";
 
 // Kassa "Qoralamalar / Kechiktirilganlar": autosaved drafts and postponed sales (SaleDraft in schema.prisma).
 
@@ -85,7 +86,7 @@ export function parseDraftFields(raw: unknown): { error: string } | { data: Draf
   return {
     data: {
       items,
-      itemCount: items.reduce((sum, item) => sum + item.qty, 0),
+      itemCount: sumQty(items),
       total: toInt(body.total),
       discountValue: toInt(body.discountValue),
       discountUnit: body.discountUnit === "amount" ? "amount" : "percent",

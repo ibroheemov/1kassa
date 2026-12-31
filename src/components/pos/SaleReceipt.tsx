@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { formatNumber } from "@/lib/format";
 import { resolveMethodLabel, type ReceiptSale, type ReceiptSettings } from "@/lib/receipt";
+import { lineTotal, sumQty } from "@/lib/qty";
 
 // One stylesheet for both the on-screen paper and the print window, so they always look the same.
 export const SALE_RECEIPT_CSS = `
@@ -59,7 +60,7 @@ export function SaleReceipt({
   paperRef?: React.RefObject<HTMLDivElement | null>;
 }) {
   const barcodeRef = useRef<SVGSVGElement>(null);
-  const qty = sale.items.reduce((sum, item) => sum + item.qty, 0);
+  const qty = sumQty(sale.items);
   const discount = sale.discountAmount ?? 0;
   const subtotal = sale.total + discount;
   const code = sale.number ?? "";
@@ -144,7 +145,7 @@ export function SaleReceipt({
                   {item.qty} dona x {item.price}
                 </span>
                 <span className="rc-dots" />
-                <span className="rc-val">{formatSpaced(item.qty * item.price)} UZS</span>
+                <span className="rc-val">{formatSpaced(lineTotal(item.price, item.qty))} UZS</span>
               </p>
             </div>
           ))}

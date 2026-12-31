@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { branchWhere, getScope } from "@/lib/scope";
 import { moliyaPeriodStart } from "@/lib/stats";
+import { roundQty, sumQty } from "@/lib/qty";
 
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/suppliers/[id]/receipts">) {
   const scope = await getScope();
@@ -76,7 +77,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/suppliers/[i
       debt: 0,
       debtUsd: 0,
     };
-    product.qty += r.qty;
+    product.qty = roundQty(product.qty + r.qty);
     product.totalCost += r.totalCost;
     if (r.currency === "usd") product.usdAmount += r.costUsd ?? 0;
     if (r.paymentMethod === "CASH") product.cash += r.totalCost;
@@ -112,7 +113,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/suppliers/[i
     .sort((a, b) => b.date.getTime() - a.date.getTime());
 
   const totals = {
-    totalUnits: receipts.reduce((sum, r) => sum + r.qty, 0),
+    totalUnits: sumQty(receipts),
     totalCost: receipts.reduce((sum, r) => sum + r.totalCost, 0),
     totalUsd: receipts.reduce((sum, r) => sum + (r.currency === "usd" ? (r.costUsd ?? 0) : 0), 0),
     receiptsCount: receipts.length,
