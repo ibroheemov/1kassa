@@ -5,6 +5,7 @@
 //
 // It works in two throwaway stores, which are deleted at the end.
 import assert from "node:assert/strict";
+import { Prisma } from "@prisma/client";
 import { SignJWT } from "jose";
 import { joinParts, writeKnown, type PartsAnswer } from "../src/lib/copyParts";
 import { copyCatalog, copyProductByCode } from "../src/lib/deviceCatalog";
@@ -89,6 +90,13 @@ async function main() {
     await check("leaves out cost prices, photos, hidden products and customer details", async () => {
       for (const secretText of ["777123", "costPrice", "SECRET", "HIDDENONE"]) assert.ok(!first.text.includes(secretText), secretText);
       assert.equal(first.cache, "no-store");
+    });
+    await check("a store that never touched the switch sells offline too", async () => {
+      for (const features of [Prisma.DbNull, { debtBook: true }]) {
+        await prisma.store.update({ where: { id: two.storeId }, data: { features } });
+        assert.ok((await get(PATH, two.admin)).data.copy);
+      }
+      await prisma.store.update({ where: { id: two.storeId }, data: { features: { offlineSales: false } } });
     });
     await check("an unchanged copy is not sent again, a changed one is", async () => {
       const same = await get(`${PATH}?known=${copy.hash}`, one.admin);

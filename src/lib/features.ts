@@ -9,7 +9,7 @@ export type FeatureDefinition = {
   description: string;
   area: "Kassa" | "Mijozlar" | "Savdo" | "Moliya";
   default: boolean;
-  /** Not ready for stores yet: left out of Sozlamalar, and switched on in the database for a trial. */
+  /** Left out of Sozlamalar: switched only in the database, where a saved value wins over the default. */
   hidden?: true;
 };
 
@@ -26,7 +26,7 @@ export const FEATURES: FeatureDefinition[] = [
     label: "Oflayn savdo",
     description: "Internet yoki server ishlamay qolganda kassada naqd va karta bilan sotish mumkin. Buning uchun mahsulotlar va mijozlar ro‘yxati shu qurilmada saqlanadi.",
     area: "Kassa",
-    default: false,
+    default: true,
     hidden: true,
   },
   {
