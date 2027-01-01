@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, Info, Loader2, Package, PackageX, TrendingUp, TriangleAlert, Wallet } from "lucide-react";
+import { ChevronDown, ChevronRight, Info, Loader2, Package, PackageX, TrendingUp, TriangleAlert, Wallet } from "lucide-react";
 import Link from "next/link";
 import { formatCompact, formatSom } from "@/lib/format";
 import { qtyText } from "@/lib/units";
 import { todayYmd } from "@/lib/debtBook";
-import { monthRange, rangeLabel } from "@/lib/dateRange";
+import { monthRange, rangeLabel, type DateRange } from "@/lib/dateRange";
 import { DateRangePicker } from "../DateRangePicker";
-import { HisobotReports } from "./HisobotReports";
+import { EXPENSE_REPORT, HisobotReports, ReportDrawer } from "./HisobotReports";
 import { readError } from "../xodimlar/shared";
 import "./moliya.css";
 
@@ -24,7 +24,8 @@ type Report = {
 };
 
 /** "Sof foyda hisobi": the result first, then what the revenue went into. */
-function ProfitCard({ report, periodText }: { report: Report | null; periodText: string }) {
+function ProfitCard({ report, range, periodText }: { report: Report | null; range: DateRange; periodText: string }) {
+  const [showExpenses, setShowExpenses] = useState(false);
   const revenue = report?.revenue ?? 0;
   const cogs = report?.cogs ?? 0;
   const expense = report?.expense ?? 0;
@@ -114,22 +115,40 @@ function ProfitCard({ report, periodText }: { report: Report | null; periodText:
       )}
 
       <ul className="mo-soft-lines">
-        {lines.map(({ key, label, hint, sign, value, Icon }) => (
-          <li key={key} className={`is-${key}`}>
-            <span className="mo-soft-ic">
-              <Icon size={24} strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <span className="mo-soft-text">
-              <b>{label}</b>
-              <small>{hint}</small>
-            </span>
-            <span className="mo-soft-value mono">
-              {value ? sign : ""}
-              {formatSom(value)}
-            </span>
-          </li>
-        ))}
+        {lines.map(({ key, label, hint, sign, value, Icon }) => {
+          const opens = key === "expense";
+          const line = (
+            <>
+              <span className="mo-soft-ic">
+                <Icon size={24} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="mo-soft-text">
+                <b>
+                  {label}
+                  {opens && <ChevronRight size={20} aria-hidden="true" />}
+                </b>
+                <small>{hint}</small>
+              </span>
+              <span className="mo-soft-value mono">
+                {value ? sign : ""}
+                {formatSom(value)}
+              </span>
+            </>
+          );
+          return (
+            <li key={key} className={`is-${key}`}>
+              {opens ? (
+                <button type="button" className="mo-soft-line" aria-haspopup="dialog" onClick={() => setShowExpenses(true)}>
+                  {line}
+                </button>
+              ) : (
+                <div className="mo-soft-line">{line}</div>
+              )}
+            </li>
+          );
+        })}
       </ul>
+      {showExpenses && <ReportDrawer report={EXPENSE_REPORT} range={range} onClose={() => setShowExpenses(false)} />}
 
       <p className="mo-soft-note">
         <Info size={18} aria-hidden="true" />
@@ -279,7 +298,7 @@ export function HisobotView() {
       {error && <div className="alert alert-danger sv-error">{error}</div>}
 
       <div className="mo-grid-2">
-        <ProfitCard report={r} periodText={periodText} />
+        <ProfitCard report={r} range={range} periodText={periodText} />
 
         <PaymentsCard payments={r?.paymentBreakdown ?? []} periodText={periodText} />
       </div>

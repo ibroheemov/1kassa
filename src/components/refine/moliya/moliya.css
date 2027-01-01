@@ -94,7 +94,11 @@
 .refine-ds .mo-soft-result .is-expense {background: #FFD27A;}
 .refine-ds .mo-soft-result .is-net {background: #fff;}
 .refine-ds .mo-soft-lines {display: flex; flex-direction: column; gap: var(--sp-3); margin: 0; padding: 0; list-style: none;}
-.refine-ds .mo-soft-lines li {display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); padding: 16px 20px; border-radius: 20px; background: var(--surface);}
+.refine-ds .mo-soft-line {display: flex; width: 100%; flex-wrap: wrap; align-items: center; gap: var(--sp-4); padding: 16px 20px; border: 0; border-radius: 20px; background: var(--surface); color: inherit; font: inherit; text-align: left;}
+.refine-ds button.mo-soft-line {cursor: pointer; transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);}
+.refine-ds button.mo-soft-line:hover {transform: translateY(-2px); box-shadow: var(--sh-md);}
+.refine-ds button.mo-soft-line:focus-visible {outline: 3px solid var(--primary); outline-offset: 2px;}
+.refine-ds .mo-soft-text b svg {display: inline-block; margin-left: 4px; color: var(--text-3); vertical-align: -4px;}
 .refine-ds .mo-soft-ic {display: grid; flex: none; width: 52px; height: 52px; place-items: center; border-radius: 16px;}
 .refine-ds .mo-soft-lines .is-revenue .mo-soft-ic {color: var(--success-text); background: var(--success-soft);}
 .refine-ds .mo-soft-lines .is-cogs .mo-soft-ic {color: var(--primary-text); background: var(--primary-soft);}

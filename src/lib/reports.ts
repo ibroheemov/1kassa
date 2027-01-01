@@ -6,7 +6,7 @@ import { FIRST_COUNT_FROM } from "./cashHandover";
 import { todayYmd, ymd } from "./debtBook";
 import { previousRange, type DateRange } from "./dateRange";
 import { listContracts } from "./installmentPlans";
-import { getFinanceReport, rangeInstants } from "./stats";
+import { getFinanceReport, isExpense, rangeInstants } from "./stats";
 import { inStockWhere, withBranchStock } from "./stock";
 import { WRITE_OFF_REASON_LABEL } from "./writeOff";
 import { lineTotal, roundQty } from "./qty";
@@ -272,6 +272,59 @@ async function losses(at: Where, range: DateRange) {
   };
 }
 
+/** What the profit card's "Xarajat" is made of: by category with the entries of each, and by where it was paid from.
+ * `full` lifts the limit on listed entries, for the Excel file. */
+async function expenses(at: Where, range: DateRange, full = false) {
+  const previous = previousRange(range);
+  const entriesOf = async (period: DateRange) =>
+    (
+      await prisma.ledgerEntry.findMany({
+        where: { storeId: at.storeId, ...branchOf(at), direction: "OUT", createdAt: rangeInstants(period) },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, direction: true, isPrincipal: true, amount: true, method: true, category: true, note: true, createdAt: true, branch: { select: { name: true } } },
+      })
+    ).filter(isExpense);
+  const [entries, before, report] = await Promise.all([entriesOf(range), entriesOf(previous), getFinanceReport(at.storeId, range, at.branchId)]);
+
+  const categories = new Map<string, { name: string | null; amount: number; entries: typeof entries }>();
+  const methods = new Map<string, { method: string; amount: number; count: number }>();
+  for (const e of entries) {
+    const name = e.category?.trim() || null;
+    const category = categories.get(name ?? "") ?? { name, amount: 0, entries: [] };
+    category.amount += e.amount;
+    category.entries.push(e);
+    categories.set(name ?? "", category);
+    const method = methods.get(e.method) ?? { method: e.method, amount: 0, count: 0 };
+    method.amount += e.amount;
+    method.count += 1;
+    methods.set(e.method, method);
+  }
+  return {
+    previous,
+    total: entries.reduce((s, e) => s + e.amount, 0),
+    before: before.reduce((s, e) => s + e.amount, 0),
+    revenue: report.revenue,
+    // `name` null: entered without a category.
+    categories: [...categories.values()]
+      .sort((a, b) => b.amount - a.amount)
+      .map((c) => ({
+        name: c.name,
+        amount: c.amount,
+        count: c.entries.length,
+        entries: (full ? c.entries : c.entries.slice(0, LIMIT)).map((e) => ({
+          id: e.id,
+          date: ymd(e.createdAt),
+          note: e.note?.trim() || null,
+          method: e.method,
+          amount: e.amount,
+          // Only worth naming when several branches are added together.
+          branch: at.branchId ? null : e.branch.name,
+        })),
+      })),
+    methods: [...methods.values()].sort((a, b) => b.amount - a.amount),
+  };
+}
+
 async function installments(at: Where, range: DateRange) {
   const period = rangeInstants(range);
   // Installments are the store's: customers pay at any branch (as on the Nasiya page).
@@ -308,8 +361,9 @@ export const REPORTS = {
   unsold: (at: Where, _range: DateRange, days: number) => unsold(at, days),
   "running-out": (at: Where) => runningOut(at),
   losses: (at: Where, range: DateRange) => losses(at, range),
+  expenses: (at: Where, range: DateRange, _days: number, full: boolean) => expenses(at, range, full),
   installments: (at: Where, range: DateRange) => installments(at, range),
-} satisfies Record<string, (at: Where, range: DateRange, days: number) => Promise<unknown>>;
+} satisfies Record<string, (at: Where, range: DateRange, days: number, full: boolean) => Promise<unknown>>;
 
 export type ReportKind = keyof typeof REPORTS;
 export type ReportData<K extends ReportKind> = Awaited<ReturnType<(typeof REPORTS)[K]>>;

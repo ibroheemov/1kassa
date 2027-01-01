@@ -49,6 +49,19 @@
 .refine-ds .mr-row-value b.is-bad {color: var(--danger-text);}
 .refine-ds .mr-bar {display: block; flex-basis: 100%; height: 8px; border-radius: var(--r-full); background: var(--surface);}
 .refine-ds .mr-bar span {display: block; height: 100%; border-radius: var(--r-full); background: var(--primary);}
+/* Expense categories: each opens to the entries it is made of. */
+.refine-ds .mr-groups, .refine-ds .mr-entries ul {display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none;}
+.refine-ds .mr-groups {gap: var(--sp-3);}
+.refine-ds .mr-groups > li {border-radius: 20px; background: var(--field);}
+.refine-ds .mr-groups button {display: flex; width: 100%; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: 16px 20px; border: 0; border-radius: 20px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;}
+.refine-ds .mr-groups button:focus-visible {outline: 3px solid var(--primary); outline-offset: 2px;}
+.refine-ds .mr-groups .mr-row-text {min-width: 100px;}
+.refine-ds .mr-groups .mr-chevron {transition: transform var(--dur) var(--ease);}
+.refine-ds .mr-groups .is-open .mr-chevron {transform: rotate(180deg);}
+.refine-ds .mr-entries {display: flex; flex-direction: column; gap: var(--sp-3); padding: 0 12px 12px;}
+.refine-ds .mr-entries ul {gap: var(--sp-2);}
+.refine-ds .mr-entries li {display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: 12px 14px; border-radius: 14px; background: var(--surface);}
+.refine-ds .mr-entries li > b {margin-left: auto; color: var(--text-strong); font-size: var(--fs-lg); font-weight: var(--fw-semibold); white-space: nowrap;}
 .refine-ds .mr-delta {display: inline-flex; align-items: center; gap: 3px; color: var(--text-3); font-size: var(--fs-md); font-weight: var(--fw-semibold);}
 .refine-ds .mr-delta.is-good {color: var(--success-text);}
 .refine-ds .mr-delta.is-bad {color: var(--danger-text);}
