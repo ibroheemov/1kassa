@@ -35,6 +35,17 @@ export const THIRD_PARTY_SETTLEMENT_CATEGORY = "Uchinchi tomon to'lovi";
 // Balance corrections (Naqd / Karta set to what is really there): never income, expense or profit.
 export { BALANCE_FIX_CATEGORY };
 
+const NOT_EXPENSES: (string | null)[] = [
+  SUPPLIER_PAYMENT_CATEGORY,
+  SALE_CANCEL_CATEGORY,
+  LAYAWAY_PAYMENT_CATEGORY,
+  BALANCE_FIX_CATEGORY,
+];
+
+/** Whether a cash book row counts as "Xarajat" in the report: the total and its details both go by this. */
+export const isExpense = (e: { direction: string; category: string | null; isPrincipal: boolean }) =>
+  e.direction === "OUT" && !e.isPrincipal && !NOT_EXPENSES.includes(e.category);
+
 export function startOfDay(d: Date) {
   const x = new Date(d);
   x.setHours(0, 0, 0, 0);
@@ -229,16 +240,7 @@ export async function getFinanceReport(storeId: string, period: string | DateRan
     0
   );
 
-  const expenseEntries = entries.filter(
-    (e) =>
-      e.direction === "OUT" &&
-      e.category !== SUPPLIER_PAYMENT_CATEGORY &&
-      e.category !== SALE_CANCEL_CATEGORY &&
-      e.category !== LAYAWAY_PAYMENT_CATEGORY &&
-      e.category !== BALANCE_FIX_CATEGORY &&
-      !e.isPrincipal
-  );
-  const expense = expenseEntries.reduce((sum, e) => sum + e.amount, 0);
+  const expense = entries.filter(isExpense).reduce((sum, e) => sum + e.amount, 0);
 
   // Losses that never pass through the cash book. Goods written off, at cost (a mix-up correction moves stock between
   // two products, so nothing is lost), and the approved differences of shift counts: shortages less any surpluses.

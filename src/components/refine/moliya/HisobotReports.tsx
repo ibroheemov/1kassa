@@ -2,10 +2,10 @@
 
 // Moliya -> Hisobot, the extra reports: the page only names each one; its figures are loaded when it is opened.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
-  ArrowDownRight, ArrowUpRight, Banknote, CalendarClock, ChevronRight, CreditCard, GitCompareArrows, Hourglass, Info,
+  ArrowDownRight, ArrowUpRight, Banknote, CalendarClock, ChevronDown, ChevronRight, CreditCard, FileSpreadsheet, GitCompareArrows, Hourglass, Info,
   Layers, Loader2, PackageMinus, PackageX, TrendingDown, Trophy, Wallet, type LucideIcon,
 } from "lucide-react";
 import { formatNumber, formatSom } from "@/lib/format";
@@ -15,6 +15,8 @@ import { formatDay, rangeLabel, type DateRange } from "@/lib/dateRange";
 import type { ReportData, ReportKind } from "@/lib/reports";
 import { RfDrawer, RfSegment } from "../RfModal";
 import { readError } from "../xodimlar/shared";
+import { methodLabel } from "./shared";
+import { exportExpenses } from "./exportExpenses";
 import "./reports.css";
 
 type Tone = "green" | "blue" | "violet" | "amber" | "red";
@@ -46,6 +48,9 @@ const GROUPS: { title: string; reports: ReportInfo[] }[] = [
     ],
   },
 ];
+
+/** Opened from the profit card's "Xarajat" line, so it has no tile of its own. */
+export const EXPENSE_REPORT: ReportInfo = { kind: "expenses", title: "Xarajatlar", about: "Pul nimalarga sarflangani", Icon: Wallet, tone: "amber" };
 
 /** The tiles, and the panel of the one that is open. */
 export function HisobotReports({ range }: { range: DateRange }) {
@@ -80,7 +85,7 @@ export function HisobotReports({ range }: { range: DateRange }) {
   );
 }
 
-function ReportDrawer({ report, range, onClose }: { report: ReportInfo; range: DateRange; onClose: () => void }) {
+export function ReportDrawer({ report, range, onClose }: { report: ReportInfo; range: DateRange; onClose: () => void }) {
   const [days, setDays] = useState("60");
   const url = `/api/finance/reports/${report.kind}?from=${range.from}&to=${range.to}${report.kind === "unsold" ? `&days=${days}` : ""}`;
   // Kept with the address it came from, so a changed choice never shows the previous one's figures.
@@ -119,7 +124,7 @@ function ReportDrawer({ report, range, onClose }: { report: ReportInfo; range: D
       {current?.error ? (
         <div className="alert alert-danger">{current.error}</div>
       ) : current?.data ? (
-        <Body kind={report.kind} data={current.data} />
+        <Body kind={report.kind} data={current.data} range={range} />
       ) : (
         <p className="mr-loading">
           <Loader2 className="ic mo-spin" size={20} aria-hidden="true" /> Yuklanmoqda…
@@ -129,7 +134,7 @@ function ReportDrawer({ report, range, onClose }: { report: ReportInfo; range: D
   );
 }
 
-function Body({ kind, data }: { kind: ReportKind; data: unknown }) {
+function Body({ kind, data, range }: { kind: ReportKind; data: unknown; range: DateRange }) {
   switch (kind) {
     case "compare":
       return <Compare data={data as ReportData<"compare">} />;
@@ -147,6 +152,8 @@ function Body({ kind, data }: { kind: ReportKind; data: unknown }) {
       return <RunningOut data={data as ReportData<"running-out">} />;
     case "losses":
       return <Losses data={data as ReportData<"losses">} />;
+    case "expenses":
+      return <Expenses data={data as ReportData<"expenses">} period={range} />;
     case "installments":
       return <Installments data={data as ReportData<"installments">} />;
   }
@@ -464,6 +471,137 @@ function Losses({ data }: { data: ReportData<"losses"> }) {
         }))}
       />
       <Note>Tovar tannarx bo‘yicha. Kassa farqlari tasdiqlangan smena sanoqlaridan olinadi.</Note>
+    </>
+  );
+}
+
+// The same words as the form the expense was entered in.
+const PAID_FROM: Record<string, { label: string; tone: Tone; Icon: LucideIcon }> = {
+  CASH: { label: "Kassadan (naqd)", tone: "green", Icon: Banknote },
+  CARD: { label: "Kartadan", tone: "blue", Icon: CreditCard },
+  EXTERNAL: { label: "Boshqa manba", tone: "violet", Icon: Wallet },
+};
+const paidFrom = (method: string) => PAID_FROM[method] ?? { label: methodLabel({ method }), tone: "amber" as Tone, Icon: Wallet };
+
+type ExpenseCategory = ReportData<"expenses">["categories"][number];
+
+/** A category with its share; pressing it shows the entries it is made of. */
+function ExpenseGroup({ group, share, bar }: { group: ExpenseCategory; share: number; bar: number }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <li className={open ? "is-open" : ""}>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        <span className="mr-row-text">
+          <b>{group.name ?? "Toifasiz"}</b>
+          <small>{`${formatNumber(group.count)} ta yozuv`}</small>
+        </span>
+        <span className="mr-row-value">
+          <b className="mono">{formatSom(group.amount)}</b>
+          <small>{share}%</small>
+        </span>
+        <ChevronDown className="mr-chevron" size={20} aria-hidden="true" />
+        <span className="mr-bar" aria-hidden="true">
+          <span style={{ width: `${bar * 100}%` }} />
+        </span>
+      </button>
+      {open && (
+        <div id={id} className="mr-entries">
+          <ul>
+            {group.entries.map((e) => (
+              <li key={e.id}>
+                <span className="mr-row-text">
+                  <b>{e.note ?? "Izohsiz"}</b>
+                  <small>
+                    <span>{formatDay(e.date)}</span> · <span>{paidFrom(e.method).label}</span>
+                    {e.branch && <> · <span>{e.branch}</span></>}
+                  </small>
+                </span>
+                <b className="mono">{formatSom(e.amount)}</b>
+              </li>
+            ))}
+          </ul>
+          <More total={group.count} shown={group.entries.length} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Downloads the period's expenses. The file is read afresh, as the panel lists only the latest entries of a category. */
+function ExpensesExcelButton({ period }: { period: DateRange }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function download() {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/finance/reports/expenses?from=${period.from}&to=${period.to}&full=1`);
+      if (!res.ok) throw new Error(await readError(res));
+      await exportExpenses(await res.json(), period, (method) => paidFrom(method).label);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Faylni yuklab bo‘lmadi");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className={`btn btn-outline${busy ? " is-loading" : ""}`} onClick={download} disabled={busy}>
+        <FileSpreadsheet className="ic" size={18} aria-hidden="true" />
+        Excelga yuklash
+      </button>
+      {error && <div className="alert alert-danger">{error}</div>}
+    </>
+  );
+}
+
+function Expenses({ data, period }: { data: ReportData<"expenses">; period: DateRange }) {
+  const { total, before, revenue, previous } = data;
+  const share = (value: number, of: number) => Math.round((value / of) * 1000) / 10;
+  const diff = total - before;
+  const max = Math.max(1, ...data.categories.map((c) => c.amount));
+  const range = previous.from === previous.to ? formatDay(previous.from) : `${formatDay(previous.from)} – ${formatDay(previous.to)}`;
+  return (
+    <>
+      <Lead tone="blue" label="Jami xarajat" value={formatSom(total)} pill={revenue > 0 ? `Tushumning ${share(total, revenue)}%` : undefined}>
+        {diff === 0
+          ? "Oldingi davr bilan bir xil"
+          : before === 0
+            ? "Oldingi davrda xarajat bo‘lmagan"
+            : `Oldingi davrdan ${formatSom(Math.abs(diff))} ${diff > 0 ? "ko‘p" : "kam"}`}
+      </Lead>
+      {data.categories.length === 0 ? (
+        <Empty>Bu davrda xarajat yo‘q.</Empty>
+      ) : (
+        <>
+          <ExpensesExcelButton period={period} />
+          <Heading title="Toifalar bo‘yicha" />
+          <ul className="mr-groups">
+            {data.categories.map((c) => (
+              <ExpenseGroup key={c.name ?? ""} group={c} share={share(c.amount, total)} bar={c.amount / max} />
+            ))}
+          </ul>
+          <Heading title="Qayerdan to‘landi" />
+          <Rows
+            rows={data.methods.map((m) => {
+              const { label, tone, Icon } = paidFrom(m.method);
+              return {
+                key: m.method,
+                title: label,
+                hint: m.method === "EXTERNAL" ? "Kassa va karta qoldig‘iga ta’sir qilmaydi" : `${formatNumber(m.count)} ta yozuv`,
+                value: formatSom(m.amount),
+                under: `${share(m.amount, total)}%`,
+                icon: iconSquare(tone, Icon),
+              };
+            })}
+          />
+        </>
+      )}
+      <Note>Yetkazib beruvchiga to‘langan pul, qaytarilgan qarz va sarmoya bu yerga kirmaydi.</Note>
+      <Note>Solishtirilayotgan davr: {range}.</Note>
     </>
   );
 }
