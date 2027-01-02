@@ -32,7 +32,7 @@ export function BillingSettingsForm({ initial }: { initial: BillingSettingsValue
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (!window.confirm("Saqlansinmi? Yangi narxlar bundan keyin chiqariladigan hisoblarga qo‘llanadi.")) return;
+    if (!window.confirm("Saqlansinmi? Yangi narxlar bundan keyin chiqariladigan hisoblarga qo‘llanadi. O‘z oylik narxi bor eski do‘konlarning oylik narxi o‘zgarmaydi.")) return;
     setSaving(true);
     setMessage("");
     try {
@@ -55,6 +55,7 @@ export function BillingSettingsForm({ initial }: { initial: BillingSettingsValue
         {field("invoiceLeadDays", "Hisob necha kun oldin chiqadi")}
         {field("paymentWindowMinutes", "Karta bir to‘lovchiga necha daqiqa beriladi")}
       </div>
+      <p className="help">Narx 249 000 so‘m bo‘lgunga qadar ochilgan do‘konlar eski oylik narxida qoladi: bu yerdagi oylik narx ularga ta’sir qilmaydi.</p>
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={saving}>
           {saving && <Loader2 size={16} className="animate-spin" />}

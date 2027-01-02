@@ -1,7 +1,8 @@
 import { prisma } from "./prisma";
 
 // Savdo billing: one plan priced per month (including the main branch) plus a price per extra branch, both set at
-// /platform/billing. Each store has a Subscription with a "paid until" date:
+// /platform/billing. A store may keep its own monthly price (Subscription.monthlyPrice).
+// Each store has a Subscription with a "paid until" date:
 // - active:    before paidUntil (an invoice for the next month appears invoiceLeadDays before it);
 // - grace:     up to graceDays after paidUntil: everything works, with a banner;
 // - read-only: after that: pages open and data can be exported, but nothing can be saved until an invoice is paid.
@@ -30,6 +31,11 @@ export type BillingStatus = {
 
 export async function getBillingSettings(): Promise<BillingSettingsValues> {
   return prisma.billingSettings.upsert({ where: { id: 1 }, update: {}, create: { id: 1 } });
+}
+
+/** The settings as they apply to one store: its own monthly price, if it has one, replaces the platform's. */
+export function settingsFor(sub: { monthlyPrice: number | null } | null, settings: BillingSettingsValues): BillingSettingsValues {
+  return { ...settings, monthlyPrice: sub?.monthlyPrice ?? settings.monthlyPrice };
 }
 
 /** The monthly amount for a store with this many branches. */
@@ -79,12 +85,13 @@ export function readOnlyMessage(isOwner: boolean) {
     : "Obuna muddati tugagan: sotuv va o'zgartirishlar to'xtatilgan. Do'kon egasiga xabar bering.";
 }
 
-/** The store's billing status, issuing the next invoice first if it is due. */
+/** The store's billing status and its own prices, issuing the next invoice first if it is due. */
 export async function storeBilling(storeId: string, now = new Date()) {
-  const [settings, sub] = await Promise.all([
+  const [platform, sub] = await Promise.all([
     getBillingSettings(),
     prisma.subscription.findUnique({ where: { storeId } }),
   ]);
+  const settings = settingsFor(sub, platform);
   if (sub && !sub.free) await ensureNextInvoice(storeId, sub.paidUntil, settings, now);
   const unpaid = await prisma.invoice.findMany({
     where: { storeId, status: "UNPAID" },
