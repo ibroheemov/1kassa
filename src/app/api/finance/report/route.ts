@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
 import { getFinanceReport } from "@/lib/stats";
 import { isYmd } from "@/lib/installmentPlan";
@@ -17,6 +18,10 @@ export async function GET(req: NextRequest) {
   }
   const period = from && to ? { from, to } : (searchParams.get("period") ?? "month");
 
-  const report = await getFinanceReport(session.storeId, period, scope.branchId);
-  return NextResponse.json(report);
+  const [report, branch] = await Promise.all([
+    getFinanceReport(session.storeId, period, scope.branchId),
+    scope.branchId ? prisma.branch.findUnique({ where: { id: scope.branchId }, select: { name: true } }) : null,
+  ]);
+  // `branch` null: all branches together.
+  return NextResponse.json({ ...report, branch: branch?.name ?? null });
 }

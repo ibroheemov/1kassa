@@ -13,10 +13,12 @@ import { lineTotal, roundQty } from "./qty";
 import { totalOf } from "./units";
 
 const DAY = 86400000;
-/** Long lists are cut to this many rows; totals always cover everything. */
+/** On the page long lists are cut to this many rows; totals always cover everything. */
 const LIMIT = 100;
 
-type Where = { storeId: string; branchId: string | null };
+/** `full` lifts the limits on lists, for the Excel files. */
+type Where = { storeId: string; branchId: string | null; full?: boolean };
+const listed = <T>(at: Where, rows: T[], most = LIMIT) => (at.full ? rows : rows.slice(0, most));
 const branchOf = ({ branchId }: Where) => (branchId ? { branchId } : {});
 
 /** Sold lines of a period with what was really got for them: a receipt's discount is spread over its lines by value. */
@@ -117,7 +119,7 @@ async function money(at: Where) {
     thirdParty: thirdParty._sum.amount ?? 0,
     suppliersTotal: supplierRows.reduce((s, r) => s + r.som, 0),
     suppliersUsd: Math.round(supplierRows.reduce((s, r) => s + r.usd, 0) * 100) / 100,
-    suppliers: supplierRows.slice(0, LIMIT),
+    suppliers: listed(at, supplierRows),
     // Xaqdorlar: customers have paid for goods they have not received yet.
     prepaid: layaway._sum.paidAmount ?? 0,
   };
@@ -137,8 +139,8 @@ async function topProducts(at: Where, range: DateRange) {
     count: rows.length,
     profit: rows.reduce((s, r) => s + r.profit, 0),
     sold: totalOf(rows),
-    byProfit: [...rows].sort((a, b) => b.profit - a.profit).slice(0, 20),
-    byQty: [...rows].sort((a, b) => b.qty - a.qty || b.profit - a.profit).slice(0, 20),
+    byProfit: listed(at, [...rows].sort((a, b) => b.profit - a.profit), 20),
+    byQty: listed(at, [...rows].sort((a, b) => b.qty - a.qty || b.profit - a.profit), 20),
   };
 }
 
@@ -170,7 +172,7 @@ async function belowCost(at: Where, range: DateRange) {
     cost: l.costPrice,
     loss: Math.round(l.cost - l.revenue),
   }));
-  return { count: rows.length, loss: rows.reduce((s, r) => s + r.loss, 0), rows: rows.slice(0, LIMIT) };
+  return { count: rows.length, loss: rows.reduce((s, r) => s + r.loss, 0), rows: listed(at, rows) };
 }
 
 async function unsold(at: Where, days: number) {
@@ -191,7 +193,7 @@ async function unsold(at: Where, days: number) {
   const rows = products
     .map((p) => ({ id: p.id, name: p.name, unit: p.unit, qty: p.stock, value: lineTotal(p.costPrice, p.stock) }))
     .sort((a, b) => b.value - a.value || b.qty - a.qty);
-  const shown = rows.slice(0, LIMIT);
+  const shown = listed(at, rows);
   const last = await prisma.saleItem.findMany({
     where: { productId: { in: shown.map((r) => r.id) }, sale: { storeId: at.storeId, ...branchOf(at), canceled: false } },
     orderBy: { sale: { createdAt: "desc" } },
@@ -236,7 +238,7 @@ async function runningOut(at: Where) {
     })
     .filter((r) => r.low || (r.daysLeft !== null && r.daysLeft <= 14))
     .sort((a, b) => (a.daysLeft ?? 999) - (b.daysLeft ?? 999) || b.sold - a.sold);
-  return { count: rows.length, out: rows.filter((r) => r.qty === 0).length, rows: rows.slice(0, LIMIT) };
+  return { count: rows.length, out: rows.filter((r) => r.qty === 0).length, rows: listed(at, rows) };
 }
 
 async function losses(at: Where, range: DateRange) {
@@ -267,14 +269,13 @@ async function losses(at: Where, range: DateRange) {
     goodsTotal: goods.reduce((s, g) => s + g.amount, 0),
     // Shortages less surpluses.
     cashTotal: -cash.reduce((s, c) => s + c.difference, 0),
-    goods: goods.slice(0, LIMIT),
-    cash: cash.slice(0, LIMIT),
+    goods: listed(at, goods),
+    cash: listed(at, cash),
   };
 }
 
-/** What the profit card's "Xarajat" is made of: by category with the entries of each, and by where it was paid from.
- * `full` lifts the limit on listed entries, for the Excel file. */
-async function expenses(at: Where, range: DateRange, full = false) {
+/** What the profit card's "Xarajat" is made of: by category with the entries of each, and by where it was paid from. */
+async function expenses(at: Where, range: DateRange) {
   const previous = previousRange(range);
   const entriesOf = async (period: DateRange) =>
     (
@@ -311,7 +312,7 @@ async function expenses(at: Where, range: DateRange, full = false) {
         name: c.name,
         amount: c.amount,
         count: c.entries.length,
-        entries: (full ? c.entries : c.entries.slice(0, LIMIT)).map((e) => ({
+        entries: listed(at, c.entries).map((e) => ({
           id: e.id,
           date: ymd(e.createdAt),
           note: e.note?.trim() || null,
@@ -348,7 +349,7 @@ async function installments(at: Where, range: DateRange) {
     contracts: down._count,
     overdue: late.reduce((s, c) => s + c.overdue, 0),
     lateCount: late.length,
-    late: late.slice(0, LIMIT),
+    late: listed(at, late),
   };
 }
 
@@ -361,9 +362,9 @@ export const REPORTS = {
   unsold: (at: Where, _range: DateRange, days: number) => unsold(at, days),
   "running-out": (at: Where) => runningOut(at),
   losses: (at: Where, range: DateRange) => losses(at, range),
-  expenses: (at: Where, range: DateRange, _days: number, full: boolean) => expenses(at, range, full),
+  expenses: (at: Where, range: DateRange) => expenses(at, range),
   installments: (at: Where, range: DateRange) => installments(at, range),
-} satisfies Record<string, (at: Where, range: DateRange, days: number, full: boolean) => Promise<unknown>>;
+} satisfies Record<string, (at: Where, range: DateRange, days: number) => Promise<unknown>>;
 
 export type ReportKind = keyof typeof REPORTS;
 export type ReportData<K extends ReportKind> = Awaited<ReturnType<(typeof REPORTS)[K]>>;

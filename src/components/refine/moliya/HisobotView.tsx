@@ -8,7 +8,7 @@ import { qtyText } from "@/lib/units";
 import { todayYmd } from "@/lib/debtBook";
 import { monthRange, rangeLabel, type DateRange } from "@/lib/dateRange";
 import { DateRangePicker } from "../DateRangePicker";
-import { EXPENSE_REPORT, HisobotReports, ReportDrawer } from "./HisobotReports";
+import { EXPENSE_REPORT, HisobotReports, ReportDrawer, ReportExcelButton } from "./HisobotReports";
 import { readError } from "../xodimlar/shared";
 import "./moliya.css";
 
@@ -291,6 +291,7 @@ export function HisobotView() {
           </p>
         </div>
         <div className="acts">
+          <ReportExcelButton period={range} />
           <DateRangePicker value={range} onChange={setRange} />
         </div>
       </div>

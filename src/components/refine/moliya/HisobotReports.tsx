@@ -17,6 +17,7 @@ import { RfDrawer, RfSegment } from "../RfModal";
 import { readError } from "../xodimlar/shared";
 import { methodLabel } from "./shared";
 import { exportExpenses } from "./exportExpenses";
+import { exportReport } from "./exportReport";
 import "./reports.css";
 
 type Tone = "green" | "blue" | "violet" | "amber" | "red";
@@ -528,8 +529,9 @@ function ExpenseGroup({ group, share, bar }: { group: ExpenseCategory; share: nu
   );
 }
 
-/** Downloads the period's expenses. The file is read afresh, as the panel lists only the latest entries of a category. */
-function ExpensesExcelButton({ period }: { period: DateRange }) {
+const paidFromLabel = (method: string) => paidFrom(method).label;
+
+function ExcelButton({ make }: { make: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -537,9 +539,7 @@ function ExpensesExcelButton({ period }: { period: DateRange }) {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/finance/reports/expenses?from=${period.from}&to=${period.to}&full=1`);
-      if (!res.ok) throw new Error(await readError(res));
-      await exportExpenses(await res.json(), period, (method) => paidFrom(method).label);
+      await make();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Faylni yuklab bo‘lmadi");
     } finally {
@@ -549,13 +549,27 @@ function ExpensesExcelButton({ period }: { period: DateRange }) {
 
   return (
     <>
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+      )}
       <button type="button" className={`btn btn-outline${busy ? " is-loading" : ""}`} onClick={download} disabled={busy}>
         <FileSpreadsheet className="ic" size={18} aria-hidden="true" />
         Excelga yuklash
       </button>
-      {error && <div className="alert alert-danger">{error}</div>}
     </>
   );
+}
+
+/** Downloads the whole page: the profit card and every report, each on its own sheet. */
+export const ReportExcelButton = ({ period }: { period: DateRange }) => <ExcelButton make={() => exportReport(period, paidFromLabel)} />;
+
+/** Downloads the period's expenses. The file is read afresh, as the panel lists only the latest entries of a category. */
+async function downloadExpenses(period: DateRange) {
+  const res = await fetch(`/api/finance/reports/expenses?from=${period.from}&to=${period.to}&full=1`);
+  if (!res.ok) throw new Error(await readError(res));
+  await exportExpenses(await res.json(), period, paidFromLabel);
 }
 
 function Expenses({ data, period }: { data: ReportData<"expenses">; period: DateRange }) {
@@ -577,7 +591,7 @@ function Expenses({ data, period }: { data: ReportData<"expenses">; period: Date
         <Empty>Bu davrda xarajat yo‘q.</Empty>
       ) : (
         <>
-          <ExpensesExcelButton period={period} />
+          <ExcelButton make={() => downloadExpenses(period)} />
           <Heading title="Toifalar bo‘yicha" />
           <ul className="mr-groups">
             {data.categories.map((c) => (
