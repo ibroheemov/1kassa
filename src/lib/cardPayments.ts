@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { BillingError, ensureNextInvoice, getBillingSettings, payInvoice } from "./billing";
+import { BillingError, ensureNextInvoice, getBillingSettings, payInvoice, settingsFor } from "./billing";
 import type { CardCredit } from "./cardXabar";
 
 // Card-to-card subscription payments.
@@ -79,7 +79,7 @@ export async function earlyInvoice(storeId: string) {
   if (open) return open;
   const sub = await prisma.subscription.findUnique({ where: { storeId } });
   if (!sub || sub.free) throw new PaymentError("Bu do'kon uchun to'lov olinmaydi");
-  const invoice = await ensureNextInvoice(storeId, sub.paidUntil, await getBillingSettings(), new Date(), true);
+  const invoice = await ensureNextInvoice(storeId, sub.paidUntil, settingsFor(sub, await getBillingSettings()), new Date(), true);
   if (!invoice) throw new PaymentError("Hisobni yaratib bo'lmadi");
   return invoice;
 }

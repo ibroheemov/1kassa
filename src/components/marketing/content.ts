@@ -15,7 +15,7 @@ export const NAV_LINKS = [
 ] as const;
 
 // Published prices (so‘m a month). The amounts actually invoiced are set at /platform/billing: keep them in step.
-export const MONTHLY_PRICE = 299_000;
+export const MONTHLY_PRICE = 249_000;
 export const EXTRA_BRANCH_PRICE = 99_000;
 export const TRIAL_DAYS = 7;
 

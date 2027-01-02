@@ -1462,8 +1462,8 @@ model PlatformAuditLog {
 // Platform-wide billing settings (one row, id 1), edited at /platform/billing. Prices in so'm.
 model BillingSettings {
   id                   Int      @id @default(1)
-  // Monthly price, including the main branch.
-  monthlyPrice         Int      @default(299000)
+  // Monthly price, including the main branch. Stores with their own Subscription.monthlyPrice don't follow it.
+  monthlyPrice         Int      @default(249000)
   // Added per month for each branch beyond the first.
   extraBranchPrice     Int      @default(99000)
   // Free days a new store gets before its first invoice.
@@ -1484,6 +1484,9 @@ model Subscription {
   // Never invoiced and never expires (the platform's own store).
   free      Boolean  @default(false)
   paidUntil DateTime
+  // This store's own monthly price (main branch). Null: the platform price in BillingSettings. Set for the stores that
+  // joined before the price became 249,000, so they keep what they paid.
+  monthlyPrice Int?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
