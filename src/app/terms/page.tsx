@@ -37,8 +37,8 @@ export default function TermsPage() {
 
       <h2>3. Narx</h2>
       <ul>
-        <li>Asosiy filial bilan birga: oyiga {som(MONTHLY_PRICE)} so‘m.</li>
-        <li>Har bir qo‘shimcha filial: oyiga {som(EXTRA_BRANCH_PRICE)} so‘m.</li>
+        <li>Asosiy filial bilan birga: oyiga <span className="lp-legal-sum">{som(MONTHLY_PRICE)} so‘m</span>.</li>
+        <li>Har bir qo‘shimcha filial: oyiga <span className="lp-legal-sum">{som(EXTRA_BRANCH_PRICE)} so‘m</span>.</li>
         <li>Xodimlar va mahsulotlar soni narxga ta’sir qilmaydi.</li>
       </ul>
 
