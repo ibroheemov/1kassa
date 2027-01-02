@@ -5,8 +5,10 @@ import "@fontsource-variable/roboto/wght.css";
 import "@fontsource-variable/roboto/wght-italic.css";
 import "@fontsource/sora/700.css";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "1kassa — Do‘koningizni avtomatlashtiring",
   description: "Kassa, ombor, moliya, nasiya va onlayn do‘kon — bir joyda.",
   manifest: "/manifest.webmanifest",

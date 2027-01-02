@@ -11,6 +11,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "do-kon",
   // Top-level folders in public/.
   "figma-pos",
+  "landing",
   "models",
   "sounds",
   // Kept for the platform and pages the SaaS plan adds (platform admin, landing page, legal, help).
