@@ -157,3 +157,4 @@
 .lp-journal footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 32px; padding-top: 22px; }
 .lp-journal footer span { display: block; color: var(--ink-3); font-size: 0.88rem; }
 .lp-journal footer b { font-size: 1.2rem; }
+.lp-calc-sample { color: var(--ink-2); font-size: 0.92rem; }

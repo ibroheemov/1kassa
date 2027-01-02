@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { clsx } from "clsx";
+import { Sample } from "./Sample";
 
 /** Screens of the real app, taken by scripts/shoot-landing-screens.mjs (393×778 points at 3x). */
 const SCREENS = {
@@ -54,6 +55,7 @@ export function Phone({ screen, className, eager = false }: { screen: Screen; cl
           <div className="lp-home" aria-hidden="true" />
         </div>
       </div>
+      <Sample className="lp-phone-sample" />
     </div>
   );
 }

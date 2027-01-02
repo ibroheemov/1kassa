@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { som } from "../content";
+import { Sample } from "../parts/Sample";
 
 const BRANCHES = [
   { name: "Chilonzor", role: "Asosiy filial", staff: 6, drawers: 2, sales: 18_540_000 },
@@ -11,8 +12,8 @@ const BRANCHES = [
 ];
 
 const PRODUCTS = [
-  { name: "Fen Sonifer 9635", price: 205_000, stock: [14, 1, 6] },
-  { name: "Dazmol Beltop 3502", price: 250_000, stock: [9, 7, 0] },
+  { name: "Fen 1800 Vt", price: 205_000, stock: [14, 1, 6] },
+  { name: "Dazmol 2200 Vt", price: 250_000, stock: [9, 7, 0] },
   { name: "Choy termos 9910", price: 70_000, stock: [2, 31, 12] },
 ];
 
@@ -36,7 +37,7 @@ export function BranchDemo() {
   return (
     <div className="lp-branches">
       <div className="lp-catalog">
-        <span>Umumiy katalog</span>
+        <span>Umumiy katalog <Sample /></span>
         <div role="group" aria-label="Mahsulotni tanlang">
           {PRODUCTS.map((p, i) => (
             <button key={p.name} type="button" aria-pressed={pick === i} onClick={() => { setPick(i); setLast(null); }}>

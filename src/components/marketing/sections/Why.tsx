@@ -1,5 +1,6 @@
 import { ArrowUpRight, BookOpen, CalendarClock, Users } from "lucide-react";
 import { DEMO_HREF } from "../content";
+import { Sample } from "../parts/Sample";
 import { Reveal } from "../Reveal";
 
 const BARS = [
@@ -35,9 +36,10 @@ export function Why() {
             <h3>Xarajatlar nazorati <ArrowUpRight size={18} aria-hidden="true" /></h3>
             <p>Pul qayerga ketayotganini ko‘rasiz va ortiqchasini kesasiz.</p>
             <div className="lp-why-art lp-pie" aria-hidden="true">
+              <Sample />
               <i />
-              <span>Ish haqi<b className="lp-num">34 500 000</b></span>
-              <span>Ijara<b className="lp-num">18 200 000</b></span>
+              <span className="lp-pie-tag">Ish haqi<b className="lp-num">34 500 000</b></span>
+              <span className="lp-pie-tag">Ijara<b className="lp-num">18 200 000</b></span>
             </div>
           </article>
 
@@ -45,6 +47,7 @@ export function Why() {
             <h3>Aniq hisobot <ArrowUpRight size={18} aria-hidden="true" /></h3>
             <p>Savdo, tannarx va sof foyda har kuni o‘zi hisoblanadi.</p>
             <div className="lp-why-art lp-growth" aria-hidden="true">
+              <Sample />
               <ol>
                 {BARS.map((b) => (
                   <li key={b.m}>

@@ -1,4 +1,5 @@
 import { ScanFace } from "lucide-react";
+import { Sample } from "../parts/Sample";
 import { Reveal } from "../Reveal";
 
 const FLOW = [
@@ -32,7 +33,7 @@ export function Finance() {
         <div className="lp-money">
           <Reveal className="lp-ledger lp-glass">
             <header>
-              <h3>Sof foyda hisobi</h3>
+              <h3>Sof foyda hisobi <Sample /></h3>
               <span>Noyabr</span>
             </header>
             <ul>
@@ -52,7 +53,7 @@ export function Finance() {
 
           <div className="lp-team lp-glass">
             <header>
-              <h3>Jamoa</h3>
+              <h3>Jamoa <Sample /></h3>
               <span><ScanFace size={16} aria-hidden="true" /> Yuz orqali davomat</span>
             </header>
             <ul>

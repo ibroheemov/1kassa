@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { som } from "../content";
+import { Sample } from "../parts/Sample";
 
 // Example markups. In the product each store sets its own for 3, 6 and 12 months.
 const MARKUPS = { 3: 10, 6: 18, 12: 32 } as const;
@@ -22,6 +23,7 @@ export function CreditCalculator() {
   return (
     <div className="lp-calc">
       <div className="lp-calc-form">
+        <p className="lp-calc-sample"><Sample /> Foizlar misol uchun. Ularni har bir do‘kon o‘zi belgilaydi.</p>
         <label>
           <span>Tovar narxi <b className="lp-num">{som(price)}</b></span>
           <input type="range" min={1_000_000} max={20_000_000} step={100_000} value={price} onChange={(e) => setPrice(Number(e.target.value))} />

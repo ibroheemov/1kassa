@@ -101,6 +101,10 @@
   .lp-footer-cta { grid-column: auto; }
   .lp-footer nav { border-left: 1.5px solid #fff; padding-left: 22px; }
 }
+.lp-footer-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--rule); font-size: 0.9rem; color: var(--ink-2); }
+.lp-footer-legal p { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.lp-footer-legal a { color: inherit; text-underline-offset: 3px; }
+.lp-footer-legal a:hover { color: var(--blue); }
 .lp-wordmark {
   margin-top: 40px;
   text-align: center;

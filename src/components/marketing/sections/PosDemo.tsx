@@ -3,14 +3,15 @@
 import { useState } from "react";
 import { Clock, Minus, Plus, ScanBarcode, Search, Trash2 } from "lucide-react";
 import { som } from "../content";
+import { Sample } from "../parts/Sample";
 
 const PRODUCTS = [
-  { id: "daz", name: "Dazmol Beltop 3502", code: "BL3502", price: 250_000 },
-  { id: "fen", name: "Fen Sonifer 9635", code: "SF9635", price: 190_000 },
+  { id: "daz", name: "Dazmol 2200 Vt", code: "DZ2200", price: 250_000 },
+  { id: "fen", name: "Fen 1800 Vt", code: "FN1800", price: 190_000 },
   { id: "ter", name: "Choy termos 9910", code: "TRM9910", price: 70_000 },
-  { id: "ble", name: "Blender Shisha 2/1", code: "BL7007", price: 170_000 },
-  { id: "dre", name: "Drell Pollwon 550Bt", code: "PW11010M", price: 280_000 },
-  { id: "gaz", name: "Gaz plita 2 xonalik", code: "AYUBA200", price: 180_000 },
+  { id: "ble", name: "Blender shisha idishli", code: "BL7007", price: 170_000 },
+  { id: "dre", name: "Drel 550 Vt", code: "DR550", price: 280_000 },
+  { id: "gaz", name: "Gaz plita 2 xonalik", code: "GP200", price: 180_000 },
 ];
 
 const METHODS = ["Naqd", "Karta", "Nasiya", "Aralash"] as const;
@@ -69,6 +70,7 @@ export function PosDemo() {
           {found.length === 0 && <li className="lp-pos-none">Bunday mahsulot yo‘q</li>}
         </ul>
         <div className="lp-pos-meta">
+          <Sample />
           <span><i data-on="true" /> Kassa 1 · smena ochiq</span>
           <span><i data-on="true" /> Kassa 2 · smena ochiq</span>
           <span><Clock size={14} aria-hidden="true" /> 2 ta kechiktirilgan sotuv</span>
@@ -77,7 +79,7 @@ export function PosDemo() {
 
       <div className="lp-receipt lp-pos-check">
         <div className="lp-pos-check-head">
-          <b>Chek</b>
+          <b>Chek <Sample /></b>
           <button type="button" onClick={() => { setCart({}); setDone(false); }} disabled={!lines.length}>
             <Trash2 size={14} aria-hidden="true" /> Tozalash
           </button>

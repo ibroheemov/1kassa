@@ -34,7 +34,7 @@ const add = (name) => [
   click(`/${name}/i`),
 ];
 // The first step only waits: the product list is still loading just after the page opens.
-const CART = ["true", "true", "true", ...add("Dazmol"), ...add("Fen Sonifer"), ...add("Choy termos")];
+const CART = ["true", "true", "true", ...add("Dazmol"), ...add("Fen 1800"), ...add("Choy termos")];
 
 const SHOTS = [
   { name: "cart", path: "/admin", steps: CART },

@@ -2,10 +2,17 @@
 export const PHONE_DISPLAY = "+998 99 270 72 55";
 export const PHONE_HREF = "tel:+998992707255";
 export const TELEGRAM_HANDLE = "@BirKassaSupport";
+export const TELEGRAM_HREF = "https://t.me/BirKassaSupport";
+
+// Who runs the service, as shown in the footer, /privacy and /terms. There is no registered company name yet: put it
+// in BUSINESS_NAME once there is one.
+export const BUSINESS_NAME = "1kassa";
+export const TAX_ID = "954376877";
+export const BUSINESS_ADDRESS = "Namangan viloyati, Uychi tumani";
 
 const DEMO_MESSAGE = "Assalomu alaykum! 1kassani bepul sinab ko‘rmoqchiman.";
 /** Opens the support chat with the request already typed. */
-export const DEMO_HREF = `https://t.me/BirKassaSupport?text=${encodeURIComponent(DEMO_MESSAGE)}`;
+export const DEMO_HREF = `${TELEGRAM_HREF}?text=${encodeURIComponent(DEMO_MESSAGE)}`;
 
 export const NAV_LINKS = [
   { href: "#imkoniyatlar", label: "Imkoniyatlar" },

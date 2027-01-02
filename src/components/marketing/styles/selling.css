@@ -48,9 +48,9 @@
 .lp-fan i[data-c="violet"] { background: #7c4dff; }
 
 .lp-pie i { position: absolute; left: -110px; bottom: -160px; width: 300px; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(#e02b2b 0 14%, #f26a1f 14% 24%, #f9a93a 24% 30%, #e02b2b 30%); -webkit-mask: radial-gradient(closest-side, transparent 48%, #000 49%); mask: radial-gradient(closest-side, transparent 48%, #000 49%); }
-.lp-pie span { position: absolute; display: grid; padding: 8px 14px; border-radius: 10px; background: #fff; box-shadow: 0 10px 20px -14px rgba(31, 39, 51, 0.6); font-size: 0.8rem; line-height: 1.4; }
-.lp-pie span:nth-of-type(1) { right: 34%; top: 24px; }
-.lp-pie span:nth-of-type(2) { right: 14px; bottom: 26px; }
+.lp-pie .lp-pie-tag { position: absolute; display: grid; padding: 8px 14px; border-radius: 10px; background: #fff; box-shadow: 0 10px 20px -14px rgba(31, 39, 51, 0.6); font-size: 0.8rem; line-height: 1.4; }
+.lp-pie .lp-pie-tag:nth-of-type(2) { right: 34%; top: 24px; }
+.lp-pie .lp-pie-tag:nth-of-type(3) { right: 14px; bottom: 26px; }
 .lp-pie b { font-size: 0.92rem; }
 
 .lp-why-tall .lp-why-art { flex: 1; height: auto; min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: 20px; margin-top: 18px; }
@@ -108,3 +108,4 @@
 .lp-methods button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .lp-pos-hint { min-height: 24px; margin: 10px 0 !important; color: var(--ink-3); font-size: 0.88rem; }
 .lp .lp-pos-pay { width: 100%; background: var(--ink); color: #fff; }
+.lp-why-art > .lp-sample { position: absolute; top: 12px; left: 12px; }

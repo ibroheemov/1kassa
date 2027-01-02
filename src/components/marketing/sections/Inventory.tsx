@@ -1,9 +1,10 @@
 import { ClipboardCheck, PackageMinus, PackagePlus, ShoppingCart, Tag } from "lucide-react";
+import { Sample } from "../parts/Sample";
 import { Reveal } from "../Reveal";
 
 // One product's week, the way the warehouse remembers it.
 const MOVES = [
-  { day: "Du", icon: PackagePlus, kind: "Yuk qabul qilindi", note: "Yetkazib beruvchi: Artel Servis", delta: "+20", left: 23, tone: "in" },
+  { day: "Du", icon: PackagePlus, kind: "Yuk qabul qilindi", note: "Yetkazib beruvchi: Namuna Ta’minot", delta: "+20", left: 23, tone: "in" },
   { day: "Se", icon: ShoppingCart, kind: "Sotildi", note: "4 ta chek", delta: "−6", left: 17, tone: "out" },
   { day: "Cho", icon: Tag, kind: "Qayta baholandi", note: "190 000 → 205 000 so‘m", delta: "0", left: 17, tone: "flat" },
   { day: "Pay", icon: PackageMinus, kind: "Hisobdan chiqarildi", note: "Sababi: singan", delta: "−1", left: 16, tone: "out" },
@@ -32,8 +33,8 @@ export function Inventory() {
         <Reveal className="lp-journal">
           <header>
             <div>
-              <b>Fen Sonifer 9635</b>
-              <span className="lp-num">SF9635</span>
+              <b>Fen 1800 Vt <Sample /></b>
+              <span className="lp-num">FN1800</span>
             </div>
             <div className="lp-tag">
               <span>Sotuv narxi</span>
@@ -56,7 +57,7 @@ export function Inventory() {
           </ol>
           <footer>
             <div>
-              <span>Artel Servis oldidagi qarz</span>
+              <span>Namuna Ta’minot oldidagi qarz</span>
               <b className="lp-num">6 400 000 so‘m</b>
             </div>
             <div>

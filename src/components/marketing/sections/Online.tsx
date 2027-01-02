@@ -1,5 +1,6 @@
 import { Bike, Send, ShoppingBag } from "lucide-react";
 import { Phone } from "../parts/Phone";
+import { Sample } from "../parts/Sample";
 import { Reveal } from "../Reveal";
 
 export function Online() {
@@ -32,8 +33,8 @@ export function Online() {
               <div>
                 <h3>Sizga Telegram xabar keladi</h3>
                 <div className="lp-bubble">
-                  <b>Yangi buyurtma</b>
-                  <span>Fen Sonifer 9635 × 1</span>
+                  <b>Yangi buyurtma <Sample /></b>
+                  <span>Fen 1800 Vt × 1</span>
                   <span className="lp-num">205 000 so‘m · Sergeli, 7-mavze</span>
                   <time className="lp-num">22:14</time>
                 </div>
@@ -45,7 +46,7 @@ export function Online() {
                 <h3>Kuryerni biriktirasiz</h3>
                 <p>Qaysi buyurtma kimda va qachon yetkazilishi kerakligi ro‘yxatda ko‘rinadi.</p>
                 <div className="lp-courier">
-                  <span>Kuryer: Bekzod</span>
+                  <span>Kuryer: Bekzod <Sample /></span>
                   <em>Yo‘lda</em>
                 </div>
               </div>

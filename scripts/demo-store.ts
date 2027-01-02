@@ -68,15 +68,15 @@ async function main() {
 
   // name, code, price, cost, stock in each of the three branches, category
   const goods: [string, string, number, number, number[], number][] = [
-    ["Dazmol Beltop 3502", "BL3502", 250_000, 190_000, [9, 7, 4], 0],
-    ["Fen Sonifer 9635", "SF9635", 205_000, 140_000, [14, 2, 6], 0],
+    ["Dazmol 2200 Vt", "DZ2200", 250_000, 190_000, [9, 7, 4], 0],
+    ["Fen 1800 Vt", "FN1800", 205_000, 140_000, [14, 2, 6], 0],
     ["Choy termos 9910", "TRM9910", 70_000, 48_000, [31, 12, 8], 2],
-    ["Blender Shisha 2/1", "BL7007", 170_000, 120_000, [11, 5, 3], 0],
-    ["Drell Pollwon 550Bt", "PW11010M", 280_000, 210_000, [6, 3, 2], 1],
-    ["Gaz plita 2 xonalik", "AYUBA200", 180_000, 140_000, [8, 4, 5], 0],
-    ["Konditsioner Avangard 12", "AV12XA", 3_400_000, 2_800_000, [5, 2, 1], 0],
-    ["Ariston Pollwon 30L", "PW24030", 1_130_000, 920_000, [4, 2, 2], 0],
-    ["Balgarka Pollwon 950Bt", "PW115125", 330_000, 250_000, [1, 2, 0], 1],
+    ["Blender shisha idishli", "BL7007", 170_000, 120_000, [11, 5, 3], 0],
+    ["Drel 550 Vt", "DR550", 280_000, 210_000, [6, 3, 2], 1],
+    ["Gaz plita 2 xonalik", "GP200", 180_000, 140_000, [8, 4, 5], 0],
+    ["Konditsioner 12", "KD12", 3_400_000, 2_800_000, [5, 2, 1], 0],
+    ["Suv isitgich 30 L", "SI30", 1_130_000, 920_000, [4, 2, 2], 0],
+    ["Balgarka 950 Vt", "BG950", 330_000, 250_000, [1, 2, 0], 1],
     ["Qozon to‘plami 7 dona", "QZ7001", 420_000, 300_000, [10, 6, 4], 2],
   ];
   const branches = [branch, ...others];

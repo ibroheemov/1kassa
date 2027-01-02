@@ -2,6 +2,7 @@ import { KassaMark } from "@/components/refine/KassaMark";
 import { DEMO_HREF, TRIAL_DAYS } from "../content";
 import { PaperPlane, Trail } from "../parts/Art";
 import { Phone } from "../parts/Phone";
+import { Sample } from "../parts/Sample";
 
 export function Hero() {
   return (
@@ -20,6 +21,7 @@ export function Hero() {
 
           <div className="lp-bankcard lp-bankcard-red lp-hero-card" aria-hidden="true">
             <KassaMark size={38} mono />
+            <Sample />
             <span className="lp-card-tag">Bugungi savdo</span>
             <b className="lp-num">8 290 000</b>
             <p><span>BARAKA SAVDO</span><span>so‘m</span></p>

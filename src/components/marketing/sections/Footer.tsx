@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DEMO_HREF, NAV_LINKS, PHONE_DISPLAY, PHONE_HREF, TELEGRAM_HANDLE, TRIAL_DAYS } from "../content";
+import { BUSINESS_ADDRESS, DEMO_HREF, NAV_LINKS, PHONE_DISPLAY, PHONE_HREF, TAX_ID, TELEGRAM_HANDLE, TRIAL_DAYS } from "../content";
 
 export function Footer() {
   return (
@@ -15,7 +15,7 @@ export function Footer() {
         <nav aria-label="Bo‘limlar">
           <em>Bo‘limlar</em>
           {NAV_LINKS.map((l) => (
-            <a key={l.href} href={l.href}>{l.label}</a>
+            <a key={l.href} href={`/${l.href}`}>{l.label}</a>
           ))}
         </nav>
         <nav aria-label="Aloqa">
@@ -23,8 +23,20 @@ export function Footer() {
           <a href={PHONE_HREF}>{PHONE_DISPLAY}</a>
           <a href={DEMO_HREF} target="_blank" rel="noopener noreferrer">{TELEGRAM_HANDLE}</a>
           <Link href="/login">Hisobga kirish</Link>
-          <span>© {new Date().getFullYear()} 1kassa</span>
         </nav>
+      </div>
+      <div className="lp-wrap">
+        <div className="lp-footer-legal">
+          <p>
+            <span>© {new Date().getFullYear()} 1kassa</span>
+            <span>STIR: {TAX_ID}</span>
+            <span>{BUSINESS_ADDRESS}</span>
+          </p>
+          <p>
+            <Link href="/privacy">Maxfiylik siyosati</Link>
+            <Link href="/terms">Foydalanish shartlari</Link>
+          </p>
+        </div>
       </div>
       <div className="lp-wordmark" aria-hidden="true">1kassa</div>
     </footer>
