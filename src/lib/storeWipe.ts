@@ -2,9 +2,10 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 
 /**
- * Deletes the store's products, sales, accounting and customers. Kept: the store itself and its settings,
+ * Deletes the store's products, stock documents, sales, accounting and customers. Kept: the store itself and its settings,
  * user logins, employee accounts, customer groups/tags and the loyalty program.
  * Children go before parents because several relations have no ON DELETE CASCADE.
+ * scripts/check-store-wipe.ts fails when a table is missed.
  * Pass `client` to delete as part of a larger transaction.
  */
 export async function wipeStoreData(storeId: string, client?: Prisma.TransactionClient) {
@@ -16,6 +17,12 @@ export async function wipeStoreData(storeId: string, client?: Prisma.Transaction
     await tx.supplierPaymentReceipt.deleteMany({ where: { payment: store } });
     await tx.supplierPayment.deleteMany({ where: store });
     await tx.goodsReceipt.deleteMany({ where: store });
+    await tx.supplierOrder.deleteMany({ where: store });
+    await tx.inventoryAudit.deleteMany({ where: store });
+    await tx.stockTransfer.deleteMany({ where: store });
+    await tx.stockWriteOff.deleteMany({ where: store });
+    await tx.productRevaluation.deleteMany({ where: store });
+    await tx.saleDraft.deleteMany({ where: store });
     await tx.onlineOrder.deleteMany({ where: store });
     await tx.ledgerEntry.deleteMany({ where: store });
     await tx.saleItem.deleteMany({ where: { sale: store } });
